@@ -1,6 +1,7 @@
 using Copcatan.BuildingBlocks;
 using Copcatan.Consent.Infrastructure;
 using Copcatan.Identity.Infrastructure;
+using Copcatan.Platform.Infrastructure;
 using Copcatan.Subscriptions.Infrastructure;
 using Copcatan.Suggestions.Infrastructure;
 using Copcatan.Usage.Infrastructure;
@@ -17,5 +18,6 @@ internal static class ModuleCatalog
         new SuggestionsModule(),
         new UsageModule(),
         new ConsentModule(),
+        new PlatformModule(),
     ];
 }

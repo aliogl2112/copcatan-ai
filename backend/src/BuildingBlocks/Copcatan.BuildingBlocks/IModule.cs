@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,4 +12,9 @@ public interface IModule
 
     /// <summary>Modülün servislerini ve veritabanı bağlamını kaydeder.</summary>
     void Register(IServiceCollection services, IConfiguration configuration);
+
+    /// <summary>Modülün HTTP uçlarını ekler. Uçlar varsayılan olarak girişli kullanıcı ister (fallback politika).</summary>
+    void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+    }
 }

@@ -1,11 +1,15 @@
 # İlerleme
 ## Şu an
-Faz: F1 Backend iskeleti TAMAMLANDI (PR #2 main'e merge, etiket v0.1.0) | Dal: main | Sonraki dal: feat/f2-identity
-Üzerinde çalışılan: yok; F2 yeni oturumda başlar
+Faz: F2 Kimlik, yaş kapısı ve veri koruma | Dal: feat/f2-identity | Son commit: df09722 feat: F2 kimlik, yaş kapısı ve veri koruma
+Üzerinde çalışılan: PR #5 açık, CI + Güvenlik 16/16 yeşil; merge onayı bekleniyor
 ## Sıradaki (öncelik sırasıyla)
-1. F2 (yeni oturum, main'den dal `feat/f2-identity`): Kimlik, yaş kapısı ve veri koruma (§12): Google ID token doğrulama, JWT + rotating refresh, 18+ kaydı, Play Integrity, policy tabanlı yetkilendirme, kolon şifreleme servisi (AES-256-GCM, blind index; `EncryptedField` sözleşmesi hazır), AuditLogs + AppConfig tabloları, rate limit (Redis)
-2. Abonelik fazında: Outbox + Azure Service Bus (MassTransit yok, ADR-008), purchase token şifreli saklama kararı
+1. Kullanıcı onayıyla PR #5 merge (merge commit), `v0.2.0` etiketi merge commit'ine
+2. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256 sırları, wrapped DEK'ler, Play Integrity servis hesabı), Azure Managed Redis, `GoogleAuth:ClientIds` (Web client ID), `Network:TrustForwardedHeaders=true`
+3. F3 AI motoru: `Suggestions` uçlarına `RequirePlayIntegrity()` + `RequireRateLimit(user/device)` + entitlement kontrolü; `context_token` için `IFieldEncryptor` yerine ayrı imzalı/şifreli token servisi
+4. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F2: PR #5 açıldı (feat/f2-identity → main), CI + Güvenlik 16/16 yeşil
+- 2026-11-26 F2: Google girişi (`/v1/auth/nonce|google|refresh|logout|age-gate/deny`, `/v1/me`, `/v1/me/devices`), ES256 access JWT + dönen refresh (aile iptali), 18+ kaydı + koşul sürümü + yaş kilidi (cihaz/Google hesabı blind index), Play Integrity (standard, istek özeti, replay), varsayılan-reddet + sahiplik, kolon şifreleme (AES-256-GCM, DEK/KEK, blind index), Redis rate limit, Platform modülü (AuditLogs, AppConfig), migration'lar; ADR-013..016; 151 test (unit + Testcontainers MSSQL/Redis) geçti (df09722)
 - 2026-11-26 F1 kapandı: 16 kontrol yeşil, PR #2 main'e merge commit ile birleştirildi (e99055c), `v0.1.0` etiketi merge commit'ine atıldı
 - 2026-11-26 F1: Dockerfile (sdk 10.0.404 + aspnet 10.0.15-noble-chiseled-extra, digest sabit), CI `dotnet test --solution` + `docker build`, Dependabot docker, pre-commit güncellendi; konteyner gerçek SQL 2025 ile denendi: migrate 5 modül, live/ready 200 (72d9b5b)
 - 2026-11-26 F1: backend iskeleti: Api + BuildingBlocks + 5 modül × Domain/Application/Infrastructure, modül başına şema + Initial migration, `migrate` komutu, health live/ready, Serilog JSON + SensitiveDataRedactor (exception metni dahil), OpenTelemetry (OTLP opsiyonel), güvenlik başlıkları; 61 test (48 birim + 13 Testcontainers MSSQL 2025) geçti (c4c87a4)
@@ -42,3 +46,7 @@ Faz: F1 Backend iskeleti TAMAMLANDI (PR #2 main'e merge, etiket v0.1.0) | Dal: m
 - Yasak desen tarayıcısı YAML/kod içindeki adı da yakalar (adım adına `AccessibilityService` yazınca commit reddedildi); yalnızca `.md` ve `docs/` muaf.
 - Semgrep `p/default` Dependabot `cooldown` ister; yeni ekosistem eklerken `cooldown.default-days: 7` koy.
 - `gh run list --commit` tam SHA ister; kısa SHA ile boş döner.
+- Fallback yetki politikası her uca uygulanır: yeni anonim uç `AllowAnonymous()` ister ve `SecurityTests.AnonymousEndpoints` listesine eklenmelidir; bilinmeyen yol anonimde 401 döner (404 değil).
+- Middleware sırası: Routing → Authentication → RateLimit → PlayIntegrity → Authorization. Play Integrity gövdeyi bellekte tamponlar (diske değil); istek özeti istemciyle aynı formülle hesaplanmalı (ADR-016).
+- Testing ortamında JWT ve kolon anahtarları süreç ömürlü; `ApiFactory` başına farklı. Bir factory'nin token'ı diğerinde geçmez.
+- Test çıktısını `grep failed` ile süzme: EF beklenen hata logları da eşleşir; yalnızca `toplam:` / `başarısız oldu:` satırlarına bak.

@@ -4,6 +4,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
+using Serilog.Core;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
 
@@ -16,13 +17,21 @@ internal static class ObservabilityExtensions
 
     public static WebApplicationBuilder AddCopcatanObservability(this WebApplicationBuilder builder)
     {
-        builder.Services.AddSerilog((services, logger) => logger
-            .ReadFrom.Configuration(builder.Configuration)
-            .Enrich.FromLogContext()
-            .Enrich.WithProperty("Service", ServiceName)
-            // Redaksiyon en son enricher: önceki tüm özellikleri görür.
-            .Enrich.With<SensitiveDataRedactor>()
-            .WriteTo.Console(new RedactingFormatter(new RenderedCompactJsonFormatter())));
+        builder.Services.AddSerilog((services, logger) =>
+        {
+            logger
+                .ReadFrom.Configuration(builder.Configuration)
+                .Enrich.FromLogContext()
+                .Enrich.WithProperty("Service", ServiceName)
+                // Redaksiyon en son enricher: önceki tüm özellikleri görür.
+                .Enrich.With<SensitiveDataRedactor>()
+                .WriteTo.Console(new RedactingFormatter(new RenderedCompactJsonFormatter()));
+            // DI'a eklenen ek sink'ler (testte redaksiyon doğrulaması); üretimde kayıt yok.
+            foreach (var sink in services.GetServices<ILogEventSink>())
+            {
+                logger.WriteTo.Sink(sink);
+            }
+        });
 
         var openTelemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(

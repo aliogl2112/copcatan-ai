@@ -1,6 +1,11 @@
 using Copcatan.Api.Hosting;
 using Copcatan.Api.Observability;
+using Copcatan.BuildingBlocks.Caching;
 using Copcatan.BuildingBlocks.Persistence;
+using Copcatan.BuildingBlocks.Security.Cryptography;
+using Copcatan.BuildingBlocks.Security.Integrity;
+using Copcatan.BuildingBlocks.Security.RateLimiting;
+using Copcatan.BuildingBlocks.Security.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,9 +17,16 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 });
 
 builder.AddCopcatanObservability();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.AddCopcatanForwardedHeaders(builder.Configuration);
 builder.Services.AddCopcatanDatabase(builder.Configuration);
+builder.Services.AddCopcatanRedis(builder.Configuration);
+builder.Services.AddCopcatanFieldEncryption(builder.Configuration, builder.Environment);
+builder.Services.AddCopcatanAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddCopcatanRateLimiting(builder.Configuration);
+builder.Services.AddCopcatanPlayIntegrity(builder.Configuration, builder.Environment);
 foreach (var module in ModuleCatalog.All)
 {
     module.Register(builder.Services, builder.Configuration);
@@ -28,15 +40,34 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     return await MigrationCommand.RunAsync(app);
 }
 
+// Anahtar rotasyonu (ADR-013): yeni DEK üretir, KEK ile sarılmış hâlini yazar. `dotnet Copcatan.Api.dll generate-data-key`
+if (args.Contains("generate-data-key", StringComparer.OrdinalIgnoreCase))
+{
+    return await KeyCommand.RunAsync(app);
+}
+
+app.UseCopcatanForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSecurityHeaders();
 app.UseCopcatanRequestLogging();
 
+// Sıra: kimlik → rate limit (kullanıcı boyutu için kimlik gerekir) → Play Integrity (dış çağrı, sınırdan sonra) → yetki.
+app.UseRouting();
+app.UseAuthentication();
+app.UseCopcatanRateLimiting();
+app.UseCopcatanPlayIntegrity();
+app.UseAuthorization();
+
 app.MapCopcatanHealthChecks();
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
+}
+
+foreach (var module in ModuleCatalog.All)
+{
+    module.MapEndpoints(app);
 }
 
 await app.RunAsync();

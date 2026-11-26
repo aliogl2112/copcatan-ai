@@ -28,6 +28,11 @@
     <Project Path="src/Modules/Consent/Copcatan.Consent.Application/Copcatan.Consent.Application.csproj" />
     <Project Path="src/Modules/Consent/Copcatan.Consent.Infrastructure/Copcatan.Consent.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Platform/">
+    <Project Path="src/Modules/Platform/Copcatan.Platform.Domain/Copcatan.Platform.Domain.csproj" />
+    <Project Path="src/Modules/Platform/Copcatan.Platform.Application/Copcatan.Platform.Application.csproj" />
+    <Project Path="src/Modules/Platform/Copcatan.Platform.Infrastructure/Copcatan.Platform.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Copcatan.UnitTests/Copcatan.UnitTests.csproj" />
     <Project Path="tests/Copcatan.IntegrationTests/Copcatan.IntegrationTests.csproj" />

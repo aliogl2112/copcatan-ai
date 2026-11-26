@@ -1,17 +1,57 @@
 using System.Globalization;
+using Copcatan.BuildingBlocks.Security.Integrity;
+using Copcatan.Identity.Infrastructure.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Serilog.Core;
 
 namespace Copcatan.IntegrationTests;
 
-public sealed class ApiFactory(string connectionString, int maxRetryCount = 0) : WebApplicationFactory<Program>
+/// <summary>
+/// Testing ortamı: geçici JWT ve kolon şifreleme anahtarları, sahte Google JWKS ve sahte Play Integrity
+/// (dış çağrı yok). Rate limit varsayılan olarak yüksek; sınır testleri kendi ayarını verir.
+/// </summary>
+public sealed class ApiFactory(
+    string connectionString,
+    string redisConnectionString,
+    int maxRetryCount = 0,
+    IReadOnlyDictionary<string, string>? settings = null,
+    LogCapture? logCapture = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Copcatan", connectionString);
+        builder.UseSetting("ConnectionStrings:Redis", redisConnectionString);
         // Test çıktısını sade tutar; beklenen DB hataları Error düzeyinde yine görünür.
-        builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
+        builder.UseSetting("Serilog:MinimumLevel:Default", logCapture is null ? "Warning" : "Debug");
         builder.UseSetting("Database:MaxRetryCount", maxRetryCount.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("GoogleAuth:ClientIds:0", TestGoogle.ClientId);
+        builder.UseSetting("PlayIntegrity:Mode", "Enforce");
+        builder.UseSetting("PlayIntegrity:PackageName", FakePlayIntegrityClient.PackageName);
+        foreach (var policy in new[] { "auth", "auth-device", "user" })
+        {
+            builder.UseSetting($"RateLimiting:Policies:{policy}:PermitLimit", "100000");
+        }
+
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IGoogleSigningKeyProvider>();
+            services.AddSingleton<IGoogleSigningKeyProvider>(new TestGoogle.KeyProvider());
+            services.RemoveAll<IPlayIntegrityClient>();
+            services.AddSingleton<IPlayIntegrityClient>(new FakePlayIntegrityClient());
+            if (logCapture is not null)
+            {
+                services.AddSingleton<ILogEventSink>(logCapture);
+            }
+        });
     }
 }

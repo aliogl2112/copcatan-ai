@@ -1,0 +1,82 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Copcatan.BuildingBlocks.Security.Integrity;
+using Copcatan.Identity.Infrastructure.Endpoints;
+
+namespace Copcatan.IntegrationTests;
+
+/// <summary>Mobil istemcinin giriş akışını taklit eder: nonce → ID token → Play Integrity özetli istek.</summary>
+public sealed class AuthClient(HttpClient http)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public HttpClient Http => http;
+
+    public static string NewDeviceId() => "dev-" + Guid.NewGuid().ToString("N");
+
+    public static string NewSubject() => "g-" + Guid.NewGuid().ToString("N");
+
+    public async Task<string> GetNonceAsync(CancellationToken ct)
+    {
+        using var response = await http.PostAsync(new Uri("/v1/auth/nonce", UriKind.Relative), null, ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<NonceResponse>(Json, ct))!.Nonce;
+    }
+
+    /// <summary>Gövde ve cihaz kimliği üzerinden requestHash hesaplar; <paramref name="integrityMode"/> sahte token kipidir.</summary>
+    public async Task<HttpResponseMessage> PostWithIntegrityAsync(
+        string path, object? body, string deviceId, CancellationToken ct, string integrityMode = "ok", string? hashOverride = null)
+    {
+        var json = body is null ? string.Empty : JsonSerializer.Serialize(body, Json);
+        var bytes = Encoding.UTF8.GetBytes(json);
+        var hash = hashOverride ?? RequestHash.Compute("POST", path, deviceId, bytes);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative))
+        {
+            Content = new ByteArrayContent(bytes),
+        };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        request.Headers.Add("X-Device-Id", deviceId);
+        request.Headers.Add(PlayIntegritySetup.HeaderName, $"{integrityMode}:{hash}:{Guid.NewGuid():N}");
+        return await http.SendAsync(request, ct);
+    }
+
+    public async Task<HttpResponseMessage> SignInRawAsync(string idToken, string deviceId, CancellationToken ct, bool adult = true, string terms = "2026-11")
+        => await PostWithIntegrityAsync("/v1/auth/google", new { idToken, adultConfirmed = adult, termsVersion = terms }, deviceId, ct);
+
+    public async Task<TokenResponse> SignInAsync(string subject, string deviceId, CancellationToken ct, string? email = null)
+    {
+        var nonce = await GetNonceAsync(ct);
+        using var response = await SignInRawAsync(TestGoogle.IdToken(subject, nonce, email), deviceId, ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<TokenResponse>(Json, ct))!;
+    }
+
+    public async Task<HttpResponseMessage> RefreshAsync(string refreshToken, string deviceId, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/auth/refresh", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { refreshToken }),
+        };
+        request.Headers.Add("X-Device-Id", deviceId);
+        return await http.SendAsync(request, ct);
+    }
+
+    public async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string path, string accessToken, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await http.SendAsync(request, ct);
+    }
+
+    public static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) =>
+        (await response.Content.ReadFromJsonAsync<T>(Json, ct))!;
+
+    public static async Task<string?> ProblemCodeAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return doc.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+}

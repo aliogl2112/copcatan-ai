@@ -14,6 +14,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<AgeGateLock> AgeGateLocks => Set<AgeGateLock>();
+
     protected override string SchemaName => Schema;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -30,6 +32,15 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             b.Property(x => x.EmailBlindIndex).HasMaxLength(EncryptedField.BlindIndexLength).IsFixedLength();
             b.HasIndex(x => x.EmailBlindIndex);
             b.Property(x => x.RowVersion).IsRowVersion();
+            b.Property(x => x.TermsVersion).HasMaxLength(User.TermsVersionMaxLength).IsUnicode(false);
+        });
+
+        modelBuilder.Entity<AgeGateLock>(b =>
+        {
+            b.ToTable("AgeGateLocks");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.BlindIndex).HasMaxLength(EncryptedField.BlindIndexLength).IsFixedLength();
+            b.HasIndex(x => new { x.Kind, x.BlindIndex }).IsUnique();
         });
 
         modelBuilder.Entity<Device>(b =>

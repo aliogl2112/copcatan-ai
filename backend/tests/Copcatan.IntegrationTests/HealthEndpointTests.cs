@@ -32,7 +32,8 @@ public sealed class HealthEndpointTests(SqlServerFixture fixture)
     {
         // Port 1 kapalı: bağlantı hemen reddedilir. Parola yok, sır değil.
         await using var factory = new ApiFactory(
-            "Server=127.0.0.1,1;Database=Copcatan;User Id=nobody;Connect Timeout=2;TrustServerCertificate=true");
+            "Server=127.0.0.1,1;Database=Copcatan;User Id=nobody;Connect Timeout=2;TrustServerCertificate=true",
+            fixture.RedisConnectionString);
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), Ct);
@@ -57,13 +58,28 @@ public sealed class HealthEndpointTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task Bilinmeyen_uc_404_problem_details_doner()
+    public async Task Bilinmeyen_uc_anonim_401_girisli_404_problem_details_doner()
     {
-        using var client = fixture.Factory.CreateClient();
+        // Varsayılan-reddet: anonim istemci uç var/yok ayrımını göremez.
+        var client = new AuthClient(fixture.Factory.CreateClient());
+        var tokens = await client.SignInAsync(AuthClient.NewSubject(), AuthClient.NewDeviceId(), Ct);
 
-        using var response = await client.GetAsync(new Uri("/yok", UriKind.Relative), Ct);
+        using var anonymous = await client.Http.GetAsync(new Uri("/yok", UriKind.Relative), Ct);
+        using var signedIn = await client.SendAuthorizedAsync(HttpMethod.Get, "/yok", tokens.AccessToken, Ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, signedIn.StatusCode);
+        Assert.Equal("application/problem+json", signedIn.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Ready_redise_ulasilamazsa_503()
+    {
+        await using var factory = new ApiFactory(fixture.SqlConnectionString, "127.0.0.1:1,connectTimeout=500");
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), Ct);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 }

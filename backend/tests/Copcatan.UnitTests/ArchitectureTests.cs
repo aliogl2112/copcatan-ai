@@ -6,7 +6,7 @@ namespace Copcatan.UnitTests;
 /// <summary>Modül ve katman sınırları (ADR-004, ADR-009). Ek bağımlılık olmadan derleme referanslarıyla denetlenir.</summary>
 public sealed class ArchitectureTests
 {
-    private static readonly string[] Modules = ["Identity", "Subscriptions", "Suggestions", "Usage", "Consent"];
+    private static readonly string[] Modules = ["Identity", "Subscriptions", "Suggestions", "Usage", "Consent", "Platform"];
 
     public static TheoryData<string> ModuleNames => new(Modules);
 

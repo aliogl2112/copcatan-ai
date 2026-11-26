@@ -23,7 +23,33 @@ public sealed class User
     /// <summary>18+ onayının zamanı (yaş kapısı, §4.6).</summary>
     public DateTimeOffset? AdultConfirmedAt { get; private set; }
 
+    /// <summary>Kabul edilen kullanım koşulları sürümü (§4.6: doğum tarihi değil, yalnızca onay + koşul sürümü saklanır).</summary>
+    public string? TermsVersion { get; private set; }
+
+    public DateTimeOffset? TermsAcceptedAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
+
+    public const int TermsVersionMaxLength = 32;
+
+    /// <summary>Koşul sürümü değiştiyse kaydeder. Sürüm yalnızca [A-Za-z0-9._-] karakterleri içerir.</summary>
+    public void AcceptTerms(string termsVersion, DateTimeOffset now)
+    {
+        if (!IsValidTermsVersion(termsVersion))
+        {
+            throw new ArgumentException("Koşul sürümü geçersiz.", nameof(termsVersion));
+        }
+
+        if (!string.Equals(TermsVersion, termsVersion, StringComparison.Ordinal))
+        {
+            TermsVersion = termsVersion;
+            TermsAcceptedAt = now;
+        }
+    }
+
+    public static bool IsValidTermsVersion(string? value) =>
+        value is { Length: > 0 and <= TermsVersionMaxLength }
+        && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 
     /// <summary>Hesap silme talebi; 30 gün içinde kalıcı silme işi çalışır (§8).</summary>
     public DateTimeOffset? DeletionRequestedAt { get; private set; }

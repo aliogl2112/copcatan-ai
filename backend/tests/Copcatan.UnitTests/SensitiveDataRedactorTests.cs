@@ -28,6 +28,13 @@ public sealed class SensitiveDataRedactorTests
     [InlineData("RefreshToken")]
     [InlineData("Authorization")]
     [InlineData("PromptBody")]
+    [InlineData("IdToken")]
+    [InlineData("IntegrityToken")]
+    [InlineData("IntegrityVerdict")]
+    [InlineData("GoogleSubject")]
+    [InlineData("DeviceIdentifier")]
+    [InlineData("X-Device-Id")]
+    [InlineData("Nonce")]
     public void Hassas_ad_kaliplari_gizlenir(string propertyName)
     {
         var events = Capture(log => log.ForContext(propertyName, "gizli-deger").Information("olay"));

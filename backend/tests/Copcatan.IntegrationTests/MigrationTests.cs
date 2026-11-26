@@ -14,7 +14,7 @@ public sealed class MigrationTests(SqlServerFixture fixture)
         using var scope = fixture.Factory.Services.CreateScope();
         var registrations = scope.ServiceProvider.GetServices<ModuleDbContextRegistration>().ToList();
 
-        Assert.Equal(5, registrations.Count);
+        Assert.Equal(6, registrations.Count);
         foreach (var registration in registrations)
         {
             var context = (DbContext)scope.ServiceProvider.GetRequiredService(registration.ContextType);
@@ -35,7 +35,7 @@ public sealed class MigrationTests(SqlServerFixture fixture)
             .ToListAsync(Ct);
 
         Assert.Superset(
-            new HashSet<string>(["identity", "subscriptions", "suggestions", "usage", "consent"]),
+            new HashSet<string>(["identity", "subscriptions", "suggestions", "usage", "consent", "platform"]),
             schemas.ToHashSet());
     }
 
