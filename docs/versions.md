@@ -28,7 +28,15 @@ Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her sat�
 | --- | --- | --- | --- |
 | .NET | **10 (LTS)**, `net10.0` | .NET 11 STS (2 yıl). Destek sonu 14.11.2028. Yerelde SDK 11.0.100 var; `global.json` `rollForward: latestMajor` ile net10.0 derler | [.NET destek politikası](https://dotnet.microsoft.com/en-us/platform/support/policy), [Releases and support](https://learn.microsoft.com/en-us/dotnet/core/releases-and-support), [.NET 11 duyurusu](https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/) |
 | EF Core | **10.0.x** (son: 10.0.15) | Runtime ile aynı ana sürüm. 11.0.0 net11 içindir | [NuGet: Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) |
-| SQL Server | **2025 (17.x)** | GA 18.11.2025; Linux CU 7 (17.0.4065.4). Bulutta Azure SQL | [SQL Server 2025 GA](https://techcommunity.microsoft.com/blog/sqlserver/sql-server-2025-is-now-generally-available/4470570), [Sürüm notları](https://learn.microsoft.com/en-us/sql/sql-server/sql-server-2025-release-notes) |
+| SQL Server | **2025 (17.x)**, konteyner `2025-CU11-ubuntu-24.04` | GA 18.11.2025. Testcontainers ve yerel deneme bu etiketi kullanır. Bulutta Azure SQL | [SQL Server 2025 GA](https://techcommunity.microsoft.com/blog/sqlserver/sql-server-2025-is-now-generally-available/4470570), [Sürüm notları](https://learn.microsoft.com/en-us/sql/sql-server/sql-server-2025-release-notes) |
+| ASP.NET Core paketleri | **10.0.15** (`Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Design`) | MIT. .NET 10 hattında kalınır; 11.0.0 net11 içindir | NuGet flat container, 2026-11-26 |
+| Serilog.AspNetCore | **10.0.0** (Serilog 4.3.0) | Apache-2.0. 11.0.0 Microsoft.Extensions 11 hattına bağlı, .NET 10 için 10.x seçildi | NuGet |
+| OpenTelemetry (.Extensions.Hosting, .Instrumentation.AspNetCore/Http/Runtime, .Exporter.OpenTelemetryProtocol) | **1.21.0** | Apache-2.0 | NuGet |
+| xunit.v3 | **4.0.3** (Microsoft Testing Platform v2) | Apache-2.0. `dotnet test --solution`; `global.json` `test.runner` | NuGet |
+| Testcontainers.MsSql | **4.17.0** | MIT | NuGet |
+| dotnet-ef (yerel araç) | **10.0.15** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
+| Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.404-noble:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | Derleme aşaması | MCR tag list + manifest digest |
+| Konteyner: çalışma | `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76` | `-extra`: ICU gerekli (SqlClient invariant modda çalışmaz) | MCR tag list + manifest digest |
 
 ## Araçlar ve CI
 
@@ -48,3 +56,16 @@ Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her sat�
 
 - **Trivy tedarik zinciri saldırısı (Mart 2026):** trivy-action 0.0.1–0.34.2 etiketleri ve Trivy 0.69.4–0.69.6 kötü amaçlıydı. Action yalnızca commit SHA ile kullanılır; Trivy ikili sürümü action'ın kendi sabitlediği sürümdür.
 - Tüm GitHub Actions commit SHA ile sabitlenir; Dependabot `github-actions` güncellemelerini PR olarak açar.
+
+## Lisans denetimi (backend, 2026-11-26, ADR-008)
+
+Kaynak: NuGet paket içi lisans dosyası / `nuspec` lisans ifadesi.
+
+| Paket | Sürüm | Lisans | Karar |
+| --- | --- | --- | --- |
+| MediatR | 15.0.0 | RPL-1.5 veya ücretli ticari (Lucky Penny Software) | Kullanılmaz |
+| AutoMapper | 17.0.0 | RPL-1.5 veya ücretli ticari (Lucky Penny Software) | Kullanılmaz |
+| MassTransit | 9.3.0 | Ticari lisans sözleşmesi (massient.com/license) | Kullanılmaz |
+| FluentAssertions | 8.11.0 | Xceed Community License (yalnızca ticari olmayan) | Kullanılmaz |
+| FluentValidation | 12.2.0 | Apache-2.0 | Uygun (ihtiyaç doğunca eklenir) |
+| Kullanılan tüm paketler | yukarıdaki tablo | MIT / Apache-2.0 | Uygun |
