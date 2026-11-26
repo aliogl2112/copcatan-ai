@@ -1,12 +1,12 @@
 # İlerleme
 ## Şu an
-Faz: F1 Backend iskeleti (PR açık, CI bekleniyor) | Dal: feat/f1-backend | Son commit: 72d9b5b chore: API Dockerfile, CI imaj derlemesi ve Dependabot docker
-Üzerinde çalışılan: F1 PR CI/Güvenlik kontrolleri; merge ve `v0.1.0` etiketi kullanıcı onayıyla
+Faz: F1 Backend iskeleti TAMAMLANDI (PR #2 main'e merge, etiket v0.1.0) | Dal: main | Sonraki dal: feat/f2-identity
+Üzerinde çalışılan: yok; F2 yeni oturumda başlar
 ## Sıradaki (öncelik sırasıyla)
-1. F1 PR yeşil olunca kullanıcı onayıyla merge + `v0.1.0` etiketi
-2. F2 (yeni oturum): Identity uçları (Google ID token doğrulama, JWT + rotating refresh), kolon şifreleme servisi (AES-256-GCM, blind index; `EncryptedField` sözleşmesi hazır), AuditLogs + AppConfig tabloları, rate limit (Redis)
-3. Abonelik fazında: Outbox + Azure Service Bus (MassTransit yok, ADR-008), purchase token şifreli saklama kararı
+1. F2 (yeni oturum, main'den dal `feat/f2-identity`): Kimlik, yaş kapısı ve veri koruma (§12): Google ID token doğrulama, JWT + rotating refresh, 18+ kaydı, Play Integrity, policy tabanlı yetkilendirme, kolon şifreleme servisi (AES-256-GCM, blind index; `EncryptedField` sözleşmesi hazır), AuditLogs + AppConfig tabloları, rate limit (Redis)
+2. Abonelik fazında: Outbox + Azure Service Bus (MassTransit yok, ADR-008), purchase token şifreli saklama kararı
 ## Yapıldı (en yeni üstte)
+- 2026-11-26 F1 kapandı: 16 kontrol yeşil, PR #2 main'e merge commit ile birleştirildi (e99055c), `v0.1.0` etiketi merge commit'ine atıldı
 - 2026-11-26 F1: Dockerfile (sdk 10.0.404 + aspnet 10.0.15-noble-chiseled-extra, digest sabit), CI `dotnet test --solution` + `docker build`, Dependabot docker, pre-commit güncellendi; konteyner gerçek SQL 2025 ile denendi: migrate 5 modül, live/ready 200 (72d9b5b)
 - 2026-11-26 F1: backend iskeleti: Api + BuildingBlocks + 5 modül × Domain/Application/Infrastructure, modül başına şema + Initial migration, `migrate` komutu, health live/ready, Serilog JSON + SensitiveDataRedactor (exception metni dahil), OpenTelemetry (OTLP opsiyonel), güvenlik başlıkları; 61 test (48 birim + 13 Testcontainers MSSQL 2025) geçti (c4c87a4)
 - 2026-11-26 F1: ADR-008 (ticari lisanslı kütüphaneler yok), ADR-009 (modül başına DbContext/şema), ADR-010 (log politikası), ADR-011 (konteyner), ADR-012 (test stratejisi); versions.md backend paketleri ve lisans tablosu (a1d4a8f)
