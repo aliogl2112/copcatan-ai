@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "çöpçatan.ai",
+    "slug": "copcatan-ai",
+    "scheme": "copcatan",
+    "version": "0.0.0",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "ai.copcatan.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": true
+    }
+  }
+}

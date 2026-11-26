@@ -7,11 +7,12 @@ Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her sat�
 | Bileşen | Sürüm | Not | Kaynak |
 | --- | --- | --- | --- |
 | Expo SDK | 58 (`expo@58.1.0`) | npm `latest`. Legacy Architecture SDK 55'ten beri yok; New Architecture tek seçenek | [Expo SDK 58](https://expo.dev/changelog/sdk-58), `npm view expo dist-tags` |
-| React Native | 0.88.x (`react-native@0.88.1` npm) | SDK 58 ile gelir; kesin sürüm `expo install` belirler | [Expo SDK 58](https://expo.dev/changelog/sdk-58) |
-| React | 19.x | SDK 58 şablonunun sabitlediği sürüm | `mobile/package.json` |
+| React Native | **0.88.1** | SDK 58 şablonu ile; yükseltme yalnızca `npx expo install --fix` | [Expo SDK 58](https://expo.dev/changelog/sdk-58) |
+| React | **19.3.0** | SDK 58 şablonunun sabitlediği sürüm | `mobile/package.json` |
 | Hermes | v1 (varsayılan) | SDK 56'dan beri varsayılan | [Expo SDK 56](https://expo.dev/changelog/sdk-56) |
-| TypeScript | Expo şablonunun sabitlediği sürüm | npm `latest` 7.0.2; Expo uyumu için şablon sürümü kullanılır | `mobile/package.json` |
+| TypeScript | **~6.0.3** | npm `latest` 7.0.2; Expo SDK 58 6.0 sabitler, şablon sürümü kullanılır | `mobile/package.json` |
 | Node.js | 24.x (yerel ve CI, `.nvmrc`) | Aktif LTS 26.x (Lithium); 24 bakım LTS. F4 sonrası 26'ya geçiş değerlendirilir | [nodejs.org/dist/index.json](https://nodejs.org/dist/index.json) |
+| ESLint / Jest / Prettier | eslint ^9.39.5, jest ~30.5.2 (jest-expo ~58.0.16), prettier ^3.10.1 | `npx expo install` ile SDK uyumlu sürümler; `expo install` eslint 9 seçiyor (npm latest 10.15.0) | `mobile/package.json` |
 
 ## Android / Google Play
 
