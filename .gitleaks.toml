@@ -1,0 +1,5 @@
+# gitleaks yapılandırması: varsayılan kurallar + proje kuralları. Allowlist bilinçli olarak boş.
+title = "copcatan-ai"
+
+[extend]
+useDefault = true

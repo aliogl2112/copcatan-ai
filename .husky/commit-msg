@@ -1,0 +1,10 @@
+# Conventional Commits (CLAUDE.md §4): tür(kapsam)?: açıklama
+msg=$(head -n 1 "$1")
+if echo "$msg" | grep -Eq '^(Merge|Revert|fixup!|squash!) '; then
+  exit 0
+fi
+if ! echo "$msg" | grep -Eq '^(feat|fix|chore|test|docs|refactor)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+  echo "Geçersiz commit mesajı: \"$msg\"" >&2
+  echo "Biçim: <tür>(kapsam)?: açıklama   tür: feat fix chore test docs refactor" >&2
+  exit 1
+fi
