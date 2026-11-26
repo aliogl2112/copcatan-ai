@@ -1,0 +1,14 @@
+# Backend C# kod tarzı ve analizör ayarları (kökteki .editorconfig'i genişletir)
+[*.cs]
+dotnet_sort_system_directives_first = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_prefer_braces = true:warning
+dotnet_style_readonly_field = true:warning
+dotnet_diagnostic.IDE0005.severity = warning
+# Async uçtan uca: ConfigureAwait ASP.NET Core'da gerekmez
+dotnet_diagnostic.CA2007.severity = none
+# SQL enjeksiyonu: string birleştirmeli komut metni yasak
+dotnet_diagnostic.CA2100.severity = error
+# Güvenli olmayan rastgele sayı
+dotnet_diagnostic.CA5394.severity = error
