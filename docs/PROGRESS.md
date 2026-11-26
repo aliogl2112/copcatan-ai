@@ -1,12 +1,13 @@
 # İlerleme
 ## Şu an
-Faz: F0 Temel (kod tamam, PR bekliyor) | Dal: feat/f0-foundation | Son commit: (bu commit) docs: F0 tamamlandı
-Üzerinde çalışılan: yok, F0 bitti; kullanıcı onayı bekleniyor
+Faz: F0 Temel (kod tamam, PR bekliyor) | Dal: feat/f0-foundation | Son commit: (bu commit) fix: Dependabot cooldown eklendi
+Üzerinde çalışılan: ilk CI koşuları; Semgrep bulgusu düzeltildi, yeşil doğrulama ve PR
 ## Sıradaki (öncelik sırasıyla)
-1. gh girişi sonrası: ilk CI/güvenlik koşularını kontrol et (`gh run list --branch feat/f0-foundation`), kırmızıysa düzelt
+1. Güvenlik iş akışının yeşil olduğunu doğrula, sonra PR aç
 2. PR `feat/f0-foundation` → main; merge sonrası `v0.0.0` etiketi (kullanıcı onayıyla)
 3. F1 Backend iskeleti (yeni oturum, dal `feat/f1-backend`): modül projeleri (Identity, Subscriptions, Suggestions, Usage, Consent) + Api, EF Core 10 + MSSQL migration, health, OpenTelemetry, Serilog, Docker, Testcontainers; packages.lock.json üret (CI locked restore ister); paket lisanslarını doğrula (MediatR/AutoMapper/MassTransit)
 ## Yapıldı (en yeni üstte)
+- 2026-11-26 F0: ilk CI koşusu: CI yeşil; Güvenlik'te Semgrep Dependabot cooldown eksikliği buldu, 4 ekosisteme 7 gün cooldown eklendi
 - 2026-11-26 F0: CLAUDE.md §5 komutları doğrulanmış hâliyle güncellendi; F0 kapanışı
 - 2026-11-26 F0: .github ci.yml (repo, mobil, backend), security.yml (gitleaks, Semgrep CE, Trivy+SBOM, npm audit, NuGet vulnerable), dependabot.yml; tüm action'lar SHA pinli; ADR-007
 - 2026-11-26 F0: kök husky (pre-commit: gitleaks, yasak desen, alan bazlı lint/typecheck/test; commit-msg regex), scripts/check-forbidden.mjs + 5 test, .gitleaks.toml, ADR-006
@@ -15,7 +16,7 @@ Faz: F0 Temel (kod tamam, PR bekliyor) | Dal: feat/f0-foundation | Son commit: (
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
-- `gh auth login` (PR açmak ve CI durumunu okumak için); şu an giriş yok, bu yüzden ilk CI koşuları doğrulanmadı
+- gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
 - winget kurulumundan sonra PATH bu oturumda güncel değil: gitleaks yolu `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe\gitleaks.exe`, gh yolu `C:\Program Files\GitHub CLI\gh.exe`. Yeni kabukta PATH'te.
@@ -27,3 +28,4 @@ Faz: F0 Temel (kod tamam, PR bekliyor) | Dal: feat/f0-foundation | Son commit: (
 - Boş slnx'te `dotnet build` "Geri yüklenecek proje bulunamadı" uyarısı verir, hata değil. `LangVersion` sabitleme: SDK 10 ve 11 farklı C# seçer.
 - `npm i <paket>` kökte `prepare` çalıştırmaz; hook kurulumu için `npm install` (argümansız) veya `npm run prepare`.
 - Yasak desen tarayıcısı YAML/kod içindeki adı da yakalar (adım adına `AccessibilityService` yazınca commit reddedildi); yalnızca `.md` ve `docs/` muaf.
+- Semgrep `p/default` Dependabot `cooldown` ister; yeni ekosistem eklerken `cooldown.default-days: 7` koy.
