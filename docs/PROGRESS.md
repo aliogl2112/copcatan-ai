@@ -1,11 +1,11 @@
 # İlerleme
 ## Şu an
-Faz: F0 Temel (PR #1 açık, CI yeşil) | Dal: feat/f0-foundation | Son commit: (bu commit) docs: PROGRESS PR durumu
-Üzerinde çalışılan: yok; PR https://github.com/aliogl2112/copcatan-ai/pull/1 kullanıcı incelemesi ve merge bekliyor
+Faz: F0 Temel TAMAMLANDI (PR #1 main'e merge, etiket v0.0.0) | Dal: main | Sonraki dal: feat/f1-backend
+Üzerinde çalışılan: yok; F1 yeni oturumda başlar
 ## Sıradaki (öncelik sırasıyla)
-1. PR #1 merge (kullanıcı) sonrası `v0.0.0` etiketi (kullanıcı onayıyla)
-2. F1 Backend iskeleti (yeni oturum, dal `feat/f1-backend`): modül projeleri (Identity, Subscriptions, Suggestions, Usage, Consent) + Api, EF Core 10 + MSSQL migration, health, OpenTelemetry, Serilog, Docker, Testcontainers; packages.lock.json üret (CI locked restore ister); paket lisanslarını doğrula (MediatR/AutoMapper/MassTransit)
+1. F1 Backend iskeleti (yeni oturum, main'den dal `feat/f1-backend`): modül projeleri (Identity, Subscriptions, Suggestions, Usage, Consent) + Api, EF Core 10 + MSSQL migration, health, OpenTelemetry, Serilog, Docker, Testcontainers; packages.lock.json üret (CI locked restore ister); paket lisanslarını doğrula (MediatR/AutoMapper/MassTransit)
 ## Yapıldı (en yeni üstte)
+- 2026-11-26 F0 kapandı: 16 kontrol yeşil, PR #1 main'e merge commit ile birleştirildi, `v0.0.0` etiketi merge commit'ine atıldı
 - 2026-11-26 F0: cooldown düzeltmesi (7ff5914) sonrası CI ve Güvenlik yeşil; PR #1 açıldı (feat/f0-foundation → main)
 - 2026-11-26 F0: ilk CI koşusu: CI yeşil; Güvenlik'te Semgrep Dependabot cooldown eksikliği buldu, 4 ekosisteme 7 gün cooldown eklendi
 - 2026-11-26 F0: CLAUDE.md §5 komutları doğrulanmış hâliyle güncellendi; F0 kapanışı
