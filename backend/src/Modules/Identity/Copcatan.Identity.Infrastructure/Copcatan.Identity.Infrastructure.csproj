@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Copcatan.Identity.Application\Copcatan.Identity.Application.csproj" />
+    <ProjectReference Include="..\Copcatan.Identity.Domain\Copcatan.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Copcatan.BuildingBlocks\Copcatan.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

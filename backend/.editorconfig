@@ -12,3 +12,7 @@ dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA2100.severity = error
 # Güvenli olmayan rastgele sayı
 dotnet_diagnostic.CA5394.severity = error
+
+# EF Core migration dosyaları araç tarafından üretilir: analizör ve stil kuralları uygulanmaz
+[**/Migrations/*.cs]
+generated_code = true

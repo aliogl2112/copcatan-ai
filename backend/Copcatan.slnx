@@ -1,2 +1,35 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/Copcatan.Api.csproj" />
+    <Project Path="src/BuildingBlocks/Copcatan.BuildingBlocks/Copcatan.BuildingBlocks.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Copcatan.Identity.Domain/Copcatan.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/Copcatan.Identity.Application/Copcatan.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/Copcatan.Identity.Infrastructure/Copcatan.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Subscriptions/">
+    <Project Path="src/Modules/Subscriptions/Copcatan.Subscriptions.Domain/Copcatan.Subscriptions.Domain.csproj" />
+    <Project Path="src/Modules/Subscriptions/Copcatan.Subscriptions.Application/Copcatan.Subscriptions.Application.csproj" />
+    <Project Path="src/Modules/Subscriptions/Copcatan.Subscriptions.Infrastructure/Copcatan.Subscriptions.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Suggestions/">
+    <Project Path="src/Modules/Suggestions/Copcatan.Suggestions.Domain/Copcatan.Suggestions.Domain.csproj" />
+    <Project Path="src/Modules/Suggestions/Copcatan.Suggestions.Application/Copcatan.Suggestions.Application.csproj" />
+    <Project Path="src/Modules/Suggestions/Copcatan.Suggestions.Infrastructure/Copcatan.Suggestions.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Usage/">
+    <Project Path="src/Modules/Usage/Copcatan.Usage.Domain/Copcatan.Usage.Domain.csproj" />
+    <Project Path="src/Modules/Usage/Copcatan.Usage.Application/Copcatan.Usage.Application.csproj" />
+    <Project Path="src/Modules/Usage/Copcatan.Usage.Infrastructure/Copcatan.Usage.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Consent/">
+    <Project Path="src/Modules/Consent/Copcatan.Consent.Domain/Copcatan.Consent.Domain.csproj" />
+    <Project Path="src/Modules/Consent/Copcatan.Consent.Application/Copcatan.Consent.Application.csproj" />
+    <Project Path="src/Modules/Consent/Copcatan.Consent.Infrastructure/Copcatan.Consent.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Copcatan.UnitTests/Copcatan.UnitTests.csproj" />
+    <Project Path="tests/Copcatan.IntegrationTests/Copcatan.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
