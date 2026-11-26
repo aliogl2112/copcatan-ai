@@ -78,12 +78,15 @@ Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: <hash> <mesaj>
 
 Monorepo: `/mobile` (Expo + RN), `/backend` (.NET, modüler monolit), `/infra`, `/docs`, `/design`, `/prompts` (`tr/`, `en/`).
 
-Komutlar (F0'da doğrula ve güncelle):
+Komutlar (F0'da doğrulandı, 2026-11-26):
 ```
-mobile:  cd mobile && npx expo run:android | npm run lint | npx tsc --noEmit | npm test
-backend: cd backend && dotnet build | dotnet test | dotnet run --project src/Api
-db:      dotnet ef migrations add <Ad> -p src/Infrastructure -s src/Api
+kök:     npm install (husky hook'ları) | npm test (betik testleri) | npm run check:forbidden
+mobile:  cd mobile && npm run android | npm run lint | npm run typecheck | npm test | npx expo install <pkt>
+backend: cd backend && dotnet build Copcatan.slnx | dotnet test Copcatan.slnx | dotnet run --project src/Api (F1)
+db:      dotnet ef migrations add <Ad> -p src/Infrastructure -s src/Api (F1)
+güvenlik: gitleaks git --staged | gitleaks detect --source .
 ```
+Pre-commit hook (`.husky/pre-commit`) gitleaks, yasak desen, değişen alanın lint/typecheck/test'ini çalıştırır; commit-msg Conventional Commits'i zorlar. CI: `.github/workflows/ci.yml`, `security.yml`.
 
 ## 6. Kod tarzı
 

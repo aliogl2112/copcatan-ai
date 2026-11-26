@@ -1,0 +1,10 @@
+<Project>
+  <!-- Merkezi paket sürüm yönetimi. Sürümler docs/versions.md ile uyumlu tutulur. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- F1'de eklenir: EF Core 10.0.x, Serilog, OpenTelemetry, xUnit, Testcontainers ... -->
+  </ItemGroup>
+</Project>

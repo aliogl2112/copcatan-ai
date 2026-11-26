@@ -1,0 +1,17 @@
+{
+  "name": "copcatan-ai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Repo geneli araçlar: git hook'ları (husky) ve yasaklı desen kontrolü. Workspace değildir (ADR-001).",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "check:forbidden": "node scripts/check-forbidden.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "husky": "9.1.7"
+  }
+}

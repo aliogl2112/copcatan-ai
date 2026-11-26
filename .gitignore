@@ -1,0 +1,56 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+bin/
+obj/
+dist/
+build/
+coverage/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# Expo prebuild çıktısı (native kod config plugin ile üretilir)
+mobile/android/
+mobile/ios/
+
+# Android / Java
+*.apk
+*.aab
+*.keystore
+*.jks
+!debug.keystore
+local.properties
+.gradle/
+.cxx/
+
+# .NET
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Sırlar (ASLA commit edilmez)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+google-services.json
+service-account*.json
+appsettings.*.local.json
+secrets.json
+
+# Editör / işletim sistemi
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Claude Code kişisel ayarlar
+.claude/settings.local.json
+
+# Güvenlik tarama çıktıları
+sbom*.json
+gitleaks-report*.json

@@ -1,0 +1,24 @@
+# Commit öncesi kalite kapısı (CLAUDE.md §4): gitleaks, yasaklı desen, lint, typecheck, test.
+set -e
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks bulunamadı. Kur: winget install Gitleaks.Gitleaks (sonra yeni terminal aç)." >&2
+  exit 1
+fi
+gitleaks git --staged --redact --no-banner
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+node scripts/check-forbidden.mjs
+
+if echo "$staged" | grep -q '^scripts/'; then
+  npm test --silent
+fi
+
+if echo "$staged" | grep -q '^mobile/'; then
+  (cd mobile && npm run --silent lint && npm run --silent typecheck && npx jest --silent)
+fi
+
+if echo "$staged" | grep -q '^backend/'; then
+  (cd backend && dotnet build Copcatan.slnx --nologo -v q && dotnet test Copcatan.slnx --nologo -v q --no-build)
+fi
