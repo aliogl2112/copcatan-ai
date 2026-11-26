@@ -67,3 +67,12 @@ updates:
     groups:
       microsoft:
         patterns: ['Microsoft.*', 'System.*']
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # yeni yayınlanan sürümü 7 gün bekle (tedarik zinciri, Semgrep bulgusu)
+    commit-message:
+      prefix: chore

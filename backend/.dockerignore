@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/TestResults/
+tests/
+.config/
+**/*.user
+**/appsettings.*.local.json
+**/secrets.json

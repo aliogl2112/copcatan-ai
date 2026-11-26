@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Copcatan.Consent.Domain\Copcatan.Consent.Domain.csproj" />
+  </ItemGroup>
+</Project>

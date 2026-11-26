@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>Copcatan.Api</AssemblyName>
+    <RootNamespace>Copcatan.Api</RootNamespace>
+    <UserSecretsId>copcatan-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <!-- Yalnızca dotnet ef tasarım zamanı (migration üretimi). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BuildingBlocks\Copcatan.BuildingBlocks\Copcatan.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Copcatan.Identity.Infrastructure\Copcatan.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Subscriptions\Copcatan.Subscriptions.Infrastructure\Copcatan.Subscriptions.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Suggestions\Copcatan.Suggestions.Infrastructure\Copcatan.Suggestions.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Usage\Copcatan.Usage.Infrastructure\Copcatan.Usage.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Consent\Copcatan.Consent.Infrastructure\Copcatan.Consent.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Copcatan.UnitTests" />
+    <InternalsVisibleTo Include="Copcatan.IntegrationTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+# çöpçatan.ai API imajı (ADR-011). Bağlam: backend/   Derleme: docker build -t copcatan-api backend
+# İmajlar etiket + digest ile sabit; Dependabot (docker) günceller.
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY src/ src/
+RUN dotnet restore src/Api/Copcatan.Api.csproj --locked-mode
+RUN dotnet publish src/Api/Copcatan.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+# Chiseled-extra: kabuk ve paket yöneticisi yok, root olmayan kullanıcı; ICU + tzdata var
+# (SqlClient invariant globalization modunu desteklemez).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra@sha256:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_gcServer=1
+EXPOSE 8080
+USER $APP_UID
+# Migration işi için: docker run ... copcatan-api migrate (ADR-009)
+ENTRYPOINT ["dotnet", "Copcatan.Api.dll"]
