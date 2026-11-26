@@ -1,13 +1,13 @@
 # İlerleme
 ## Şu an
-Faz: F2 Kimlik, yaş kapısı ve veri koruma | Dal: feat/f2-identity | Son commit: df09722 feat: F2 kimlik, yaş kapısı ve veri koruma
-Üzerinde çalışılan: PR #5 açık, CI + Güvenlik 16/16 yeşil; merge onayı bekleniyor
+Faz: F2 Kimlik, yaş kapısı ve veri koruma TAMAMLANDI (PR #5 main'e merge, etiket v0.2.0) | Dal: main | Sonraki dal: feat/f3-ai-engine
+Üzerinde çalışılan: yok; F3 yeni oturumda başlar
 ## Sıradaki (öncelik sırasıyla)
-1. Kullanıcı onayıyla PR #5 merge (merge commit), `v0.2.0` etiketi merge commit'ine
-2. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256 sırları, wrapped DEK'ler, Play Integrity servis hesabı), Azure Managed Redis, `GoogleAuth:ClientIds` (Web client ID), `Network:TrustForwardedHeaders=true`
-3. F3 AI motoru: `Suggestions` uçlarına `RequirePlayIntegrity()` + `RequireRateLimit(user/device)` + entitlement kontrolü; `context_token` için `IFieldEncryptor` yerine ayrı imzalı/şifreli token servisi
-4. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama
+1. F3 AI motoru (yeni oturum, main'den dal `feat/f3-ai-engine`): `Suggestions` uçlarına `RequirePlayIntegrity()` + `RequireRateLimit(user/device)` + entitlement kontrolü; `context_token` için `IFieldEncryptor` yerine ayrı imzalı/şifreli token servisi
+2. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256 sırları, wrapped DEK'ler, Play Integrity servis hesabı), Azure Managed Redis, `GoogleAuth:ClientIds` (Web client ID; boşken Google girişi her token'ı reddeder), `Network:TrustForwardedHeaders=true`
+3. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F2 kapandı: PR #5 main'e merge commit ile birleştirildi (9a00c7a), `v0.2.0` etiketi merge commit'ine atıldı
 - 2026-11-27 F2: PR #5 açıldı (feat/f2-identity → main), CI + Güvenlik 16/16 yeşil
 - 2026-11-26 F2: Google girişi (`/v1/auth/nonce|google|refresh|logout|age-gate/deny`, `/v1/me`, `/v1/me/devices`), ES256 access JWT + dönen refresh (aile iptali), 18+ kaydı + koşul sürümü + yaş kilidi (cihaz/Google hesabı blind index), Play Integrity (standard, istek özeti, replay), varsayılan-reddet + sahiplik, kolon şifreleme (AES-256-GCM, DEK/KEK, blind index), Redis rate limit, Platform modülü (AuditLogs, AppConfig), migration'lar; ADR-013..016; 151 test (unit + Testcontainers MSSQL/Redis) geçti (df09722)
 - 2026-11-26 F1 kapandı: 16 kontrol yeşil, PR #2 main'e merge commit ile birleştirildi (e99055c), `v0.1.0` etiketi merge commit'ine atıldı
