@@ -51,4 +51,11 @@ public sealed class Device
     }
 
     public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+
+    /// <summary>Kaldırılmış cihazdan yeniden giriş: aynı kayıt tekrar etkinleşir (eski token'lar iptal kalır).</summary>
+    public void Reactivate(DateTimeOffset now)
+    {
+        RevokedAt = null;
+        Touch(now);
+    }
 }

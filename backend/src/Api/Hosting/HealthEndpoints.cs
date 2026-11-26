@@ -14,11 +14,11 @@ internal static class HealthEndpoints
 
     public static IEndpointRouteBuilder MapCopcatanHealthChecks(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = _ => false });
+        endpoints.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
         endpoints.MapHealthChecks(ReadyPath, new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(HealthTags.Ready),
-        });
+        }).AllowAnonymous();
         return endpoints;
     }
 }

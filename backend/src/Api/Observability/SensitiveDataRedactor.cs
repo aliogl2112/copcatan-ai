@@ -23,6 +23,7 @@ internal sealed partial class SensitiveDataRedactor : ILogEventEnricher
         "suggestion", "oneri", "öneri", "prompt", "completion", "reply", "draft",
         "token", "password", "passwd", "secret", "apikey", "api_key", "authorization", "cookie",
         "phone", "telefon", "body", "payload", "ciphertext", "nonce",
+        "integrity", "verdict", "credential", "assertion", "googlesubject", "deviceidentifier", "x-device-id",
         "card", "iban",
     ];
 

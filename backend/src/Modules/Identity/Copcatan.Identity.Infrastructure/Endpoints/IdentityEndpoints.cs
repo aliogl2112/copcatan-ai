@@ -1,0 +1,133 @@
+using System.Security.Claims;
+using Copcatan.BuildingBlocks.Security;
+using Copcatan.BuildingBlocks.Security.Integrity;
+using Copcatan.BuildingBlocks.Security.RateLimiting;
+using Copcatan.BuildingBlocks.Security.Tokens;
+using Copcatan.Identity.Application.Auth;
+using Copcatan.Identity.Infrastructure.Auth;
+using Copcatan.Identity.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+
+namespace Copcatan.Identity.Infrastructure.Endpoints;
+
+public sealed record NonceResponse(string Nonce, int ExpiresIn);
+
+public sealed record RefreshRequest(string? RefreshToken);
+
+public sealed record TokenResponse(string AccessToken, string TokenType, int ExpiresIn, string RefreshToken, int RefreshExpiresIn, Guid UserId, bool IsNewUser);
+
+public sealed record MeResponse(Guid Id, DateTimeOffset? AdultConfirmedAt, string? TermsVersion, DateTimeOffset CreatedAt);
+
+public sealed record DeviceResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsCurrent);
+
+/// <summary>
+/// <c>/v1/auth</c> (anonim, rate limit + Play Integrity) ve <c>/v1/me</c> (girişli, sahiplik kontrollü).
+/// Anonim uçlar açıkça <c>AllowAnonymous</c> ile işaretlenir; geri kalan her uç fallback politikaya düşer.
+/// </summary>
+internal static class IdentityEndpoints
+{
+    public static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var auth = endpoints.MapGroup("/v1/auth").WithTags("Auth");
+
+        auth.MapPost("/nonce", async (AuthNonceStore nonces, CancellationToken ct) =>
+                TypedResults.Ok(new NonceResponse(await nonces.IssueAsync(ct), (int)nonces.Lifetime.TotalSeconds)))
+            .AllowAnonymous()
+            .RequireRateLimit(RateLimitPolicies.Auth, RateLimitDimension.Ip);
+
+        auth.MapPost("/google", async (GoogleSignInRequest request, HttpContext http, AuthService service, CancellationToken ct) =>
+            {
+                if (!DeviceIdHeader.TryRead(http, out var deviceId))
+                {
+                    return ApiProblem.Result(StatusCodes.Status400BadRequest, AuthErrors.InvalidRequest);
+                }
+
+                return ToResult(await service.SignInWithGoogleAsync(request, deviceId, ct));
+            })
+            .AllowAnonymous()
+            .RequireRateLimit(RateLimitPolicies.Auth, RateLimitDimension.Ip)
+            .RequireRateLimit(RateLimitPolicies.AuthDevice, RateLimitDimension.Device)
+            .RequirePlayIntegrity();
+
+        auth.MapPost("/age-gate/deny", async (HttpContext http, AuthService service, CancellationToken ct) =>
+            {
+                if (!DeviceIdHeader.TryRead(http, out var deviceId))
+                {
+                    return ApiProblem.Result(StatusCodes.Status400BadRequest, AuthErrors.InvalidRequest);
+                }
+
+                await service.DenyAgeGateAsync(deviceId, ct);
+                return (IResult)TypedResults.NoContent();
+            })
+            .AllowAnonymous()
+            .RequireRateLimit(RateLimitPolicies.Auth, RateLimitDimension.Ip)
+            .RequireRateLimit(RateLimitPolicies.AuthDevice, RateLimitDimension.Device)
+            .RequirePlayIntegrity();
+
+        auth.MapPost("/refresh", async (RefreshRequest request, HttpContext http, AuthService service, CancellationToken ct) =>
+            {
+                if (!DeviceIdHeader.TryRead(http, out var deviceId))
+                {
+                    return ApiProblem.Result(StatusCodes.Status400BadRequest, AuthErrors.InvalidRequest);
+                }
+
+                return ToResult(await service.RefreshAsync(request.RefreshToken, deviceId, ct));
+            })
+            .AllowAnonymous()
+            .RequireRateLimit(RateLimitPolicies.Auth, RateLimitDimension.Ip)
+            .RequireRateLimit(RateLimitPolicies.AuthDevice, RateLimitDimension.Device);
+
+        auth.MapPost("/logout", async (ClaimsPrincipal user, AuthService service, CancellationToken ct) =>
+            {
+                await service.LogoutAsync(user.GetUserId(), user.GetDeviceId(), ct);
+                return TypedResults.NoContent();
+            })
+            .RequireAuthorization(AuthorizationPolicies.User)
+            .RequireRateLimit(RateLimitPolicies.User, RateLimitDimension.User);
+
+        var me = endpoints.MapGroup("/v1/me")
+            .WithTags("Me")
+            .RequireAuthorization(AuthorizationPolicies.User)
+            .RequireRateLimit(RateLimitPolicies.User, RateLimitDimension.User);
+
+        me.MapGet("/", async (ClaimsPrincipal user, IdentityDbContext db, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            var profile = await db.Users.AsNoTracking()
+                .Where(u => u.Id == userId && u.DeletionRequestedAt == null)
+                .Select(u => new MeResponse(u.Id, u.AdultConfirmedAt, u.TermsVersion, u.CreatedAt))
+                .SingleOrDefaultAsync(ct);
+            return profile is null ? ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound) : (IResult)TypedResults.Ok(profile);
+        });
+
+        me.MapDelete("/", async (ClaimsPrincipal user, AuthService service, CancellationToken ct) =>
+            await service.RequestDeletionAsync(user.GetUserId(), user.GetDeviceId(), ct)
+                ? (IResult)TypedResults.Accepted((string?)null)
+                : ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound));
+
+        me.MapGet("/devices", async (ClaimsPrincipal user, IdentityDbContext db, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            var current = user.GetDeviceId();
+            var devices = await db.Devices.AsNoTracking()
+                .Where(d => d.UserId == userId && d.RevokedAt == null)
+                .OrderByDescending(d => d.LastSeenAt)
+                .Select(d => new DeviceResponse(d.Id, d.CreatedAt, d.LastSeenAt, d.Id == current))
+                .ToListAsync(ct);
+            return TypedResults.Ok(devices);
+        });
+
+        me.MapDelete("/devices/{deviceId:guid}", async (Guid deviceId, ClaimsPrincipal user, AuthService service, CancellationToken ct) =>
+            await service.RevokeDeviceAsync(user.GetUserId(), deviceId, ct)
+                ? (IResult)TypedResults.NoContent()
+                : ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound));
+    }
+
+    private static IResult ToResult(AuthOutcome outcome) =>
+        outcome.Tokens is { } t
+            ? TypedResults.Ok(new TokenResponse(t.AccessToken, "Bearer", t.ExpiresIn, t.RefreshToken, t.RefreshExpiresIn, outcome.UserId, outcome.IsNewUser))
+            : ApiProblem.Result(outcome.Status, outcome.Error!);
+}

@@ -10,6 +10,13 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup Label="Kimlik, anahtar ve önbellek (MIT / Apache-2.0, ADR-013..016)">
+    <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
+    <PackageVersion Include="Google.Apis.PlayIntegrity.v1" Version="1.78.0.4270" />
   </ItemGroup>
   <ItemGroup Label="Gözlemlenebilirlik (Apache-2.0)">
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
@@ -22,5 +29,6 @@
   <ItemGroup Label="Test (Apache-2.0 / MIT)">
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.Redis" Version="4.17.0" />
   </ItemGroup>
 </Project>

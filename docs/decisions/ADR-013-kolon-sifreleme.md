@@ -1,0 +1,6 @@
+# ADR-013: Kolon şifreleme (zarf şifreleme + blind index)
+Tarih: 2026-11-26 | Durum: Kabul
+
+**Bağlam:** §8: e-posta, cihaz tanımlayıcısı (ileride favoriler) uygulama katmanında şifrelenir; KEK Key Vault'ta, `key_version` ile rotasyon; aranacak alanda HMAC blind index. F1'deki `EncryptedField` sözleşmesi: şifreli metin ≤ 512 bayt, index 32 bayt, sürüm > 0.
+**Karar:** `BuildingBlocks/Security/Cryptography`: AES-256-GCM, biçim `[0x01][12 nonce][metin][16 etiket]`, AAD = `copcatan.field.v1|{amaç}|{sürüm}` (değer başka kolona taşınınca çözülmez). DEK'ler sürüm başına, KEK ile sarılmış base64 olarak `FieldEncryption:DataKeys`'te; açılışta açılıp yalnızca bellekte tutulur. KEK üretimde Key Vault anahtarı (RSA-OAEP-256, `Azure.Security.KeyVault.Keys` + `Azure.Identity` managed identity), yerelde `LocalKek` (user-secrets). Blind index: HKDF(kök, "blind-index:{amaç}") ile türetilen anahtarla HMAC-SHA256; DEK rotasyonundan bağımsız. Development/Testing'de anahtar yoksa geçici anahtar, diğer ortamlarda açılış hatası. Yeni DEK: `dotnet Copcatan.Api.dll generate-data-key`.
+**Alternatif:** SQL Server Always Encrypted (sürücü bağımlı, deterministik şifreleme sızıntısı, Azure SQL dışı test zor); ASP.NET Data Protection (sürüm kolonu ve AAD denetimi yok).

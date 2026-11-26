@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain: dış bağımlılık yok (EF Core, ASP.NET Core, diğer modüller yasak; mimari testleri denetler). -->
+</Project>

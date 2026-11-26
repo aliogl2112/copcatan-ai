@@ -22,6 +22,7 @@
     <ProjectReference Include="..\Modules\Suggestions\Copcatan.Suggestions.Infrastructure\Copcatan.Suggestions.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Usage\Copcatan.Usage.Infrastructure\Copcatan.Usage.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Consent\Copcatan.Consent.Infrastructure\Copcatan.Consent.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Platform\Copcatan.Platform.Infrastructure\Copcatan.Platform.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Copcatan.UnitTests" />

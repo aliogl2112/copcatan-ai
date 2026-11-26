@@ -34,6 +34,13 @@ Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her sat�
 | OpenTelemetry (.Extensions.Hosting, .Instrumentation.AspNetCore/Http/Runtime, .Exporter.OpenTelemetryProtocol) | **1.21.0** | Apache-2.0 | NuGet |
 | xunit.v3 | **4.0.3** (Microsoft Testing Platform v2) | Apache-2.0. `dotnet test --solution`; `global.json` `test.runner` | NuGet |
 | Testcontainers.MsSql | **4.17.0** | MIT | NuGet |
+| Microsoft.AspNetCore.Authentication.JwtBearer | **10.0.15** (Microsoft.IdentityModel 8.19.2 geçişli) | MIT. Access JWT doğrulama + Google OIDC/JWKS (ADR-014) | NuGet flat container + nuspec, 2026-11-26 |
+| StackExchange.Redis | **3.4.35** (RESPite 3.4.35 geçişli) | MIT. Yayın 12.11.2026. Rate limit, nonce, replay (ADR-016) | NuGet flat container + nuspec, registration `published` |
+| Azure.Identity | **1.21.0** | MIT. Key Vault'a managed identity (ADR-013) | NuGet flat container + nuspec |
+| Azure.Security.KeyVault.Keys | **4.10.2** | MIT. KEK wrap/unwrap RSA-OAEP-256 (ADR-013) | NuGet flat container + nuspec |
+| Google.Apis.PlayIntegrity.v1 | **1.78.0.4270** (Google.Apis/.Auth 1.78.0) | Apache-2.0. `decodeIntegrityToken` (ADR-016) | NuGet flat container + nuspec |
+| Testcontainers.Redis | **4.17.0** | MIT | NuGet |
+| Test konteyneri: Redis | `redis:8.12.0-alpine` | Yalnızca test (dağıtılmaz; Redis 8 lisansı AGPLv3/RSALv2/SSPLv1, test kullanımı etkilenmez). Bulutta Azure Managed Redis | Docker Hub tag listesi, 2026-11-26 |
 | dotnet-ef (yerel araç) | **10.0.15** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
 | Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.404-noble:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | Derleme aşaması | MCR tag list + manifest digest |
 | Konteyner: çalışma | `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76` | `-extra`: ICU gerekli (SqlClient invariant modda çalışmaz) | MCR tag list + manifest digest |
@@ -69,3 +76,4 @@ Kaynak: NuGet paket içi lisans dosyası / `nuspec` lisans ifadesi.
 | FluentAssertions | 8.11.0 | Xceed Community License (yalnızca ticari olmayan) | Kullanılmaz |
 | FluentValidation | 12.2.0 | Apache-2.0 | Uygun (ihtiyaç doğunca eklenir) |
 | Kullanılan tüm paketler | yukarıdaki tablo | MIT / Apache-2.0 | Uygun |
+| F2 geçişlileri: RESPite, Google.Apis, Google.Apis.Auth, Microsoft.Identity.Client, Newtonsoft.Json | 3.4.35 / 1.78.0 / 1.78.0 / MSAL 4.x / 13.x | MIT / Apache-2.0 / Apache-2.0 / MIT / MIT | Uygun (2026-11-26, nuspec) |
