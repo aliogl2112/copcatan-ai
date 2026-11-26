@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo:
+    name: Repo kontrolleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Yasaklı desen taraması (ADR-003)
+        run: node scripts/check-forbidden.mjs
+      - name: Betik testleri
+        run: npm test
+
+  mobile:
+    name: Mobil (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx jest --ci
+
+  backend:
+    name: Backend (build, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Proje var mı?
+        id: detect
+        run: |
+          if find . -name '*.csproj' | grep -q .; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.detect.outputs.has == 'true'
+        with:
+          global-json-file: backend/global.json
+      - if: steps.detect.outputs.has == 'true'
+        run: dotnet restore Copcatan.slnx --locked-mode
+      - if: steps.detect.outputs.has == 'true'
+        run: dotnet build Copcatan.slnx -c Release --no-restore --nologo
+      - if: steps.detect.outputs.has == 'true'
+        run: dotnet test Copcatan.slnx -c Release --no-build --nologo
+      - if: steps.detect.outputs.has == 'false'
+        run: echo "Henüz backend projesi yok (F1'de eklenecek)."

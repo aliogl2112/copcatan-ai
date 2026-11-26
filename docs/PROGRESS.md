@@ -1,11 +1,11 @@
 # İlerleme
 ## Şu an
-Faz: F0 Temel | Dal: feat/f0-foundation | Son commit: (bu commit) chore: git hook ve yasak desen kontrolü
-Üzerinde çalışılan: F0 adım 6, CI ve güvenlik iş akışları
+Faz: F0 Temel | Dal: feat/f0-foundation | Son commit: (bu commit) chore: CI ve güvenlik iş akışları
+Üzerinde çalışılan: F0 kapanış (CLAUDE.md komutları, PR)
 ## Sıradaki (öncelik sırasıyla)
-1. CI (ci.yml) + güvenlik (security.yml: gitleaks, Semgrep CE, Trivy+SBOM, npm audit, dotnet vulnerable) + dependabot
-2. F0 kapanış: CLAUDE.md komutları, PROGRESS, PR, v0.0.0 etiketi (merge sonrası)
+1. F0 kapanış: CLAUDE.md komutları, PROGRESS, PR, v0.0.0 etiketi (merge sonrası)
 ## Yapıldı (en yeni üstte)
+- 2026-11-26 F0: .github ci.yml (repo, mobil, backend), security.yml (gitleaks, Semgrep CE, Trivy+SBOM, npm audit, NuGet vulnerable), dependabot.yml; tüm action'lar SHA pinli; ADR-007
 - 2026-11-26 F0: kök husky (pre-commit: gitleaks, yasak desen, alan bazlı lint/typecheck/test; commit-msg regex), scripts/check-forbidden.mjs + 5 test, .gitleaks.toml, ADR-006
 - 2026-11-26 F0: backend global.json (10.0.100, latestMajor), Directory.Build.props, Directory.Packages.props (CPM), Copcatan.slnx, .editorconfig analizörleri; ADR-004, ADR-005
 - 2026-11-26 F0: mobile/ Expo SDK 58 blank-typescript, strict TS, ESLint+Prettier, spinner yasağı + jest testi (7/7), ADR-002, ADR-003
