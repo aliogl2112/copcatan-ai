@@ -76,6 +76,10 @@ jobs:
       - if: steps.detect.outputs.has == 'true'
         run: dotnet build Copcatan.slnx -c Release --no-restore --nologo
       - if: steps.detect.outputs.has == 'true'
-        run: dotnet test Copcatan.slnx -c Release --no-build --nologo
+        # global.json test.runner = Microsoft.Testing.Platform (ADR-012); entegrasyon testleri Testcontainers ile Docker kullanır
+        run: dotnet test --solution Copcatan.slnx -c Release --no-build
+      - name: API imajı derlenir (ADR-011)
+        if: steps.detect.outputs.has == 'true'
+        run: docker build --pull -t copcatan-api:ci .
       - if: steps.detect.outputs.has == 'false'
         run: echo "Henüz backend projesi yok (F1'de eklenecek)."

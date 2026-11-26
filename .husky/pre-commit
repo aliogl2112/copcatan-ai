@@ -20,5 +20,6 @@ if echo "$staged" | grep -q '^mobile/'; then
 fi
 
 if echo "$staged" | grep -q '^backend/'; then
-  (cd backend && dotnet build Copcatan.slnx --nologo -v q && dotnet test Copcatan.slnx --nologo -v q --no-build)
+  # Entegrasyon testleri Docker ister (Testcontainers, ADR-012)
+  (cd backend && dotnet build Copcatan.slnx --nologo -v q && dotnet test --solution Copcatan.slnx --no-build)
 fi
