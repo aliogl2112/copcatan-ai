@@ -121,15 +121,16 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-// Play Billing native modülü: testler `__billing` ile offer/satın alma sonuçlarını ayarlar.
+// Play Billing native modülü: testler `__billing` ile ürün/satın alma sonuçlarını ayarlar.
 jest.mock('./modules/billing', () => {
   const state = {
-    offers: [] as unknown[],
+    products: [] as unknown[],
     purchaseResult: { status: 'ok', purchases: [] as unknown[] } as {
       status: string;
       purchases: unknown[];
     },
-    active: [] as unknown[],
+    unconsumed: [] as unknown[],
+    androidId: 'a1b2c3d4e5f60718' as string | null,
   };
   const listeners: ((event: unknown) => void)[] = [];
   return {
@@ -142,9 +143,10 @@ jest.mock('./modules/billing', () => {
       failed: 'ERR_BILLING_FAILED',
     },
     isBillingAvailable: jest.fn(() => true),
-    getPlansAsync: jest.fn(async () => state.offers),
+    getAndroidId: jest.fn(() => state.androidId),
+    getProductsAsync: jest.fn(async () => state.products),
     purchaseAsync: jest.fn(async () => state.purchaseResult),
-    queryActivePurchasesAsync: jest.fn(async () => state.active),
+    queryUnconsumedPurchasesAsync: jest.fn(async () => state.unconsumed),
     addPurchasesUpdatedListener: jest.fn((listener: (event: unknown) => void) => {
       listeners.push(listener);
       return { remove: jest.fn() };

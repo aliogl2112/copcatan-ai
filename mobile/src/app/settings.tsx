@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useSession } from '../auth/session';
-import { fetchSubscriptionStatus, subscriptionQueryKey } from '../billing/billingApi';
-import { manageSubscriptionUrl } from '../billing/plans';
-import { restoreAll, type RestoreOutcome } from '../billing/purchase';
+import { router } from 'expo-router';
+
+import { creditsQueryKey } from '../billing/billingApi';
+import { restoreUnconsumed, type RestoreOutcome } from '../billing/purchase';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
 import { Checkbox } from '../components/Checkbox';
@@ -22,11 +22,11 @@ import {
 import { useThemeContext, type ThemePreference } from '../theme/ThemeProvider';
 
 const RESTORE_MESSAGE = {
-  restored: 'paywall.restored',
-  nothing: 'paywall.nothing',
-  unavailable: 'paywall.unavailable',
-  network: 'paywall.network',
-  failed: 'paywall.failed',
+  restored: 'store.restored',
+  nothing: 'store.nothing',
+  unavailable: 'store.unavailable',
+  network: 'store.network',
+  failed: 'store.failed',
 } as const satisfies Record<RestoreOutcome, string>;
 
 /**
@@ -40,30 +40,18 @@ export default function SettingsScreen() {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [detectLanguage, setDetectLanguage] = useState(readDetectMessageLanguage);
-  // Abonelik durumu yalnızca düğmeye basınca okunur (önbellekte varsa ağ yok): Ayarlar açılışı istek yapmaz.
-  const loadSubscription = () =>
-    queryClient.fetchQuery({
-      queryKey: subscriptionQueryKey,
-      queryFn: fetchSubscriptionStatus,
-      staleTime: 30_000,
-    });
   const [restoring, setRestoring] = useState(false);
   const [restoreResult, setRestoreResult] = useState<RestoreOutcome | null>(null);
 
   useEffect(() => () => void syncPreferences(), []);
   const language: Language = isLanguage(i18n.language) ? i18n.language : 'en';
 
-  const onManage = async () => {
-    const status = await loadSubscription().catch(() => undefined);
-    await Linking.openURL(manageSubscriptionUrl(status?.productId, status?.packageName));
-  };
-
   const onRestore = async () => {
     setRestoring(true);
     try {
-      const outcome = await restoreAll((await loadSubscription()).productId);
+      const outcome = await restoreUnconsumed();
       if (outcome === 'restored')
-        await queryClient.invalidateQueries({ queryKey: subscriptionQueryKey });
+        await queryClient.invalidateQueries({ queryKey: creditsQueryKey });
       setRestoreResult(outcome);
     } catch {
       setRestoreResult('network');
@@ -125,17 +113,17 @@ export default function SettingsScreen() {
           { value: 'dark', label: t('settings.themeDark') },
         ]}
       />
-      <AppText variant="heading">{t('subscription.title')}</AppText>
+      <AppText variant="heading">{t('credits.title')}</AppText>
       <Button
-        testID="settings-manage-subscription"
+        testID="settings-credit-history"
         variant="secondary"
-        label={t('paywall.manage')}
-        onPress={() => void onManage()}
+        label={t('credits.history')}
+        onPress={() => router.push('/credit-history')}
       />
       <Button
         testID="settings-restore"
         variant="ghost"
-        label={t('paywall.restore')}
+        label={t('store.restore')}
         pending={restoring}
         onPress={() => void onRestore()}
       />

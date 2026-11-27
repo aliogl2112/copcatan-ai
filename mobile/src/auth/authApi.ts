@@ -3,6 +3,7 @@ import {
   GoogleCredentialErrors,
   signInWithGoogleAsync,
 } from '../../modules/google-credential';
+import { getAndroidId } from '../../modules/billing';
 import { ApiError, request } from '../api/http';
 import type { GoogleSignInBody, MeResponse, NonceResponse, TokenResponse } from '../api/types';
 import { config, TERMS_VERSION } from '../config';
@@ -25,7 +26,13 @@ export async function signInWithGoogle(): Promise<Tokens> {
   }
   const { nonce } = await request<NonceResponse>('/v1/auth/nonce', { method: 'POST' });
   const idToken = await signInWithGoogleAsync(config.googleWebClientId, nonce);
-  const body: GoogleSignInBody = { idToken, adultConfirmed: true, termsVersion: TERMS_VERSION };
+  const deviceSignal = getAndroidId() ?? undefined;
+  const body: GoogleSignInBody = {
+    idToken,
+    adultConfirmed: true,
+    termsVersion: TERMS_VERSION,
+    deviceSignal,
+  };
   const response = await request<TokenResponse>('/v1/auth/google', {
     method: 'POST',
     body,

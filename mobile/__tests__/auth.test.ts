@@ -101,6 +101,7 @@ describe('Google girişi (§7)', () => {
       idToken: 'google-id-token',
       adultConfirmed: true,
       termsVersion: '2026-11-27',
+      deviceSignal: 'a1b2c3d4e5f60718',
     });
     const deviceId = await getDeviceId();
     expect(header(google, 'X-Device-Id')).toBe(deviceId);

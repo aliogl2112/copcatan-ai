@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import { openOverlaySettings } from '../../modules/overlay';
 import { fetchMe, SessionExpiredError } from '../auth/authApi';
-import { SubscriptionCard } from '../billing/SubscriptionCard';
-import { useSubscription } from '../billing/useSubscription';
+import { CreditsCard } from '../billing/CreditsCard';
+import { useCredits } from '../billing/useCredits';
 import { useSession } from '../auth/session';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
@@ -71,7 +71,7 @@ export default function HomeScreen() {
   const expire = useSession((s) => s.expire);
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const { status, notice, start, stop, refresh } = useOverlaySession();
-  const subscription = useSubscription();
+  const credits = useCredits();
 
   useEffect(() => {
     if (me.error instanceof SessionExpiredError) {
@@ -88,9 +88,9 @@ export default function HomeScreen() {
   }, [refresh]);
 
   const onStart = async () => {
-    // Abonelik yoksa öneri uçları 403 döner; Başlat önce paywall'a götürür (yetki yine sunucuda doğrulanır).
-    if (subscription.data && !subscription.data.entitled) {
-      router.push('/paywall');
+    // Hak yoksa öneri uçları 402 döner; Başlat önce mağazaya götürür (bakiye yine sunucuda doğrulanır).
+    if (credits.data && !credits.data.unlimited && credits.data.balance <= 0) {
+      router.push('/store');
       return;
     }
     if ((await start()) === 'needsConsent') {
@@ -145,7 +145,7 @@ export default function HomeScreen() {
           </>
         )}
       </View>
-      <SubscriptionCard />
+      <CreditsCard />
       <AppText testID="overlay-status" accessibilityLiveRegion="polite">
         {active ? t('home.statusActive') : t('home.statusInactive')}
       </AppText>
