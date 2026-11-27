@@ -14,6 +14,23 @@ import { renderWithProviders } from './helpers/render';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
+jest.mock('../src/billing/billingApi', () => ({
+  subscriptionQueryKey: ['subscription'],
+  fetchSubscriptionStatus: jest.fn(async () => ({
+    status: 'trial',
+    entitled: true,
+    plan: 'weekly',
+    expiresAt: '2026-12-04T10:00:00Z',
+    autoRenewing: true,
+    quota: { limit: 15, remaining: 12, periodEndsAt: '2026-12-04T10:00:00Z', isTrial: true },
+    productId: 'cop_premium',
+    packageName: 'ai.copcatan.app',
+    obfuscatedAccountId: 'a'.repeat(64),
+  })),
+  verifyPurchase: jest.fn(),
+  restorePurchases: jest.fn(),
+}));
+
 jest.mock('../src/auth/authApi', () => {
   class SessionExpiredError extends Error {}
   return {

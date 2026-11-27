@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import { openOverlaySettings } from '../../modules/overlay';
 import { fetchMe, SessionExpiredError } from '../auth/authApi';
+import { SubscriptionCard } from '../billing/SubscriptionCard';
+import { useSubscription } from '../billing/useSubscription';
 import { useSession } from '../auth/session';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
@@ -69,6 +71,7 @@ export default function HomeScreen() {
   const expire = useSession((s) => s.expire);
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const { status, notice, start, stop, refresh } = useOverlaySession();
+  const subscription = useSubscription();
 
   useEffect(() => {
     if (me.error instanceof SessionExpiredError) {
@@ -85,6 +88,11 @@ export default function HomeScreen() {
   }, [refresh]);
 
   const onStart = async () => {
+    // Abonelik yoksa öneri uçları 403 döner; Başlat önce paywall'a götürür (yetki yine sunucuda doğrulanır).
+    if (subscription.data && !subscription.data.entitled) {
+      router.push('/paywall');
+      return;
+    }
     if ((await start()) === 'needsConsent') {
       router.push('/capture-consent');
     }
@@ -137,6 +145,7 @@ export default function HomeScreen() {
           </>
         )}
       </View>
+      <SubscriptionCard />
       <AppText testID="overlay-status" accessibilityLiveRegion="polite">
         {active ? t('home.statusActive') : t('home.statusInactive')}
       </AppText>

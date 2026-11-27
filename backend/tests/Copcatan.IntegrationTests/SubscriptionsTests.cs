@@ -109,7 +109,7 @@ public sealed class SubscriptionsTests(SqlServerFixture fixture)
 
         Assert.Equal(BillingErrors.InvalidPurchase, await AuthClient.ProblemCodeAsync(fake, Ct));
         Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, waiting.StatusCode);
+        Assert.Equal(BillingErrors.PurchasePending, await AuthClient.ProblemCodeAsync(waiting, Ct));
         Assert.Equal(BillingErrors.UnknownPlan, await AuthClient.ProblemCodeAsync(plan, Ct));
         Assert.Equal(BillingErrors.InvalidPurchase, await AuthClient.ProblemCodeAsync(product, Ct));
         Assert.False((await StatusAsync(http, access)).Entitled);

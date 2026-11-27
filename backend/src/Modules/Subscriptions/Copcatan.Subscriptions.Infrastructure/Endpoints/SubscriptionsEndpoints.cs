@@ -129,7 +129,7 @@ internal static partial class SubscriptionsEndpoints
 
     private static IResult Problem(VerifyStatus status) => status switch
     {
-        VerifyStatus.Pending => ApiProblem.Result(StatusCodes.Status202Accepted, BillingErrors.PurchasePending),
+        VerifyStatus.Pending => ApiProblem.Result(StatusCodes.Status409Conflict, BillingErrors.PurchasePending),
         VerifyStatus.AccountMismatch => ApiProblem.Result(StatusCodes.Status403Forbidden, BillingErrors.AccountMismatch),
         VerifyStatus.OwnedByOther => ApiProblem.Result(StatusCodes.Status409Conflict, BillingErrors.OwnedByOther),
         VerifyStatus.UnknownPlan => ApiProblem.Result(StatusCodes.Status400BadRequest, BillingErrors.UnknownPlan),
