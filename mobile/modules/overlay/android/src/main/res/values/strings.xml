@@ -7,6 +7,7 @@
   <string name="common_loading">Loading</string>
   <string name="common_error_title">Something went wrong</string>
   <string name="common_error_body">Check your connection and try again.</string>
+  <string name="common_back">Back</string>
   <string name="overlay_notification_channel">Screen reading session</string>
   <string name="overlay_notification_title">çöpçatan.ai is ready</string>
   <string name="overlay_notification_body">Reads the screen once when you tap the bubble. Nothing is recorded.</string>

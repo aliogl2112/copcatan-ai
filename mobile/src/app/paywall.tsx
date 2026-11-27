@@ -166,6 +166,7 @@ export default function PaywallScreen() {
   const price = selected ? recurringPrice(t, selected) : '';
   return (
     <Screen
+      back
       footer={
         <>
           <Button

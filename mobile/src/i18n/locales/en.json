@@ -5,7 +5,8 @@
     "preparing": "Preparing…",
     "loading": "Loading",
     "errorTitle": "Something went wrong",
-    "errorBody": "Check your connection and try again."
+    "errorBody": "Check your connection and try again.",
+    "back": "Back"
   },
   "ageGate": {
     "title": "Your date of birth",

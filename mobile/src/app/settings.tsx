@@ -84,6 +84,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen
+      back
       footer={
         <Button
           testID="sign-out"

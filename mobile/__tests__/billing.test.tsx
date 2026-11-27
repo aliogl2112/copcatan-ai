@@ -19,7 +19,9 @@ import { changeLanguage } from '../src/i18n';
 import { kv, prefKeys } from '../src/storage/kv';
 import { renderWithProviders } from './helpers/render';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+}));
 
 jest.mock('../src/billing/billingApi', () => ({
   subscriptionQueryKey: ['subscription'],

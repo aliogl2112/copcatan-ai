@@ -31,6 +31,7 @@ export default function CaptureConsentScreen() {
 
   return (
     <Screen
+      back
       footer={
         <>
           <Button testID="consent-accept" label={t('consent.accept')} onPress={onAccept} />

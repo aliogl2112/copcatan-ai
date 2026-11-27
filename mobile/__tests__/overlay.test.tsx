@@ -14,7 +14,9 @@ import { syncPreferences } from '../src/preferences/preferences';
 import { kv, prefKeys } from '../src/storage/kv';
 import { renderWithProviders } from './helpers/render';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+}));
 
 jest.mock('../src/auth/authApi', () => {
   class SessionExpiredError extends Error {}
