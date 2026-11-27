@@ -77,7 +77,7 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Overlay Kotlin birim testleri, spinner denetimi (ADR-028), release manifest birleştirme
         working-directory: mobile/android
-        run: ./gradlew --no-daemon --console=plain :overlay:verifyNoSpinner :overlay:testDebugUnitTest :overlay:compileReleaseKotlin :app:processReleaseMainManifest
+        run: ./gradlew --no-daemon --console=plain :overlay:verifyNoSpinner :overlay:testDebugUnitTest :overlay:compileReleaseKotlin :app:checkReleaseAarMetadata :app:processReleaseMainManifest
       - name: Release izin minimumu (§11, ADR-031)
         run: node scripts/check-release-manifest.mjs
 
