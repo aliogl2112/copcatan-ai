@@ -58,6 +58,7 @@ Faz: F6.1–F6.3 tamamlandı (PR #13, #14, #15 merge) | Dal: feat/f8-hardening |
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
+- Azure staging kurulumu (ücretli) kullanıcı kararıyla ertelendi (2026-11-27). Bekleyen F8 işleri: staging dağıtımı, pik k6 + otomatik ölçekleme doğrulaması, Front Door Premium + WAF, API alan adı + sertifika pinleri + uzaktan pin kill-switch, Redis Entra kimliği, migration job, yetkili DAST. Gerekenler: Azure aboneliği, bütçe, alan adı
 - Ücretli testler (gerçek modelle eval, duman testi, token ölçümü) kullanıcı kararıyla en sona kaldı. Açık riskler: gerçek modelin yeni alanlara (turns, goal_applied, profil notları) şema uyumu, linter ret oranı (502 riski), konuşan ayrımı ve dokunma konumu doğruluğu, `claude-haiku-5-5` kimliği ve ADR-039 maliyet tahminleri. Önce `--ids/--limit` ile birkaç vakalık duman testi önerilir
 - Hukukçu: dijital içerikte cayma hakkı istisnası ve kullanım koşullarına "haklar anında tanımlanır, iadeler Google Play politikasına tabidir" maddesi; satın alma öncesi onay kutusu gerekip gerekmediği.
 - Kullanılmayan `subscriptions.Subscriptions` ve `usage.QuotaPools` tabloları kullanıcı kararıyla şimdilik silinmiyor (ADR-038).
