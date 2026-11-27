@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Copcatan.BuildingBlocks.Auditing;
+using Copcatan.BuildingBlocks.Entitlements;
 using Copcatan.BuildingBlocks.Security;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
 using Copcatan.BuildingBlocks.Security.Tokens;
@@ -102,12 +103,15 @@ internal static partial class SubscriptionsEndpoints
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
         var accountId = PurchaseTokens.AccountId(userId);
 
+        // Uçlarla aynı kapı: yerel AllowAll kipinde de istemci Başlat'ı açabilir (Production'da yalnızca Enforce).
+        var entitled = (await sp.GetRequiredService<EntitlementGate>().GetAsync(userId, ct)).Granted;
+
         var active = await SubscriptionEntitlementService.FindActiveAsync(db, userId, now, ct);
         var latest = active ?? await db.Subscriptions.AsNoTracking().Where(s => s.UserId == userId)
             .OrderByDescending(s => s.ExpiresAt).FirstOrDefaultAsync(ct);
         if (latest is null)
         {
-            return new SubscriptionStatusResponse("none", false, null, null, false, null, o.ProductId, o.PackageName, accountId);
+            return new SubscriptionStatusResponse("none", entitled, null, null, false, null, o.ProductId, o.PackageName, accountId);
         }
 
         QuotaResponse? quota = null;
@@ -124,7 +128,7 @@ internal static partial class SubscriptionsEndpoints
             ? "trial"
             : SubscriptionService.StateCode(latest.State == SubscriptionState.Canceled && active is null ? SubscriptionState.Expired : latest.State);
         return new SubscriptionStatusResponse(
-            status, active is not null, latest.BasePlanId, latest.ExpiresAt, latest.AutoRenewing, quota, o.ProductId, o.PackageName, accountId);
+            status, entitled, latest.BasePlanId, latest.ExpiresAt, latest.AutoRenewing, quota, o.ProductId, o.PackageName, accountId);
     }
 
     private static IResult Problem(VerifyStatus status) => status switch
