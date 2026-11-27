@@ -139,9 +139,11 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 
 **Abonelik (Google Play Billing; güncel Billing Library).** `react-native-iap` veya özel TurboModule kullanılır (New Architecture uyumunu doğrula). Tek ürün `cop_premium`, 3 base plan:
 
-- `weekly`: **199,99 TL** / hafta
-- `monthly`: **349,99 TL** / ay
-- `yearly`: **2.999,00 TL** / yıl
+- `weekly`: fiyat **karar bekleniyor** (taslak 199,99 TL / hafta) · kota 40 analiz / hafta
+- `monthly`: fiyat **karar bekleniyor** (taslak 349,99 TL / ay) · kota 150 analiz / ay
+- `yearly`: fiyat **karar bekleniyor** (taslak 2.999,00 TL / yıl) · kota 1.100 analiz / yıl havuzu
+
+Fiyat ve model kararı kullanıcıda; fiyatlar yalnızca Play Console'da tanımlanır, kodda yoktur. Plan kotaları ve deneme limiti (7 gün, 15 analiz) `Subscriptions` yapılandırmasından okunur, günlük adil kullanım limiti (`Usage:DailyAnalysisLimit`) ayrıca geçerlidir (ADR-035).
 
 Kurallar:
 

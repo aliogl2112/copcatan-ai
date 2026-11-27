@@ -32,6 +32,8 @@ export const REQUIRED = [
   'android.permission.SYSTEM_ALERT_WINDOW',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
   'android.permission.POST_NOTIFICATIONS',
+  // Play Billing Library manifesti ekler; abonelik için zorunlu (ADR-036).
+  'com.android.vending.BILLING',
 ];
 
 export function checkManifest(xml) {

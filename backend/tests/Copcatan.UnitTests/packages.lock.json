@@ -775,7 +775,8 @@
         "dependencies": {
           "Copcatan.BuildingBlocks": "[1.0.0, )",
           "Copcatan.Subscriptions.Application": "[1.0.0, )",
-          "Copcatan.Subscriptions.Domain": "[1.0.0, )"
+          "Copcatan.Subscriptions.Domain": "[1.0.0, )",
+          "Google.Apis.AndroidPublisher.v3": "[1.78.0.4333, )"
         }
       },
       "copcatan.suggestions.application": {
@@ -839,6 +840,16 @@
         "contentHash": "Md0YYVe0cGgLbgVW5tdOn3f78Pdp93rJ6DJZGKQbdBbjEysKdTLn8X5uTml/TTxJ1j1e6pY2kRV6iT7Ry+Z8Jg==",
         "dependencies": {
           "Azure.Core": "1.54.0"
+        }
+      },
+      "Google.Apis.AndroidPublisher.v3": {
+        "type": "CentralTransitive",
+        "requested": "[1.78.0.4333, )",
+        "resolved": "1.78.0.4333",
+        "contentHash": "tmQijlROGVHv+z4y3O+NWD48xcPnhV0w9ztPpbE/UOzJ1cck+XaYoeWKs2yWr3mkx29T87xICpdenwF1/vvejA==",
+        "dependencies": {
+          "Google.Apis": "1.78.0",
+          "Google.Apis.Auth": "1.78.0"
         }
       },
       "Google.Apis.PlayIntegrity.v1": {

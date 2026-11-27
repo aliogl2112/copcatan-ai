@@ -5,10 +5,28 @@ using Microsoft.Extensions.Options;
 
 namespace Copcatan.BuildingBlocks.Entitlements;
 
-/// <summary>Premium yetkisi sunucuda hesaplanır, istemciye güvenilmez (§7). Uygulama: Subscriptions modülü.</summary>
+/// <summary>
+/// Sunucuda hesaplanan premium yetkisi (§7). Plan havuzu (<see cref="PoolId"/>) faturalama dönemine bağlıdır;
+/// limit yapılandırmadan gelir (ADR-035). <see cref="PoolId"/> boşsa plan havuzu uygulanmaz (yalnızca yerel AllowAll).
+/// </summary>
+public sealed record Entitlement(
+    bool Granted,
+    string? Plan = null,
+    bool IsTrial = false,
+    string? PoolId = null,
+    int PoolAnalysisLimit = 0,
+    DateTimeOffset? PoolEndsAt = null)
+{
+    public static Entitlement None { get; } = new(false);
+
+    /// <summary>Yalnızca yerel geliştirme (<see cref="EntitlementMode.AllowAll"/>): plan havuzu yok, günlük adil kullanım sürer.</summary>
+    public static Entitlement Unlimited { get; } = new(true);
+}
+
+/// <summary>Uygulama: Subscriptions modülü.</summary>
 public interface IEntitlementService
 {
-    Task<bool> HasPremiumAsync(Guid userId, CancellationToken cancellationToken);
+    Task<Entitlement> GetAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public enum EntitlementMode
@@ -16,7 +34,7 @@ public enum EntitlementMode
     /// <summary>Abonelik kaydı zorunlu. Production'da tek geçerli değer.</summary>
     Enforce = 1,
 
-    /// <summary>Yalnızca yerel geliştirme (Play Billing F6'da gelir).</summary>
+    /// <summary>Yalnızca yerel geliştirme.</summary>
     AllowAll = 2,
 }
 
@@ -35,17 +53,17 @@ public sealed class EntitlementGate(IServiceScopeFactory scopes, IOptionsMonitor
 {
     public const string ErrorCode = "entitlement_required";
 
-    public async Task<bool> AllowsAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<Entitlement> GetAsync(Guid userId, CancellationToken cancellationToken)
     {
         if (options.CurrentValue.Mode == EntitlementMode.AllowAll)
         {
-            return true;
+            return Entitlement.Unlimited;
         }
 
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
-            return await scope.ServiceProvider.GetRequiredService<IEntitlementService>().HasPremiumAsync(userId, cancellationToken).ConfigureAwait(false);
+            return await scope.ServiceProvider.GetRequiredService<IEntitlementService>().GetAsync(userId, cancellationToken).ConfigureAwait(false);
         }
     }
 }

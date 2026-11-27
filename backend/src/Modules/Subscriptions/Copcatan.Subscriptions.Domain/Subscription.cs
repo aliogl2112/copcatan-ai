@@ -1,13 +1,15 @@
 namespace Copcatan.Subscriptions.Domain;
 
 /// <summary>
-/// Kullanıcının Play aboneliği. Satın alma token'ının yalnızca SHA-256 özeti tutulur.
+/// Kullanıcının Play aboneliği. Satın alma token'ı SHA-256 özeti (tekil arama) ve şifreli kopyası (acknowledge ve
+/// yeniden senkron için, ADR-037) olarak tutulur; düz hâli saklanmaz, loglanmaz.
 /// Yetki (entitlement) sunucuda bu kayıttan hesaplanır, istemciye güvenilmez (§7).
 /// </summary>
 public sealed class Subscription
 {
     public const int HashLength = 32;
     public const int ProductIdMaxLength = 64;
+    public const int CiphertextMaxLength = 4096;
 
     private Subscription()
     {
@@ -23,11 +25,22 @@ public sealed class Subscription
 
     public byte[] PurchaseTokenHash { get; private set; } = [];
 
+    /// <summary>AES-256-GCM şifreli satın alma token'ı (<c>IFieldEncryptor</c>, amaç "subscriptions.purchase_token").</summary>
+    public byte[] PurchaseTokenCiphertext { get; private set; } = [];
+
+    public int PurchaseTokenKeyVersion { get; private set; }
+
     public SubscriptionState State { get; private set; }
+
+    /// <summary>Geçerli faz ücretsiz deneme mi (iptal edilmiş deneme dahil; kota deneme havuzundan düşer).</summary>
+    public bool IsTrialPhase { get; private set; }
 
     public DateTimeOffset StartedAt { get; private set; }
 
     public DateTimeOffset ExpiresAt { get; private set; }
+
+    /// <summary>Kota havuzunun bağlı olduğu dönem başlangıcı (ADR-035); grace/on hold'da değişmez.</summary>
+    public DateTimeOffset QuotaPeriodStart { get; private set; }
 
     public bool AutoRenewing { get; private set; }
 
@@ -41,13 +54,10 @@ public sealed class Subscription
     public static Subscription Start(
         Guid userId,
         string productId,
-        string basePlanId,
         byte[] purchaseTokenHash,
-        SubscriptionState state,
-        DateTimeOffset startedAt,
-        DateTimeOffset expiresAt,
-        bool autoRenewing,
-        DateTimeOffset now)
+        byte[] purchaseTokenCiphertext,
+        int keyVersion,
+        DateTimeOffset startedAt)
     {
         if (userId == Guid.Empty)
         {
@@ -55,36 +65,93 @@ public sealed class Subscription
         }
 
         ValidateId(productId, nameof(productId));
-        ValidateId(basePlanId, nameof(basePlanId));
         ArgumentNullException.ThrowIfNull(purchaseTokenHash);
+        ArgumentNullException.ThrowIfNull(purchaseTokenCiphertext);
         if (purchaseTokenHash.Length != HashLength)
         {
             throw new ArgumentException($"Token özeti {HashLength} bayt olmalı.", nameof(purchaseTokenHash));
         }
 
-        var subscription = new Subscription
+        if (purchaseTokenCiphertext.Length is 0 or > CiphertextMaxLength)
+        {
+            throw new ArgumentException("Şifreli token geçersiz.", nameof(purchaseTokenCiphertext));
+        }
+
+        return new Subscription
         {
             UserId = userId,
             ProductId = productId,
-            BasePlanId = basePlanId,
             PurchaseTokenHash = purchaseTokenHash,
+            PurchaseTokenCiphertext = purchaseTokenCiphertext,
+            PurchaseTokenKeyVersion = keyVersion,
             StartedAt = startedAt,
+            QuotaPeriodStart = startedAt,
+            ExpiresAt = startedAt,
         };
-        subscription.Apply(state, expiresAt, autoRenewing, now);
-        return subscription;
     }
 
-    /// <summary>Play Developer API veya RTDN'den gelen güncel durumu uygular.</summary>
-    public void Apply(SubscriptionState state, DateTimeOffset expiresAt, bool autoRenewing, DateTimeOffset now)
+    /// <summary>
+    /// Play Developer API'den okunan güncel durumu uygular. Kota dönemi yalnızca deneme/aktif durumda bitiş ilerleyince
+    /// (yenileme) değişir: <paramref name="periodStartForExpiry"/> ile bir plan süresi geriye, başlangıçtan önce olmamak üzere. Değişiklik varsa <c>true</c>.
+    /// </summary>
+    public bool Apply(
+        SubscriptionState state,
+        string basePlanId,
+        bool isTrialPhase,
+        DateTimeOffset expiresAt,
+        bool autoRenewing,
+        Func<DateTimeOffset, DateTimeOffset> periodStartForExpiry,
+        DateTimeOffset now)
     {
+        ValidateId(basePlanId, nameof(basePlanId));
+        ArgumentNullException.ThrowIfNull(periodStartForExpiry);
         if (expiresAt < StartedAt)
         {
             throw new ArgumentException("Bitiş başlangıçtan önce olamaz.", nameof(expiresAt));
         }
 
+        var isNew = UpdatedAt == default;
+        var renewed = expiresAt > ExpiresAt && state is SubscriptionState.InTrial or SubscriptionState.Active;
+        var changed = isNew || State != state || ExpiresAt != expiresAt || AutoRenewing != autoRenewing
+            || BasePlanId != basePlanId || IsTrialPhase != isTrialPhase;
+        if (isNew || renewed || IsTrialPhase != isTrialPhase)
+        {
+            var start = isTrialPhase ? StartedAt : periodStartForExpiry(expiresAt);
+            QuotaPeriodStart = start < StartedAt ? StartedAt : start;
+        }
+
         State = state;
+        BasePlanId = basePlanId;
+        IsTrialPhase = isTrialPhase;
         ExpiresAt = expiresAt;
         AutoRenewing = autoRenewing;
+        UpdatedAt = now;
+        return changed;
+    }
+
+    /// <summary>İade, voided veya <c>SUBSCRIPTION_REVOKED</c>: yetki hemen biter.</summary>
+    public void Revoke(DateTimeOffset now)
+    {
+        State = SubscriptionState.Revoked;
+        AutoRenewing = false;
+        if (ExpiresAt > now)
+        {
+            ExpiresAt = now < StartedAt ? StartedAt : now;
+        }
+
+        UpdatedAt = now;
+    }
+
+    /// <summary>Plan değişikliğinde yeni token eskisini (<c>linkedPurchaseToken</c>) devralır; eski kayıt yetki vermez.</summary>
+    public void Supersede(DateTimeOffset now)
+    {
+        State = SubscriptionState.Expired;
+        AutoRenewing = false;
+        if (ExpiresAt > now)
+        {
+            ExpiresAt = now < StartedAt ? StartedAt : now;
+        }
+
         UpdatedAt = now;
     }
 
@@ -95,6 +162,10 @@ public sealed class Subscription
         State is SubscriptionState.InTrial or SubscriptionState.Active
             or SubscriptionState.InGracePeriod or SubscriptionState.Canceled
         && now < ExpiresAt;
+
+    /// <summary>Havuz kimliği: abonelik + dönem başlangıcı + faz (deneme ayrı havuz).</summary>
+    public string QuotaPoolId() =>
+        $"{Id:N}:{QuotaPeriodStart.UtcTicks.ToString(System.Globalization.CultureInfo.InvariantCulture)}:{(IsTrialPhase ? 't' : 'p')}";
 
     private static void ValidateId(string value, string paramName)
     {

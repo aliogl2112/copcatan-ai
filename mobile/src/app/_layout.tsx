@@ -6,7 +6,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -14,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
+import { addPurchasesUpdatedListener } from '../../modules/billing';
 import {
   setOverlayDetectMessageLanguage,
   setOverlayLanguage,
@@ -21,6 +22,8 @@ import {
 } from '../../modules/overlay';
 
 import { warmUpIntegrity } from '../auth/integrity';
+import { fetchSubscriptionStatus, subscriptionQueryKey } from '../billing/billingApi';
+import { syncUnacknowledged, verifyUnacknowledged } from '../billing/purchase';
 import { useSession } from '../auth/session';
 import { i18n } from '../i18n';
 import { initOverlaySession } from '../overlay/overlaySession';
@@ -40,6 +43,32 @@ function useOverlayPreferenceBridge() {
   useEffect(() => setOverlayDetectMessageLanguage(readDetectMessageLanguage()), []);
 }
 
+/**
+ * Girişli açılışta onaylanmamış Play satın alımları sunucuya doğrulatılır (ödeme sonrası ağ koptuysa) ve akış dışı
+ * satın alma güncellemeleri (bekleyen ödeme tamamlandı) dinlenir. Yetki her zaman sunucudan okunur.
+ */
+function usePurchaseSync(signedIn: boolean) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let productId: string | undefined;
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: subscriptionQueryKey });
+    void fetchSubscriptionStatus()
+      .then(async (status) => {
+        productId = status.productId;
+        if (await syncUnacknowledged(status.productId)) refresh();
+      })
+      .catch(() => undefined);
+    const sub = addPurchasesUpdatedListener((result) => {
+      if (productId)
+        void verifyUnacknowledged(result.purchases, productId).then(
+          (changed) => changed && refresh(),
+        );
+    });
+    return () => sub.remove();
+  }, [signedIn, queryClient]);
+}
+
 function RootStack() {
   const theme = useTheme();
   const status = useSession((s) => s.status);
@@ -53,6 +82,7 @@ function RootStack() {
   });
   const ready = (fontsLoaded || fontError !== null) && status !== 'booting';
   useOverlayPreferenceBridge();
+  usePurchaseSync(status === 'signedIn');
 
   useEffect(() => {
     warmUpIntegrity();
@@ -94,6 +124,7 @@ function RootStack() {
           <Stack.Screen name="index" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="capture-consent" />
+          <Stack.Screen name="paywall" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" />

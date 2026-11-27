@@ -84,17 +84,31 @@ namespace Copcatan.Subscriptions.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsTrialPhase")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ProductId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<byte[]>("PurchaseTokenCiphertext")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("varbinary(4096)");
+
                     b.Property<byte[]>("PurchaseTokenHash")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("binary(32)")
                         .IsFixedLength();
+
+                    b.Property<int>("PurchaseTokenKeyVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("QuotaPeriodStart")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -123,6 +137,8 @@ namespace Copcatan.Subscriptions.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("AcknowledgedAt", "StartedAt");
 
                     b.ToTable("Subscriptions", "subscriptions");
                 });

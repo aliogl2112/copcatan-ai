@@ -32,6 +32,9 @@ public static class SuggestionErrors
     public const string AiUnavailable = "ai_unavailable";
     public const string GenerationFailed = "generation_failed";
     public const string QuotaExceeded = "quota_exceeded";
+
+    /// <summary>Planın dönem havuzu doldu (ADR-035); günlük limitten farklı olarak dönem sonuna kadar sürer.</summary>
+    public const string PlanQuotaExceeded = "plan_quota_exceeded";
     public const string ContextTokenInvalid = "context_token_invalid";
     public const string ContextTokenExpired = "context_token_expired";
 
@@ -77,7 +80,8 @@ internal static class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, userId, ct) is { } gated)
+        var (entitlement, gated) = await GateAsync(sp, userId, ct);
+        if (gated is not null)
         {
             return gated;
         }
@@ -118,7 +122,7 @@ internal static class SuggestionsEndpoints
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).
             var chargeable = header.OtherPartyAge is not < AgeBands.AdultAge;
-            var result = await RunAsync(sp, userId, chargeable ? UsageKind.Analysis : null, engine => engine.AnalyzeAsync(input, ct), ct);
+            var result = await RunAsync(sp, userId, entitlement!, chargeable ? UsageKind.Analysis : null, engine => engine.AnalyzeAsync(input, ct), ct);
             if (result.Problem is not null)
             {
                 return result.Problem;
@@ -143,7 +147,8 @@ internal static class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, userId, ct) is { } gated)
+        var (entitlement, gated) = await GateAsync(sp, userId, ct);
+        if (gated is not null)
         {
             return gated;
         }
@@ -200,7 +205,7 @@ internal static class SuggestionsEndpoints
         }
 
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);
-        var result = await RunAsync(sp, userId, UsageKind.Refine, engine => engine.RefineAsync(input, ct), ct);
+        var result = await RunAsync(sp, userId, entitlement!, UsageKind.Refine, engine => engine.RefineAsync(input, ct), ct);
         if (result.Problem is not null)
         {
             return result.Problem;
@@ -215,28 +220,28 @@ internal static class SuggestionsEndpoints
     }
 
     /// <summary>Kill-switch (uzaktan) ve premium yetkisi; gövde okunmadan önce.</summary>
-    private static async Task<IResult?> GateAsync(IServiceProvider sp, Guid userId, CancellationToken ct)
+    private static async Task<(Entitlement? Entitlement, IResult? Problem)> GateAsync(IServiceProvider sp, Guid userId, CancellationToken ct)
     {
         var settings = await sp.GetRequiredService<AiRuntime>().GetAsync(ct);
         if (!settings.Enabled)
         {
-            return WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60));
+            return (null, WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60)));
         }
 
-        return await sp.GetRequiredService<EntitlementGate>().AllowsAsync(userId, ct)
-            ? null
-            : ApiProblem.Result(StatusCodes.Status403Forbidden, EntitlementGate.ErrorCode);
+        var entitlement = await sp.GetRequiredService<EntitlementGate>().GetAsync(userId, ct);
+        return entitlement.Granted ? (entitlement, null) : (null, ApiProblem.Result(StatusCodes.Status403Forbidden, EntitlementGate.ErrorCode));
     }
 
     /// <summary>Kota ayır → bulkhead → motor; başarısızlıkta kota iade edilir.</summary>
-    private static async Task<(T? Value, IResult? Problem)> RunAsync<T>(IServiceProvider sp, Guid userId, UsageKind? kind, Func<SuggestionEngine, Task<T>> run, CancellationToken ct)
+    private static async Task<(T? Value, IResult? Problem)> RunAsync<T>(IServiceProvider sp, Guid userId, Entitlement entitlement, UsageKind? kind, Func<SuggestionEngine, Task<T>> run, CancellationToken ct)
         where T : class
     {
         var quota = sp.GetRequiredService<IUsageQuota>();
-        var reservation = kind is { } k ? await quota.TryReserveAsync(userId, k, ct) : QuotaReservation.Unlimited;
+        var reservation = kind is { } k ? await quota.TryReserveAsync(userId, k, entitlement, ct) : QuotaReservation.Unlimited;
         if (!reservation.Allowed)
         {
-            return (null, WithRetryAfter(StatusCodes.Status429TooManyRequests, SuggestionErrors.QuotaExceeded, reservation.RetryAfter));
+            var code = reservation.Denial == QuotaDenial.Plan ? SuggestionErrors.PlanQuotaExceeded : SuggestionErrors.QuotaExceeded;
+            return (null, WithRetryAfter(StatusCodes.Status429TooManyRequests, code, reservation.RetryAfter));
         }
 
         using var lease = sp.GetRequiredService<LlmBulkhead>().TryEnter();
