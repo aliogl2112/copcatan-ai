@@ -1,6 +1,6 @@
 # İlerleme
 ## Şu an
-Faz: F6 tamamlandı (PR #9 merge, v0.6.0) | Dal: main | Son commit: a1f6ffd Merge pull request #9
+Faz: F6 tamamlandı (PR #9 merge, v0.6.0) | Dal: main | Son commit: a4d19da Merge pull request #11
 Üzerinde çalışılan: F7 Spotlight Tour başlangıcı (yeni oturum)
 ## Sıradaki (öncelik sırasıyla)
 1. F7 Spotlight Tour (PRODUCT_PROMPT §9, §12)
@@ -13,6 +13,7 @@ Faz: F6 tamamlandı (PR #9 merge, v0.6.0) | Dal: main | Son commit: a1f6ffd Merg
 8. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
 9. Sonra: kalıcı hesap silme job'ı (30 gün, F9; Play aboneliği iptal hatırlatması), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN için Outbox + Service Bus (ADR-008, F8); KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 Cihaz denemesi (Redmi Note 10 Pro, MIUI, Android 13, USB) ve emülatör: Google girişi çalıştı. Düzeltmeler: abonelik durumu entitlement kapısıyla aynı, yerel AllowAll'da Başlat paywall'a takılmaz; Google Web client ID yoksa "yapılandırılmamış" mesajı (PR #10, d496fe3); ayarlar/paywall/rıza sayfalarına "← Geri" düğmesi (PR #11, a4d19da)
 - 2026-11-27 F6 kapanışı: PR #9 CI ve Güvenlik 18/18 yeşil, main'e merge (a1f6ffd), `v0.6.0` etiketi
 - 2026-11-27 F6: abonelik. Backend: `Google.Apis.AndroidPublisher.v3` 1.78.0.4333 (`IPlayDeveloperApi`, testte sahte), `/v1/subscriptions/me|verify|restore`, token SHA-256 + AES-GCM şifreli, `obfuscatedAccountId` = SHA-256(userId) ile hesap bağlama (başka hesabın token'ı 409/403), durumlar deneme/aktif/grace/on hold/iptal/bitti/revoked, `linkedPurchaseToken` ile plan değişikliği, acknowledge doğrulamada + 3 gün arka plan işi, RTDN `/v1/play/rtdn` (Pub/Sub OIDC imzası, `messageId` idempotent, iade/voided → revoked); plan havuzu (SQL `usage.QuotaPools`, atomik) + günlük adil kullanım (Redis), limitler config'ten, `plan_quota_exceeded`; migration SubscriptionBilling + QuotaPools. Mobil: `mobile/modules/billing` yerel Expo modülü (Billing 9.1.0), paywall (ProductDetails fiyatları, dinamik rozet/tasarruf, skeleton, deneme/yenileme/iptal metni, geri yükleme, aboneliği yönet), ana ekran abonelik kartı, ayarlarda yönet/geri yükle, açılışta onaylanmamış satın alım senkronu. ADR-035..037; 223 birim + 87 entegrasyon, 112 Jest testi
 - 2026-11-27 F5 kapanışı: PR #8 CI ve Güvenlik yeşil, main'e merge (a2f55ce), `v0.5.0` etiketi
@@ -53,6 +54,7 @@ Faz: F6 tamamlandı (PR #9 merge, v0.6.0) | Dal: main | Son commit: a1f6ffd Merg
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
+- Gerçek cihaz: `mobile/.env` `EXPO_PUBLIC_API_BASE_URL=http://localhost:5000` + `adb reverse tcp:5000 tcp:5000` ve `tcp:8081` (10.0.2.2 yalnızca emülatör). Telefon arm64: `./gradlew :app:installDebug -PreactNativeArchitectures=arm64-v8a --max-workers=2` (paralel C++ derlemesi Windows 1450 hatası verebilir). MIUI'de "USB ile yükle" ve "USB hata ayıklama (Güvenlik ayarları)" açık olmalı. `.env` değişince Metro `--clear` ile yeniden başlatılır.
 - Plan kotası limitleri koda yazılmaz: `appsettings.json` `Subscriptions:Plans` ve `Trial`; base plan ID'leri Play Console ile birebir aynı olmalı, tanımsız plan satın alımı `unknown_plan` ile reddedilir.
 - Hesap silinip yeniden kayıt olan kullanıcı eski aboneliğini geri yükleyemez (`obfuscatedAccountId` eski userId'nin özeti, 403 `purchase_account_mismatch`); destek akışı gerekirse F9.
 - `RedisUsageQuota` artık `UsageQuota` (günlük Redis + plan havuzu SQL); öneri uçları kotayı `Entitlement` ile ayırır.
