@@ -10,6 +10,9 @@ public sealed class ConsentModule : IModule
 {
     public string Name => "Consent";
 
-    public void Register(IServiceCollection services, IConfiguration configuration) =>
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
         services.AddModuleDbContext<ConsentDbContext>(ConsentDbContext.Schema);
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataEraser, ConsentEraser>();
+    }
 }

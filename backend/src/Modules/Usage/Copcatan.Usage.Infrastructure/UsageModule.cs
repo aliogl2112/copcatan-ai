@@ -19,5 +19,6 @@ public sealed class UsageModule : IModule
             .Validate(o => o.RefinesPerAnalysis is > 0 and <= 100 && o.AlertDailyAnalyses >= 0, "Usage ayarları geçersiz.")
             .ValidateOnStart();
         services.AddSingleton<IUsageQuota, UsageQuota>();
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataEraser, Persistence.UsageEraser>();
     }
 }

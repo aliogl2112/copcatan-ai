@@ -1,7 +1,7 @@
 # İlerleme
 ## Şu an
-Faz: F6.1–F6.3 tamamlandı (PR #13, #14, #15 merge) | Dal: main | Son commit: eac8d56 Merge pull request #15
-Üzerinde çalışılan: F8 sertleştirme ve ölçek (dal feat/f8-hardening); F7 kullanıcı kararıyla en sona (ADR-043), ücretli testler en sona
+Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son commit: bu commit
+Üzerinde çalışılan: F9: kalıcı hesap silme tamam; sırada KVKK rıza kaydı, Bildir ucu, gizlilik belgeleri. F8 taslak PR #16 (Bicep düzeltmesi CI bekliyor)
 ## Sıradaki (öncelik sırasıyla)
 1. F8 Sertleştirme ve ölçek (PRODUCT_PROMPT §5, §8, §12): sertifika pinleme, MASVS L2 kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
@@ -14,6 +14,7 @@ Faz: F6.1–F6.3 tamamlandı (PR #13, #14, #15 merge) | Dal: main | Son commit: 
 9. F9 Play hazırlığı, sonra F7 Spotlight Tour (ADR-043; §9 adımları güncel panele göre 9 adım)
 10. Sonra: kalıcı hesap silme job'ı (30 gün, F9; Play aboneliği iptal hatırlatması), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN için Outbox + Service Bus (ADR-008, F8); KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F9 kalıcı hesap silme (ADR-047): `IAccountDataEraser` modül silicileri (Suggestions geri bildirim, Usage sayaç, Consent geri çekme), `AccountPurgeWorker` saatlik, `Identity:Deletion:PurgeAfter` 7 gün (en fazla 29); kullanıcı/cihaz/token silinir, hak defteri, hoş geldin kaydı, kara liste, yaş kilidi, rıza ve denetim kayıtları kimliksiz kalır; entegrasyon testi
 - 2026-11-27 Faz sırası değişti: F7 Spotlight Tour en sona (F8 → F9 → F7, ADR-043); PRODUCT_PROMPT §9 adımları hedef/amaç, Üret ve kalan hak, Profil modu ile güncellendi (1/9)
 - 2026-11-27 F6.1–F6.3 kapanışı: CI yeşil (#13 18/18, #14 9/9, #15 9/9), sırayla main’e merge (ee687d8, 5fcd44b, eac8d56); #12 belge PR’ı #13 içinde birleşti; `v0.6.1` etiketi eac8d56
 - 2026-11-27 F6.3 profil analizi (ADR-042): `/v1/suggestions/profile/notes` (ekran başına Haiku 5.5 notu `{source,kind,note}`, sensitive/irrelevant atılır, reşit olmama kilidi, hak düşmez, şifreli `profile_token` pt1. 15 dk) ve `/profile/generate` (notlardan 3 ilk DM, hak kademesi 1/2/3, `low_personal_content`, repost/takip ifadesi linter retti, dönen context token ile ton düzeltme); prompt `profile-notes.v2.md`, `profile.v2.md`; eval aracı profil vakaları (ekran tarifleri → not → üretim) ve red-team shitpost/hüzün repostu (TR/EN). Overlay Profil modu: Ekran ekle sayacı + maliyet, Yeni profil, Üret yalnız notlardan, az içerik uyarısı; panel kapanıp açılınca ilerleme korunur. 253 birim + 89 entegrasyon, 28 Kotlin testi

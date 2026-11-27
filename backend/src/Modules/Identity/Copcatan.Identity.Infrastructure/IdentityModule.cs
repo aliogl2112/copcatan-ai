@@ -27,6 +27,13 @@ public sealed class IdentityModule : IModule
         services.AddSingleton<AuthNonceStore>();
         services.AddSingleton<TokenIssuer>();
         services.AddScoped<AuthService>();
+        services.AddOptions<Deletion.AccountPurgeOptions>()
+            .Bind(configuration.GetSection(Deletion.AccountPurgeOptions.SectionName))
+            .Validate(o => o.PurgeAfter >= TimeSpan.Zero && o.PurgeAfter <= TimeSpan.FromDays(29), "Identity:Deletion:PurgeAfter 0-29 gün olmalı (§8: 30 gün içinde).")
+            .Validate(o => o.SweepInterval > TimeSpan.Zero && o.BatchSize is > 0 and <= 500, "Identity:Deletion ayarları geçersiz.")
+            .ValidateOnStart();
+        services.AddScoped<Deletion.AccountPurgeService>();
+        services.AddHostedService<Deletion.AccountPurgeWorker>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => IdentityEndpoints.Map(endpoints);
