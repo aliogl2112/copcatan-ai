@@ -206,8 +206,8 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 
 ## 9. İlk açılış öğreticisi (Spotlight Tour)
 
-- Girişten sonra otomatik başlar: karartılmış zemin, vurgulanan öğenin etrafında “delik” (SVG mask), balon açıklama, adım sayacı (1/7), **İleri / Geri / Atla**. Reanimated animasyonları, hafif haptic, TalkBack uyumu, reduce-motion desteği.
-- Adımlar: (1) çöpçatan.ai ne yapar, (2) Başlat butonu ve yüzen baloncuk, (3) mod seçici ve karşı tarafın yaşı, (4) üç ton kartı, (5) Düzenle, Kopyala, Tekrar üret ve ton düğmeleri (Daha flörtöz, mesafeli, arkadaşça, cüretkar), (6) dil ve tema ayarı, (7) mesaj hakkı ve mağaza.
+- Girişten sonra otomatik başlar: karartılmış zemin, vurgulanan öğenin etrafında “delik” (SVG mask), balon açıklama, adım sayacı (1/9), **İleri / Geri / Atla**. Reanimated animasyonları, hafif haptic, TalkBack uyumu, reduce-motion desteği.
+- Adımlar: (1) çöpçatan.ai ne yapar, (2) Başlat butonu ve yüzen baloncuk, (3) seçenek paneli: mod (Sohbet / Görsel / Profil) ve karşı tarafın yaşı; ekran bu aşamada okunmaz, (4) sohbet modunda hedef (Genel sohbet / Belirli mesaj: donmuş karede cevaplanacak mesaja dokunma) ve amaç (Cevap ver / Flörte kaydır / Daha cüretkar / Sohbeti canlandır; karşı taraf rahatsızsa yönlendirme yapılmaz), (5) belirgin **Üret** düğmesi ve kalan hak (hak yalnızca başarılı üretimde düşer), düşük güvende “Son mesaj karşı taraftan mı?” sorusu, (6) Profil modu: profilde gezip “Ekran ekle” ile ekran toplama, sayaç ve Üret’in hak maliyeti, (7) üç ton kartı ile Düzenle, Kopyala, Tekrar üret ve ton düğmeleri (Daha flörtöz, mesafeli, arkadaşça, cüretkar), (8) dil ve tema ayarı, (9) mesaj hakkı ve mağaza.
 - Overlay kısmı gerçek izin istemeden **uygulama içi örnek (mock) panelle** anlatılır; bu panelde yükleme durumu da skeleton ile gösterilir.
 - Bitince veya atlanınca `tourCompleted=true` hem yerelde (MMKV) hem sunucuda kullanıcı profilinde saklanır. Yeniden kurulumda ya da başka cihazda **tekrar çıkmaz**. Yalnızca Ayarlar’daki “Öğreticiyi tekrar göster” ile kullanıcı isterse çalışır.
 - Tour metinleri dil dosyalarındadır, dil değişince tour açıksa anında güncellenir.
@@ -275,7 +275,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - **F6.1 Mesaj hakkı (kredi):** tüketilebilir paketler, hoş geldin hakkı, sunucu defteri, consume, iade, mağaza ekranı; abonelik kodu kaldırılır.
 - **F6.2 Sohbet hedefi ve yönlendirme:** Üret düğmesi, genel/belirli mesaj hedefi (donmuş kare + dokunma), konuşan ayrımı ve düşük güven sorusu, amaç (`goal`) ve Bölüm 4.9 kuralları, eval/red-team.
 - **F6.3 Profil analizi:** iki aşamalı okuma (ekran başına not, notlardan üretim), repost kuralları, hak kademeleri, eval/red-team.
-- **F7 Spotlight Tour.**
+- **F7 Spotlight Tour:** kullanıcı kararıyla (ADR-043) en sona ertelendi; uygulama özellikleri tamamlandıktan sonra, herkese açık yayından önce yapılır. Sıra: F8 → F9 → F7.
 - **F8 Sertleştirme ve ölçek:** pinning, MASVS kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması.
 - **F9 Play hazırlığı:** ikon/görseller, formlar, gizlilik, hesap silme, closed test.
 
