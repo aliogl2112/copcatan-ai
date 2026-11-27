@@ -71,6 +71,26 @@ public sealed class AuthClient(HttpClient http)
         return await http.SendAsync(request, ct);
     }
 
+    public async Task<HttpResponseMessage> PatchJsonAsync(string path, object body, string accessToken, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, new Uri(path, UriKind.Relative))
+        {
+            Content = JsonContent.Create(body),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await http.SendAsync(request, ct);
+    }
+
+    public async Task<HttpResponseMessage> PatchRawAsync(string path, string json, string accessToken, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, new Uri(path, UriKind.Relative))
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await http.SendAsync(request, ct);
+    }
+
     public static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) =>
         (await response.Content.ReadFromJsonAsync<T>(Json, ct))!;
 

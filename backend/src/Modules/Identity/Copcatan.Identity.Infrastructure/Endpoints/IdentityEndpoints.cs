@@ -19,7 +19,12 @@ public sealed record RefreshRequest(string? RefreshToken);
 
 public sealed record TokenResponse(string AccessToken, string TokenType, int ExpiresIn, string RefreshToken, int RefreshExpiresIn, Guid UserId, bool IsNewUser);
 
-public sealed record MeResponse(Guid Id, DateTimeOffset? AdultConfirmedAt, string? TermsVersion, DateTimeOffset CreatedAt);
+public sealed record MeResponse(Guid Id, DateTimeOffset? AdultConfirmedAt, string? TermsVersion, DateTimeOffset CreatedAt, PreferencesResponse Preferences);
+
+/// <summary><c>PATCH /v1/me/preferences</c> gövdesi; verilmeyen alan değişmez.</summary>
+public sealed record PreferencesRequest(string? Language, string? Theme, bool? DetectMessageLanguage);
+
+public sealed record PreferencesResponse(string? Language, string? Theme, bool DetectMessageLanguage);
 
 public sealed record DeviceResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsCurrent);
 
@@ -98,9 +103,47 @@ internal static class IdentityEndpoints
             var userId = user.GetUserId();
             var profile = await db.Users.AsNoTracking()
                 .Where(u => u.Id == userId && u.DeletionRequestedAt == null)
-                .Select(u => new MeResponse(u.Id, u.AdultConfirmedAt, u.TermsVersion, u.CreatedAt))
+                .Select(u => new MeResponse(
+                    u.Id,
+                    u.AdultConfirmedAt,
+                    u.TermsVersion,
+                    u.CreatedAt,
+                    new PreferencesResponse(u.PreferredLanguage, u.ThemePreference, u.DetectMessageLanguage)))
                 .SingleOrDefaultAsync(ct);
             return profile is null ? ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound) : (IResult)TypedResults.Ok(profile);
+        });
+
+        // §10: dil/tema istemcide MMKV'de durur; sunucuya yalnızca tercih olarak yazılır (kısmi güncelleme).
+        me.MapPatch("/preferences", async Task<IResult> (PreferencesRequest? request, ClaimsPrincipal user, IdentityDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (request is null || (request.Language is null && request.Theme is null && request.DetectMessageLanguage is null)
+                || (request.Language is not null && !Domain.User.SupportedLanguages.Contains(request.Language))
+                || (request.Theme is not null && !Domain.User.SupportedThemes.Contains(request.Theme)))
+            {
+                return ApiProblem.Result(StatusCodes.Status400BadRequest, AuthErrors.InvalidRequest);
+            }
+
+            var userId = user.GetUserId();
+            for (var attempt = 0; ; attempt++)
+            {
+                var entity = await db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.DeletionRequestedAt == null, ct);
+                if (entity is null)
+                {
+                    return ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound);
+                }
+
+                entity.UpdatePreferences(request.Language, request.Theme, request.DetectMessageLanguage, clock.GetUtcNow());
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    return TypedResults.Ok(new PreferencesResponse(entity.PreferredLanguage, entity.ThemePreference, entity.DetectMessageLanguage));
+                }
+                catch (DbUpdateConcurrencyException) when (attempt == 0)
+                {
+                    // Aynı anda giriş/yaş onayı satırı güncellediyse bir kez taze satırla tekrar dene.
+                    db.ChangeTracker.Clear();
+                }
+            }
         });
 
         me.MapDelete("/", async (ClaimsPrincipal user, AuthService service, CancellationToken ct) =>
