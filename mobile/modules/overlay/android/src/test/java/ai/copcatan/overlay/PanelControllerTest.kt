@@ -6,9 +6,13 @@ import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
+import ai.copcatan.overlay.model.ChatGoal
+import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import ai.copcatan.overlay.model.Tone
@@ -19,6 +23,7 @@ import ai.copcatan.overlay.panel.RequestSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +44,18 @@ class PanelControllerTest {
       imageWasOpenDuringCall = !image.isClosed
       analyzed += request
       return analyzeResult
+    }
+
+    val corrections = mutableListOf<Pair<String, Speaker>>()
+
+    override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome {
+      corrections += contextToken to lastSpeaker
+      return AnalyzeOutcome.Success(
+        listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("c-${it.wire}", it, "düzeltilmiş ${it.wire}") },
+        contextToken = "ctx-fixed",
+        detectedMode = null,
+        lastSpeaker = lastSpeaker,
+      )
     }
 
     override suspend fun refine(contextToken: String, suggestion: Suggestion, currentText: String, action: RefineAction): RefineOutcome {
@@ -73,7 +90,10 @@ class PanelControllerTest {
     },
     settings = { RequestSettings("tr", detectLanguage = false) },
     modeStore = modeStore,
+    onGenerated = { generated++ },
   )
+
+  private var generated = 0
 
   @Test
   fun `kendiliginden analiz yok - acmak yakalama yapmaz`() {
@@ -226,5 +246,107 @@ class PanelControllerTest {
     controller.analyze()
     val state = controller.state.value as PanelState.Boundary
     assertEquals("anladım, iyi günler", state.closing)
+  }
+
+  @Test
+  fun `belirli mesajda kare once secime sunulur, istek yalnizca dokunma konumuyla gider`() {
+    controller.open()
+    controller.selectTarget(ChatTarget.SELECTED)
+    controller.selectGoal(ChatGoal.STEER_FLIRTY)
+    controller.analyze()
+
+    val selecting = controller.state.value as PanelState.Selecting
+    assertFalse(selecting.image.isClosed)
+    assertTrue(source.analyzed.isEmpty())
+    assertEquals(0, generated)
+
+    controller.selectPoint(NormalizedPoint(0.3f, 0.6f))
+    val request = source.analyzed.single()
+    assertEquals(ChatTarget.SELECTED, request.target)
+    assertEquals(NormalizedPoint(0.3f, 0.6f), request.selectedPoint)
+    assertEquals(ChatGoal.STEER_FLIRTY, request.goal)
+    assertTrue(lastImage!!.isClosed)
+    assertEquals(1, captures)
+    assertEquals(1, generated)
+    assertTrue(controller.state.value is PanelState.Results)
+  }
+
+  @Test
+  fun `secimden vazgecmek kareyi siler ve istek gondermez`() {
+    controller.open()
+    controller.selectTarget(ChatTarget.SELECTED)
+    controller.analyze()
+    controller.backToOptions()
+    assertTrue(lastImage!!.isClosed)
+    controller.selectPoint(NormalizedPoint(0.5f, 0.5f))
+    assertTrue(source.analyzed.isEmpty())
+
+    controller.analyze()
+    controller.close()
+    assertTrue(lastImage!!.isClosed)
+    assertTrue(source.analyzed.isEmpty())
+  }
+
+  @Test
+  fun `gorsel modda hedef ve amac gonderilmez`() {
+    controller.open()
+    controller.selectTarget(ChatTarget.SELECTED)
+    controller.selectGoal(ChatGoal.REVIVE)
+    controller.selectMode(AnalysisMode.IMAGE)
+    controller.analyze()
+    val request = source.analyzed.single()
+    assertEquals(ChatTarget.GENERAL, request.target)
+    assertEquals(ChatGoal.REPLY, request.goal)
+  }
+
+  @Test
+  fun `dusuk konusan guveninde soru sorulur, farkli cevap ekransiz yeniden uretir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(
+      listOf(Suggestion("a", Tone.DISTANT, "x")),
+      contextToken = "ctx-1",
+      detectedMode = null,
+      speakerUncertain = true,
+      lastSpeaker = Speaker.OTHER,
+    )
+    controller.open()
+    controller.analyze()
+    assertTrue((controller.state.value as PanelState.Results).speakerQuestion)
+
+    controller.answerSpeaker(lastFromOther = false)
+    assertEquals(listOf("ctx-1" to Speaker.USER), source.corrections)
+    val fixed = controller.state.value as PanelState.Results
+    assertFalse(fixed.speakerQuestion)
+    assertEquals("ctx-fixed", fixed.contextToken)
+    assertEquals(1, captures)
+    assertEquals(2, generated)
+  }
+
+  @Test
+  fun `konusan dogruysa yalnizca soru kapanir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(
+      listOf(Suggestion("a", Tone.DISTANT, "x")),
+      contextToken = "ctx-1",
+      detectedMode = null,
+      speakerUncertain = true,
+      lastSpeaker = Speaker.OTHER,
+    )
+    controller.open()
+    controller.analyze()
+    controller.answerSpeaker(lastFromOther = true)
+    assertFalse((controller.state.value as PanelState.Results).speakerQuestion)
+    assertTrue(source.corrections.isEmpty())
+  }
+
+  @Test
+  fun `engellenen amac ve yetersiz hak panelde gosterilir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.DISTANT, "x")), "ctx", null, goalBlocked = true)
+    controller.open()
+    controller.analyze()
+    assertTrue((controller.state.value as PanelState.Results).goalBlocked)
+
+    source.analyzeResult = AnalyzeOutcome.Failure(FailureReason.INSUFFICIENT_CREDITS)
+    controller.analyze()
+    assertEquals(FailureReason.INSUFFICIENT_CREDITS, (controller.state.value as PanelState.Failed).reason)
+    assertEquals(1, generated)
   }
 }

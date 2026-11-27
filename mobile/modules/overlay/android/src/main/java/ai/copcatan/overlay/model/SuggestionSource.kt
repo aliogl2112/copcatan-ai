@@ -20,4 +20,10 @@ interface SuggestionSource {
     currentText: String,
     action: RefineAction,
   ): RefineOutcome
+
+  /**
+   * Konuşan düzeltmesi (§4.3): ekran yeniden gönderilmez; sunucu bağlamdaki son sıranın konuşanını değiştirip
+   * 3 öneriyi yeniden üretir (ton düzeltme gibi ücretlendirilir).
+   */
+  suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome
 }

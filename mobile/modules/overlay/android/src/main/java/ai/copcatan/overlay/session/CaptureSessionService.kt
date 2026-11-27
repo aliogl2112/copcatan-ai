@@ -127,6 +127,7 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
       capture = ::captureWithoutOverlay,
       settings = { RequestSettings(OverlaySettings.language.value, OverlaySettings.detectMessageLanguage.value) },
       modeStore = PrefsModeStore(this),
+      onGenerated = OverlaySettings::requestCredits,
     )
     controller = panelController
     windows = OverlayWindows(this, this, panelController, systemDark) { onBubbleTap() }.also { it.showBubble() }
@@ -144,7 +145,15 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
   }
 
   private fun onBubbleTap() {
-    controller?.let { if (it.state.value is PanelState.Hidden) it.open() else it.close() }
+    controller?.let {
+      if (it.state.value is PanelState.Hidden) {
+        // Seçenek panelinde kalan hak güncel görünsün: JS bakiyeyi sunucudan okuyup iter.
+        OverlaySettings.requestCredits()
+        it.open()
+      } else {
+        it.close()
+      }
+    }
     touch()
   }
 

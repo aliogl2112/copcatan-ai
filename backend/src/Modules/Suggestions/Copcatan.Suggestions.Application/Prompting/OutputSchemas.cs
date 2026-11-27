@@ -12,7 +12,8 @@ public static class OutputSchemas
     public static readonly string Analyze = """
         {"type":"object","additionalProperties":false,
          "required":["detected_mode","platform_guess","language","other_party_age_band","conversation_stage","other_party_signal",
-                     "user_last_message_has_laugh_or_emoji","safety","ceiling_note","context_summary","exit_advice","suggestions"],
+                     "user_last_message_has_laugh_or_emoji","safety","ceiling_note","context_summary","exit_advice","suggestions",
+                     "turns","speaker_confidence","reply_target","goal_applied"],
          "properties":{
            "detected_mode":{"type":"string","enum":["image","chat","unsupported"]},
            "platform_guess":{"type":"string"},
@@ -26,7 +27,12 @@ public static class OutputSchemas
            "context_summary":{"type":"string"},
            "exit_advice":{"type":"string"},
            "suggestions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["tone","text"],
-             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz","arkadasca"]},"text":{"type":"string"}}}}
+             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz","arkadasca"]},"text":{"type":"string"}}}},
+           "turns":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["speaker","text_short"],
+             "properties":{"speaker":{"type":"string","enum":["user","other","unknown"]},"text_short":{"type":"string"}}}},
+           "speaker_confidence":{"type":"string","enum":["high","low"]},
+           "reply_target":{"type":"string","enum":["last_other_turn","selected_message","none"]},
+           "goal_applied":{"type":"boolean"}
          }}
         """.Replace("SAFETY", Safety, StringComparison.Ordinal);
 

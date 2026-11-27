@@ -130,4 +130,78 @@ public static class Wire
         RefineAction.MoreFriendly => "more_friendly",
         _ => "more_bold",
     };
+
+    public const string CorrectSpeakerAction = "correct_speaker";
+
+    public static string Target(ChatTarget target) => target == ChatTarget.Selected ? "selected" : "general";
+
+    public static ChatTarget? ParseTarget(string? value) => value switch
+    {
+        null or "general" => ChatTarget.General,
+        "selected" => ChatTarget.Selected,
+        _ => null,
+    };
+
+    public static string Goal(ChatGoal goal) => goal switch
+    {
+        ChatGoal.SteerFlirty => "steer_flirty",
+        ChatGoal.SteerBold => "steer_bold",
+        ChatGoal.Revive => "revive",
+        _ => "reply",
+    };
+
+    public static ChatGoal? ParseGoal(string? value) => value switch
+    {
+        null or "reply" => ChatGoal.Reply,
+        "steer_flirty" => ChatGoal.SteerFlirty,
+        "steer_bold" => ChatGoal.SteerBold,
+        "revive" => ChatGoal.Revive,
+        _ => null,
+    };
+
+    public static string GoalStatusName(GoalStatus status) => status switch
+    {
+        GoalStatus.Applied => "applied",
+        GoalStatus.Blocked => "blocked",
+        _ => "none",
+    };
+
+    public static string SpeakerName(Speaker speaker) => speaker switch
+    {
+        Speaker.User => "user",
+        Speaker.Other => "other",
+        _ => "unknown",
+    };
+
+    public static Speaker? ParseSpeaker(string? value) => value switch
+    {
+        "user" => Speaker.User,
+        "other" => Speaker.Other,
+        "unknown" => Speaker.Unknown,
+        _ => null,
+    };
+
+    public static string Confidence(SpeakerConfidence confidence) => confidence == SpeakerConfidence.Low ? "low" : "high";
+
+    public static SpeakerConfidence? ParseConfidence(string? value) => value switch
+    {
+        "high" => SpeakerConfidence.High,
+        "low" => SpeakerConfidence.Low,
+        _ => null,
+    };
+
+    public static string ReplyTargetName(ReplyTarget target) => target switch
+    {
+        ReplyTarget.LastOtherTurn => "last_other_turn",
+        ReplyTarget.SelectedMessage => "selected_message",
+        _ => "none",
+    };
+
+    public static ReplyTarget? ParseReplyTarget(string? value) => value switch
+    {
+        "last_other_turn" => ReplyTarget.LastOtherTurn,
+        "selected_message" => ReplyTarget.SelectedMessage,
+        "none" => ReplyTarget.None,
+        _ => null,
+    };
 }

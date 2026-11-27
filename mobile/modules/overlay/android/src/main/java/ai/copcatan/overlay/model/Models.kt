@@ -35,12 +35,49 @@ enum class RefineAction(val wire: String) {
 
 enum class AgeMode { AUTO, MANUAL }
 
+/** Sohbet modunda neye cevap verileceği (§4.3, ADR-040). */
+enum class ChatTarget(val wire: String) {
+  /** Karşı tarafın son kesintisiz mesaj grubu. */
+  GENERAL("general"),
+
+  /** Kullanıcının donmuş karede dokunduğu mesaj; yalnızca dokunma konumu gönderilir. */
+  SELECTED("selected"),
+}
+
+/** Sohbetin yönü (§4.9); izin kararı sunucuda. */
+enum class ChatGoal(val wire: String) {
+  REPLY("reply"),
+  STEER_FLIRTY("steer_flirty"),
+  STEER_BOLD("steer_bold"),
+  REVIVE("revive"),
+}
+
+enum class Speaker(val wire: String) {
+  USER("user"),
+  OTHER("other"),
+  UNKNOWN("unknown");
+
+  companion object {
+    fun fromWire(value: String?): Speaker = entries.firstOrNull { it.wire == value } ?: UNKNOWN
+  }
+}
+
+/** Donmuş karede dokunulan nokta: sol üstten 0..1 oranı. Kare değil, yalnızca bu iki sayı gönderilir. */
+data class NormalizedPoint(val x: Float, val y: Float) {
+  init {
+    require(x in 0f..1f && y in 0f..1f) { "Nokta 0..1 aralığında olmalı" }
+  }
+}
+
 data class AnalyzeRequest(
   val mode: AnalysisMode,
   /** null = otomatik tahmin. Elle girilen yaş 18 altıysa istek hiç oluşturulmaz (§4.6). */
   val otherPartyAge: Int?,
   val language: String,
   val detectLanguage: Boolean,
+  val target: ChatTarget = ChatTarget.GENERAL,
+  val selectedPoint: NormalizedPoint? = null,
+  val goal: ChatGoal = ChatGoal.REPLY,
 )
 
 /** LLM çıktısı: arayüzde yalnızca düz metin olarak gösterilir (CLAUDE.md §3). */
@@ -57,6 +94,9 @@ enum class FailureReason {
   RESTRICTED,
   CAPTURE,
   UNAVAILABLE,
+
+  /** 402 insufficient_credits: panel mağazaya yönlendirir (§7). */
+  INSUFFICIENT_CREDITS,
   GENERIC,
 }
 
@@ -68,6 +108,12 @@ sealed interface AnalyzeOutcome {
     val detectedMode: AnalysisMode?,
     /** Karşı taraf rahatsız: öneriler toparlama amaçlı, flörtöz/cüretkar düzeltme kapalı (§4.8). */
     val repair: Boolean = false,
+    /** Konuşan ipuçları belirsiz: panel "Son mesaj karşı taraftan mı?" diye sorar (§4.3). */
+    val speakerUncertain: Boolean = false,
+    /** Modelin son sıra için belirlediği konuşan. */
+    val lastSpeaker: Speaker = Speaker.UNKNOWN,
+    /** İstenen yönlendirme karşı tarafın sinyali nedeniyle uygulanmadı (§4.9). */
+    val goalBlocked: Boolean = false,
   ) : AnalyzeOutcome
 
   /** Karşı taraf kesin dille konuşmak istemiyor: öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8). */

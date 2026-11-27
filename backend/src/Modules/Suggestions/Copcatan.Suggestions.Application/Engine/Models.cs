@@ -34,7 +34,20 @@ public sealed record SuggestionContext(
     IReadOnlyList<SuggestionCard> Cards,
     IReadOnlyList<StyleTrace> History,
     DateTimeOffset ExpiresAt,
-    int RefinesUsed = 0);
+    int RefinesUsed = 0)
+{
+    /// <summary>Görünür son sıraların kısaltılmış özeti (en fazla 8); konuşan düzeltmesi bunun üzerinden yapılır (§4.3).</summary>
+    public IReadOnlyList<ChatTurn> Turns { get; init; } = [];
+
+    public SpeakerConfidence SpeakerConfidence { get; init; } = SpeakerConfidence.High;
+
+    public ChatTarget Target { get; init; }
+
+    public ChatGoal Goal { get; init; }
+
+    /// <summary>Amaç uygulandı mı; ton düzeltmede aynı yön korunur.</summary>
+    public GoalStatus GoalStatus { get; init; }
+}
 
 public enum AnalysisStatus
 {
@@ -66,7 +79,18 @@ public sealed record AnalysisResult(
     SafetyFlags Safety,
     string? ExitAdvice,
     bool CeilingNote,
-    SuggestionContext? Context);
+    SuggestionContext? Context)
+{
+    public IReadOnlyList<ChatTurn> Turns { get; init; } = [];
+
+    public SpeakerConfidence SpeakerConfidence { get; init; } = SpeakerConfidence.High;
+
+    public ReplyTarget ReplyTarget { get; init; }
+
+    public ChatGoal Goal { get; init; }
+
+    public GoalStatus GoalStatus { get; init; }
+}
 
 /// <summary>Analiz girdisi. <c>ScreenText</c> yalnızca offline eval içindir (görsel yerine metin tarifi); <c>History</c> önceki token'dan stil izidir.</summary>
 public sealed record AnalyzeInput(
@@ -76,7 +100,21 @@ public sealed record AnalyzeInput(
     ReplyLanguage Language,
     bool DetectLanguage,
     int? ManualAge,
-    IReadOnlyList<StyleTrace> History);
+    IReadOnlyList<StyleTrace> History)
+{
+    public ChatTarget Target { get; init; }
+
+    /// <summary>Yalnızca <see cref="ChatTarget.Selected"/> için: dokunma konumu (görüntü değil).</summary>
+    public NormalizedPoint? SelectedPoint { get; init; }
+
+    public ChatGoal Goal { get; init; }
+
+    /// <summary>
+    /// Konuşan düzeltmesi (§4.3): ekran yeniden gönderilmez; önceki bağlamın özeti ve kullanıcının düzelttiği sıralar
+    /// <c>ScreenText</c> olarak gider, yaş ve amaç önceki bağlamdan gelir.
+    /// </summary>
+    public SuggestionContext? Correction { get; init; }
+}
 
 public sealed record RefineInput(SuggestionContext Context, string SuggestionId, string CurrentText, RefineAction Action);
 

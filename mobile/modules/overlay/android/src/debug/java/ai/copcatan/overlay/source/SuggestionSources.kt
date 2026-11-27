@@ -2,9 +2,13 @@ package ai.copcatan.overlay.source
 
 import ai.copcatan.overlay.capture.CapturedImage
 import ai.copcatan.overlay.model.AnalyzeOutcome
+import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeRequest
+import ai.copcatan.overlay.model.ChatGoal
+import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import ai.copcatan.overlay.model.Tone
@@ -29,13 +33,36 @@ private class PreviewSuggestionSource : SuggestionSource {
 
   override suspend fun analyze(image: CapturedImage, request: AnalyzeRequest): AnalyzeOutcome {
     delay(LATENCY_MS)
+    // Sunucu 402 insufficient_credits davranışı: bakiye bitince panel mağazaya yönlendirir.
+    if ((OverlaySettings.credits.value ?: 1) <= 0) return AnalyzeOutcome.Failure(FailureReason.INSUFFICIENT_CREDITS)
     round++
+    val chat = request.mode == AnalysisMode.CHAT
     return AnalyzeOutcome.Success(
-      suggestions = listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { tone -> Suggestion("preview-$round-${tone.wire}", tone, next(tone.wire, request.language)) },
+      suggestions = threeTones(chat, request.language),
       contextToken = "preview-context-$round",
       detectedMode = null,
+      // Sohbet önizlemesinde her ikinci analizde konuşan sorusu ve "cüretkar" yönlendirmede engel örneği gösterilir.
+      speakerUncertain = chat && round % 2 == 1,
+      lastSpeaker = if (chat) Speaker.OTHER else Speaker.UNKNOWN,
+      goalBlocked = chat && request.goal == ChatGoal.STEER_BOLD && round % 2 == 0,
     )
   }
+
+  override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome {
+    delay(LATENCY_MS)
+    round++
+    return AnalyzeOutcome.Success(
+      suggestions = threeTones(chat = true, OverlaySettings.language.value),
+      contextToken = "preview-context-$round",
+      detectedMode = null,
+      lastSpeaker = lastSpeaker,
+    )
+  }
+
+  private fun threeTones(chat: Boolean, language: String): List<Suggestion> =
+    listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { tone ->
+      Suggestion("preview-$round-${tone.wire}", tone, next(if (chat) "chat_${tone.wire}" else tone.wire, language))
+    }
 
   override suspend fun refine(
     contextToken: String,
@@ -92,6 +119,9 @@ private class PreviewSuggestionSource : SuggestionSource {
         "harika bir yer seçmişsin, oraya ben de gitmek istiyorum",
         "bu fotoğraf iyi bir hafta sonu hikâyesine benziyor, anlatsana",
       ),
+      "chat_distant" to listOf("ilk kampta çadır kurmak cesaret ister, nereye gittiniz", "kamp nasıl geçti, uyuyabildin mi bari"),
+      "chat_bold" to listOf("ilk seferde çadır kurduysan bence gizli yeteneğin var, kanıt fotoğraf lazım", "kampı sen planladıysan bir dahakine rehberliği bana bırak"),
+      "chat_flirty" to listOf("bir dahaki kampa ateşi yakacak biri lazımsa aday hazır", "yıldızları anlatacak biri olsa kamp daha mı güzel olurdu"),
     )
     private val EN = mapOf(
       "distant" to listOf(
@@ -113,6 +143,9 @@ private class PreviewSuggestionSource : SuggestionSource {
         "great spot, now i want to go there too",
         "this looks like a good weekend story, tell me",
       ),
+      "chat_distant" to listOf("first time camping and you built the tent yourself? where did you go", "how was the trip, did you get any sleep"),
+      "chat_bold" to listOf("tent on the first try means hidden talent, i need photo proof", "if you planned it, next time i'm taking over as guide"),
+      "chat_flirty" to listOf("if the next trip needs someone to light the fire, i'm volunteering", "would the stars be better with someone naming them for you"),
     )
   }
 }

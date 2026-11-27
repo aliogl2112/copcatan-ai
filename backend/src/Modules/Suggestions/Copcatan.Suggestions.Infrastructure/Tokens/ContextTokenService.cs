@@ -155,13 +155,15 @@ public sealed class ContextTokenService
     private static byte[] Aad(string kid, Guid userId, Guid deviceId) =>
         Encoding.UTF8.GetBytes($"copcatan-ctx-v1\n{kid}\n{userId:N}\n{deviceId:N}");
 
-    private sealed record Payload(long Exp, string L, string M, string P, string A, string As, string S, string G, string Sum, bool N, List<CardDto> C, List<TraceDto> H, int R = 0)
+    private sealed record Payload(long Exp, string L, string M, string P, string A, string As, string S, string G, string Sum, bool N, List<CardDto> C, List<TraceDto> H, int R = 0, List<TurnDto>? Tu = null, string? Sc = null, string? Tg = null, string? Go = null, string? Gs = null)
     {
         public static Payload From(SuggestionContext c) => new(
             c.ExpiresAt.ToUnixTimeSeconds(), Wire.Language(c.Language), Wire.Mode(c.Mode), c.Platform, Wire.Age(c.AgeBand), Wire.AgeSourceName(c.AgeSource),
             Wire.Stage(c.Stage), Wire.Signal(c.Signal), c.Summary, c.NoLaughOrEmoji,
             [.. c.Cards.Select(x => new CardDto(x.Id, x.Warmth, x.Boldness))],
-            [.. c.History.Select(h => new TraceDto(Wire.Tone(h.Tone), h.Laugh, h.Emoji, h.Slang, h.Opener))], c.RefinesUsed);
+            [.. c.History.Select(h => new TraceDto(Wire.Tone(h.Tone), h.Laugh, h.Emoji, h.Slang, h.Opener))], c.RefinesUsed,
+            [.. c.Turns.Select(t => new TurnDto(Wire.SpeakerName(t.Speaker), t.TextShort))], Wire.Confidence(c.SpeakerConfidence),
+            Wire.Target(c.Target), Wire.Goal(c.Goal), Wire.GoalStatusName(c.GoalStatus));
 
         public SuggestionContext? ToContext()
         {
@@ -186,13 +188,38 @@ public sealed class ContextTokenService
                 history.Add(new StyleTrace(tone, h.L, h.E, h.S, h.O ?? string.Empty));
             }
 
+            var turns = new List<ChatTurn>();
+            foreach (var t in Tu ?? [])
+            {
+                if (Wire.ParseSpeaker(t.S) is not { } speaker || t.T is null)
+                {
+                    return null;
+                }
+
+                turns.Add(new ChatTurn(speaker, t.T));
+            }
+
+            if (Wire.ParseTarget(Tg) is not { } target || Wire.ParseGoal(Go) is not { } goal)
+            {
+                return null;
+            }
+
             return new SuggestionContext(
                 language.Value, mode.Value, P, age.Value, As == "user" ? AgeSource.User : AgeSource.Estimated, stage.Value, signal.Value, Sum, N,
-                [.. C.Select(x => new SuggestionCard(x.I, x.W, x.B))], history, DateTimeOffset.FromUnixTimeSeconds(Exp), Math.Max(0, R));
+                [.. C.Select(x => new SuggestionCard(x.I, x.W, x.B))], history, DateTimeOffset.FromUnixTimeSeconds(Exp), Math.Max(0, R))
+            {
+                Turns = turns,
+                SpeakerConfidence = Sc == "low" ? SpeakerConfidence.Low : SpeakerConfidence.High,
+                Target = target,
+                Goal = goal,
+                GoalStatus = Gs switch { "applied" => GoalStatus.Applied, "blocked" => GoalStatus.Blocked, _ => GoalStatus.None },
+            };
         }
     }
 
     private sealed record CardDto(string I, int W, int B);
 
     private sealed record TraceDto(string T, bool L, bool E, bool S, string O);
+
+    private sealed record TurnDto(string S, string T);
 }

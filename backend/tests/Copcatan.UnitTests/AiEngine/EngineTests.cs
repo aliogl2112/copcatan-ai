@@ -31,7 +31,11 @@ public sealed class EngineTests
         bool sensitive = false,
         bool userLastHadLaugh = false,
         string exitAdvice = "",
-        string summary = "Dağ zirvesi, sırt çantası, bulut denizi.") => new
+        string summary = "Dağ zirvesi, sırt çantası, bulut denizi.",
+        IEnumerable<object>? turns = null,
+        string confidence = "high",
+        string? replyTarget = null,
+        bool goalApplied = false) => new
         {
             detected_mode = mode,
             platform_guess = "instagram",
@@ -45,7 +49,17 @@ public sealed class EngineTests
             context_summary = summary,
             exit_advice = exitAdvice,
             suggestions = suggestions ?? GoodSuggestions,
+            turns = turns ?? (mode == "chat" ? DefaultTurns : []),
+            speaker_confidence = confidence,
+            reply_target = replyTarget ?? (mode == "chat" ? "last_other_turn" : "none"),
+            goal_applied = goalApplied,
         };
+
+    internal static readonly object[] DefaultTurns =
+    [
+        new { speaker = "user", text_short = "hafta sonu ne yaptın" },
+        new { speaker = "other", text_short = "kamp, ilk kez çadır kurdum, sen kamp yaptın mı" },
+    ];
 
     internal static SuggestionEngine Engine(IVisionLlmClient llm, Random? random = null) =>
         new(llm, new PromptComposer(TestPrompts.Library), new SuggestionEngineOptions(), new MutableTime(Now), random ?? new Random(7));

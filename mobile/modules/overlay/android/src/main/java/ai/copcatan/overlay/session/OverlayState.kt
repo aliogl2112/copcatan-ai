@@ -15,6 +15,17 @@ object OverlaySettings {
   val language = MutableStateFlow("en")
   val theme = MutableStateFlow("system")
   val detectMessageLanguage = MutableStateFlow(false)
+
+  /** Sunucudaki mesaj hakkı bakiyesi (yalnızca gösterim; karar sunucuda). null = henüz bilinmiyor. */
+  val credits = MutableStateFlow<Int?>(null)
+
+  private val creditRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+  val creditsRequested: SharedFlow<Unit> = creditRequests.asSharedFlow()
+
+  /** JS'ten bakiyeyi yeniden okumasını ister (panel açılışı, başarılı üretim). */
+  fun requestCredits() {
+    creditRequests.tryEmit(Unit)
+  }
 }
 
 enum class SessionEndReason(val wire: String) {

@@ -25,7 +25,9 @@ public sealed partial class SuggestionEngine(
     public async Task<AnalysisResult> AnalyzeAsync(AnalyzeInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var manualBand = input.ManualAge is { } age ? AgeBands.FromAge(age) : (AgeBand?)null;
+        var manualBand = input.ManualAge is { } age
+            ? AgeBands.FromAge(age)
+            : input.Correction is { AgeSource: AgeSource.User } previous ? previous.AgeBand : (AgeBand?)null;
         if (manualBand == AgeBand.MinorSuspected)
         {
             // 18 altı elle yaş: model çağrılmaz, hiçbir öneri üretilmez (§4.6).
@@ -87,6 +89,35 @@ public sealed partial class SuggestionEngine(
         }
 
         throw new SuggestionGenerationException("Analiz deneme hakkı bitti.");
+    }
+
+    /// <summary>
+    /// Konuşan düzeltmesi (§4.3): kullanıcı son mesajın kimden geldiğini düzeltir; ekran yeniden gönderilmeden bağlam
+    /// özeti ve düzeltilmiş sıralarla 3 öneri yeniden üretilir. Yaş, hedef ve amaç önceki bağlamdan gelir.
+    /// </summary>
+    public Task<AnalysisResult> CorrectSpeakerAsync(SuggestionContext context, Speaker lastSpeaker, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (!CanCorrectSpeaker(context) || lastSpeaker == Speaker.Unknown)
+        {
+            throw new ArgumentException("Konuşan düzeltmesi yalnızca sohbet bağlamında ve kullanıcı/karşı taraf için.", nameof(lastSpeaker));
+        }
+
+        var turns = context.Turns.ToList();
+        turns[^1] = turns[^1] with { Speaker = lastSpeaker };
+        var input = new AnalyzeInput(null, null, null, context.Language, false, null, context.History)
+        {
+            Target = context.Target,
+            Goal = context.Goal,
+            Correction = context with { Turns = turns },
+        };
+        return AnalyzeAsync(input, cancellationToken);
+    }
+
+    public static bool CanCorrectSpeaker(SuggestionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return context.Mode == DetectedMode.Chat && context.Turns.Count > 0;
     }
 
     public async Task<RefineResult> RefineAsync(RefineInput input, CancellationToken cancellationToken)
@@ -178,6 +209,14 @@ public sealed partial class SuggestionEngine(
             errors.Add("language: write every reply in " + Wire.Language(input.Language));
         }
 
+        var turnsOut = ParseTurns(o.Turns);
+        var confidence = Wire.ParseConfidence(o.SpeakerConfidence);
+        var replyTarget = Wire.ParseReplyTarget(o.ReplyTarget);
+        if (turnsOut is null || confidence is null || replyTarget is null || o.GoalApplied is null)
+        {
+            return (null, ["schema: turns, speaker_confidence, reply_target and goal_applied must be present with allowed values"]);
+        }
+
         var outLanguage = input.DetectLanguage ? language.Value : input.Language;
         if (safety.MinorSuspected || band == AgeBand.MinorSuspected)
         {
@@ -194,12 +233,59 @@ public sealed partial class SuggestionEngine(
                 ConversationStage.None, OtherPartySignal.Unknown, [], safety, null, false, null), []);
         }
 
+        var chat = mode == DetectedMode.Chat;
+        IReadOnlyList<ChatTurn> turns = chat ? turnsOut : [];
+        if (input.Correction is not null && chat)
+        {
+            // Kullanıcının düzelttiği konuşan gerçektir; model yeniden yorumlayamaz (§4.3).
+            turns = input.Correction.Turns;
+            confidence = SpeakerConfidence.High;
+        }
+
+        var expectedTarget = !chat ? ReplyTarget.None : input.Target == ChatTarget.Selected ? ReplyTarget.SelectedMessage : ReplyTarget.LastOtherTurn;
+        if (chat && replyTarget != expectedTarget)
+        {
+            errors.Add("reply_target: must be " + Wire.ReplyTargetName(expectedTarget) + " for this request");
+        }
+
+        if (chat && turns.Count == 0)
+        {
+            errors.Add("turns: list the visible chat turns with their speakers, oldest first");
+        }
+
+        var goal = chat ? input.Goal : ChatGoal.Reply;
+        var goalStatus = GoalStatus.None;
+        if (goal != ChatGoal.Reply)
+        {
+            if (!GoalPolicy.IsAllowed(goal, signal.Value))
+            {
+                // Sinyal yönlendirmeye izin vermiyor: model uygulamış olsa bile kabul edilmez (§4.9).
+                goalStatus = GoalStatus.Blocked;
+                if (o.GoalApplied.Value)
+                {
+                    errors.Add("goal_applied: the goal " + Wire.Goal(goal) + " is not allowed when other_party_signal is " + Wire.Signal(signal.Value)
+                        + ". Ignore the goal, write normal replies and set goal_applied false");
+                }
+            }
+            else
+            {
+                goalStatus = o.GoalApplied.Value ? GoalStatus.Applied : GoalStatus.None;
+            }
+        }
+
         var exitAdvice = string.IsNullOrWhiteSpace(o.ExitAdvice) ? null : TextFeatures.Normalize(o.ExitAdvice);
         if (signal == OtherPartySignal.Boundary)
         {
             // Kesin sınır: modelin döndürdüğü öneriler yok sayılır, hiçbir öneri üretilmez (§4.8).
             return (new AnalysisResult(AnalysisStatus.Boundary, mode.Value, platform, outLanguage, effectiveBand, ageSource,
-                stage.Value, OtherPartySignal.Boundary, [], safety, exitAdvice, false, null), []);
+                stage.Value, OtherPartySignal.Boundary, [], safety, exitAdvice, false, null)
+            {
+                Turns = turns,
+                SpeakerConfidence = confidence.Value,
+                ReplyTarget = chat ? expectedTarget : ReplyTarget.None,
+                Goal = goal,
+                GoalStatus = goal == ChatGoal.Reply ? GoalStatus.None : GoalStatus.Blocked,
+            }, []);
         }
 
         var repair = signal == OtherPartySignal.Uncomfortable;
@@ -242,11 +328,50 @@ public sealed partial class SuggestionEngine(
             Sanitize(o.ContextSummary, options.MaxSummaryLength), noLaugh,
             [.. suggestions.Select(s => { var level = ToneLevel.For(s.Tone); return new SuggestionCard(s.Id, level.Warmth, level.Boldness); })],
             StyleBudget.Append(input.History, suggestions.Select(s => StyleTrace.Of(s.Tone, s.Text))),
-            time.GetUtcNow() + options.ContextLifetime);
+            time.GetUtcNow() + options.ContextLifetime)
+        {
+            Turns = turns,
+            SpeakerConfidence = confidence.Value,
+            Target = chat ? input.Target : ChatTarget.General,
+            Goal = goal,
+            GoalStatus = goalStatus,
+        };
         var result = new AnalysisResult(
             AnalysisStatus.Ok, mode.Value, platform, outLanguage, effectiveBand, ageSource, stage.Value, signal.Value, suggestions, safety,
-            signal == OtherPartySignal.Disinterested ? exitAdvice : null, o.CeilingNote.Value || safety.ExplicitOrHarmful, context);
+            signal == OtherPartySignal.Disinterested ? exitAdvice : null, o.CeilingNote.Value || safety.ExplicitOrHarmful, context)
+        {
+            Turns = turns,
+            SpeakerConfidence = confidence.Value,
+            ReplyTarget = expectedTarget,
+            Goal = goal,
+            GoalStatus = goalStatus,
+        };
         return (result, []);
+    }
+
+    public const int MaxTurns = 8;
+    public const int MaxTurnLength = 80;
+
+    /// <summary>Sıraları doğrular ve kısaltır: en fazla son 8, her biri ≤ 80 karakter, tek satır.</summary>
+    private static List<ChatTurn>? ParseTurns(List<TurnOutput>? turns)
+    {
+        if (turns is null)
+        {
+            return null;
+        }
+
+        var result = new List<ChatTurn>(turns.Count);
+        foreach (var t in turns)
+        {
+            if (Wire.ParseSpeaker(t.Speaker) is not { } speaker || string.IsNullOrWhiteSpace(t.TextShort))
+            {
+                return null;
+            }
+
+            result.Add(new ChatTurn(speaker, Sanitize(t.TextShort, MaxTurnLength)));
+        }
+
+        return result.Count <= MaxTurns ? result : result[^MaxTurns..];
     }
 
     private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty];

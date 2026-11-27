@@ -6,6 +6,7 @@ import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import android.content.Context
@@ -28,4 +29,7 @@ private object UnavailableSource : SuggestionSource {
     currentText: String,
     action: RefineAction,
   ): RefineOutcome = RefineOutcome.Failure(FailureReason.UNAVAILABLE)
+
+  override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome =
+    AnalyzeOutcome.Failure(FailureReason.UNAVAILABLE)
 }

@@ -5,6 +5,9 @@ import ai.copcatan.overlay.generated.OverlayRadius
 import ai.copcatan.overlay.generated.OverlaySpacing
 import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
+import ai.copcatan.overlay.model.ChatGoal
+import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.Tone
@@ -12,6 +15,17 @@ import ai.copcatan.overlay.panel.CardState
 import ai.copcatan.overlay.panel.PanelController
 import ai.copcatan.overlay.panel.PanelOptions
 import ai.copcatan.overlay.panel.PanelState
+import ai.copcatan.overlay.session.OverlaySettings
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +69,9 @@ interface PanelEffects {
 
   /** Düzenleme sırasında klavye için pencere odaklanabilir olur. */
   fun setFocusable(focusable: Boolean)
+
+  /** Hak bitince (402) uygulamanın mağaza ekranını açar (§7). */
+  fun openStore()
 }
 
 @Composable
@@ -93,9 +110,10 @@ fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEf
       when (state) {
         PanelState.Hidden -> Unit
         is PanelState.Options -> OptionsContent(state.options, controller)
+        is PanelState.Selecting -> SelectingContent(state, controller, maxHeight)
         is PanelState.Working -> WorkingContent()
         is PanelState.Results -> ResultsContent(state, controller, effects)
-        is PanelState.Failed -> FailedContent(state.reason, controller)
+        is PanelState.Failed -> FailedContent(state.reason, controller, effects)
         is PanelState.Boundary -> BoundaryContent(state.closing, controller, effects)
       }
     }
@@ -114,6 +132,7 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     selected = options.mode,
     onSelect = controller::selectMode,
   )
+  if (options.mode == AnalysisMode.CHAT) ChatOptions(options, controller)
   var showAgeInfo by remember { mutableStateOf(false) }
   Row(verticalAlignment = Alignment.CenterVertically) {
     BasicText(text(R.string.overlay_age_title), style = OverlayText.label.copy(color = colors.text))
@@ -167,12 +186,86 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
       )
     }
   }
+  val credits by OverlaySettings.credits.collectAsState()
+  credits?.let {
+    BasicText(
+      text(R.string.overlay_credits_left, it),
+      style = OverlayText.caption.copy(color = if (it > 0) colors.textMuted else colors.danger),
+    )
+  }
+  // Belirgin Üret düğmesi: ekran yalnızca buna basınca okunur, hak da ancak başarılı üretimde düşer (§1, §7).
   OverlayButton(
     text(R.string.overlay_analyze),
     onClick = controller::analyze,
     kind = ButtonKind.PRIMARY,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
   )
+}
+
+/** Sohbet hedefi ve amacı (§4.3, §4.9). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChatOptions(options: PanelOptions, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  BasicText(text(R.string.overlay_target_title), style = OverlayText.label.copy(color = colors.text))
+  Segmented(
+    options = listOf(
+      ChatTarget.GENERAL to text(R.string.overlay_target_general),
+      ChatTarget.SELECTED to text(R.string.overlay_target_selected),
+    ),
+    selected = options.target,
+    onSelect = controller::selectTarget,
+  )
+  BasicText(text(R.string.overlay_goal_title), style = OverlayText.label.copy(color = colors.text))
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+  ) {
+    GOALS.forEach { (goal, label) -> ChoiceChip(text(label), selected = options.goal == goal, onClick = { controller.selectGoal(goal) }) }
+  }
+  if (options.goal != ChatGoal.REPLY) {
+    BasicText(text(R.string.overlay_goal_hint), style = OverlayText.caption.copy(color = colors.textMuted))
+  }
+}
+
+/**
+ * "Belirli mesaj": donmuş kare yalnızca bu native panelde çizilir (JS'e geçmez). Dokunulan konum görüntü
+ * boyutuna oranlanıp gönderilir; bitmap panelden çıkınca geri dönüştürülür.
+ */
+@Composable
+private fun SelectingContent(state: PanelState.Selecting, controller: PanelController, maxHeight: Dp) {
+  val colors = LocalOverlayColors.current
+  val bitmap = remember(state.image) {
+    if (state.image.isClosed) null else state.image.bytes().let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+  }
+  DisposableEffect(bitmap) { onDispose { bitmap?.recycle() } }
+  BasicText(text(R.string.overlay_select_title), style = OverlayText.label.copy(color = colors.text), modifier = Modifier.semantics { heading() })
+  BasicText(text(R.string.overlay_select_body), style = OverlayText.caption.copy(color = colors.textMuted))
+  if (bitmap != null) {
+    val label = text(R.string.overlay_select_image_label)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+      Image(
+        bitmap = bitmap.asImageBitmap(),
+        contentDescription = label,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier
+          .heightIn(max = maxHeight * 0.75f)
+          .aspectRatio(state.image.width.toFloat() / state.image.height, matchHeightConstraintsFirst = true)
+          .border(1.dp, colors.border, RoundedCornerShape(OverlayRadius.sm))
+          .pointerInput(state.image) {
+            detectTapGestures { offset ->
+              controller.selectPoint(
+                NormalizedPoint(
+                  (offset.x / size.width).coerceIn(0f, 1f),
+                  (offset.y / size.height).coerceIn(0f, 1f),
+                ),
+              )
+            }
+          },
+      )
+    }
+  }
+  OverlayButton(text(R.string.overlay_cancel), onClick = controller::backToOptions, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -196,6 +289,25 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
   }
   if (state.repair) {
     Notice(text(R.string.overlay_uncomfortable_warning), colors.toneBold)
+  }
+  if (state.goalBlocked) {
+    Notice(text(R.string.overlay_goal_blocked), colors.border)
+  }
+  if (state.speakerQuestion) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .border(1.dp, colors.accent, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+    ) {
+      BasicText(text(R.string.overlay_speaker_question), style = OverlayText.label.copy(color = colors.text))
+      Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm)) {
+        OverlayButton(text(R.string.overlay_speaker_yes), onClick = { controller.answerSpeaker(lastFromOther = true) })
+        OverlayButton(text(R.string.overlay_speaker_no), onClick = { controller.answerSpeaker(lastFromOther = false) })
+      }
+    }
   }
   state.modeHint?.let { hint ->
     Row(
@@ -333,13 +445,26 @@ private fun BoundaryContent(closing: String?, controller: PanelController, effec
 }
 
 @Composable
-private fun FailedContent(reason: FailureReason, controller: PanelController) {
+private fun FailedContent(reason: FailureReason, controller: PanelController, effects: PanelEffects) {
   val colors = LocalOverlayColors.current
   BasicText(
     text(failureText(reason)),
     style = OverlayText.body.copy(color = colors.text),
     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
   )
+  if (reason == FailureReason.INSUFFICIENT_CREDITS) {
+    OverlayButton(
+      text(R.string.overlay_buy_credits),
+      onClick = {
+        controller.close()
+        effects.openStore()
+      },
+      kind = ButtonKind.PRIMARY,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    OverlayButton(text(R.string.overlay_mode_title), onClick = controller::backToOptions)
+    return
+  }
   Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm)) {
     OverlayButton(text(R.string.common_retry), onClick = controller::analyze, kind = ButtonKind.PRIMARY)
     OverlayButton(text(R.string.overlay_mode_title), onClick = controller::backToOptions)
@@ -347,6 +472,13 @@ private fun FailedContent(reason: FailureReason, controller: PanelController) {
 }
 
 private const val COPIED_FEEDBACK_MS = 1_500L
+
+private val GOALS = listOf(
+  ChatGoal.REPLY to R.string.overlay_goal_reply,
+  ChatGoal.STEER_FLIRTY to R.string.overlay_goal_steer_flirty,
+  ChatGoal.STEER_BOLD to R.string.overlay_goal_steer_bold,
+  ChatGoal.REVIVE to R.string.overlay_goal_revive,
+)
 
 private val REFINE_ACTIONS = listOf(
   RefineAction.REGENERATE to R.string.overlay_regenerate,
@@ -369,5 +501,6 @@ fun failureText(reason: FailureReason): Int = when (reason) {
   FailureReason.RESTRICTED -> R.string.overlay_errors_restricted
   FailureReason.CAPTURE -> R.string.overlay_errors_capture
   FailureReason.UNAVAILABLE -> R.string.overlay_errors_unavailable
+  FailureReason.INSUFFICIENT_CREDITS -> R.string.overlay_errors_insufficient_credits
   FailureReason.GENERIC -> R.string.overlay_errors_generic
 }

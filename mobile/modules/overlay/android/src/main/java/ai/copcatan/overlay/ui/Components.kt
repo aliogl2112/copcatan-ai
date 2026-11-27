@@ -109,6 +109,24 @@ fun Chip(label: String, onClick: () -> Unit, enabled: Boolean = true) {
   }
 }
 
+/** Tek seçimli çip (amaç seçimi, §4.9): seçili olan birincil renkli çerçeve alır. */
+@Composable
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+  val colors = LocalOverlayColors.current
+  Box(
+    Modifier
+      .defaultMinSize(minHeight = OverlayTiming.MIN_TOUCH_DP.dp)
+      .background(if (selected) colors.surface else Color.Transparent, RoundedCornerShape(OverlayRadius.md))
+      .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OverlayRadius.md))
+      .clickable(role = Role.RadioButton, onClick = onClick)
+      .semantics { this.selected = selected }
+      .padding(horizontal = OverlaySpacing.md - OverlaySpacing.xs, vertical = OverlaySpacing.sm),
+    contentAlignment = Alignment.Center,
+  ) {
+    BasicText(label, style = OverlayText.caption.copy(color = if (selected) colors.text else colors.textMuted))
+  }
+}
+
 /** Küçük "?" bilgi düğmesi: 48 dp dokunma alanı, görünen daire 22 dp. */
 @Composable
 fun InfoButton(label: String, onClick: () -> Unit) {

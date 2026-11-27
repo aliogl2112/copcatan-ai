@@ -103,7 +103,10 @@ internal static class SuggestionsEndpoints
         {
             if (!AnalyzeFrame.TryRead(frame, out var header, out var image)
                 || Wire.ParseLanguage(header!.Language) is not { } language
-                || header.OtherPartyAge is < 0 or > AgeBands.MaxManualAge)
+                || header.OtherPartyAge is < 0 or > AgeBands.MaxManualAge
+                || Wire.ParseTarget(header.Target) is not { } target
+                || Wire.ParseGoal(header.Goal) is not { } goal
+                || !ValidPoint(target, header.SelectedPoint))
             {
                 return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
             }
@@ -115,7 +118,12 @@ internal static class SuggestionsEndpoints
 
             var tokens = sp.GetRequiredService<ContextTokenService>();
             var history = tokens.Open(header.PreviousContextToken, userId, deviceId) is (ContextTokenStatus.Valid, { } previous) ? previous.History : [];
-            var input = new AnalyzeInput(image, info.MediaType, null, language, header.DetectLanguage, header.OtherPartyAge, history);
+            var input = new AnalyzeInput(image, info.MediaType, null, language, header.DetectLanguage, header.OtherPartyAge, history)
+            {
+                Target = target,
+                SelectedPoint = target == ChatTarget.Selected ? new NormalizedPoint(header.SelectedPoint!.X, header.SelectedPoint.Y) : null,
+                Goal = goal,
+            };
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).
             var chargeable = header.OtherPartyAge is not < AgeBands.AdultAge;
@@ -128,13 +136,7 @@ internal static class SuggestionsEndpoints
                 return result.Problem;
             }
 
-            var r = result.Value!;
-            var lifetime = r.Context is null ? (int?)null : (int)Math.Max(0, (r.Context.ExpiresAt - sp.GetRequiredService<TimeProvider>().GetUtcNow()).TotalSeconds);
-            var response = new AnalyzeResponse(
-                Status(r.Status), Wire.Mode(r.Mode), r.Platform, Wire.Language(r.Language), Wire.Age(r.AgeBand), Wire.AgeSourceName(r.AgeSource),
-                Wire.Stage(r.Stage), Wire.Signal(r.Signal), [.. r.Suggestions.Select(Dto)], Dto(r.Safety), r.ExitAdvice, r.CeilingNote,
-                r.Context is null ? null : tokens.Seal(r.Context, userId, deviceId), lifetime);
-            return Sealed(envelope, session, response);
+            return Sealed(envelope, session, ToResponse(sp, tokens, result.Value!, userId, deviceId));
         }
         finally
         {
@@ -180,6 +182,11 @@ internal static class SuggestionsEndpoints
             CryptographicOperations.ZeroMemory(opened.Plaintext);
         }
 
+        if (request?.Action == Wire.CorrectSpeakerAction)
+        {
+            return await CorrectSpeakerAsync(sp, envelope, session, request, userId, deviceId, ct);
+        }
+
         if (request is null || Wire.ParseAction(request.Action) is not { } action || request.SuggestionId is null
             || request.CurrentText is null || request.CurrentText.Length > new SuggestionEngineOptions().MaxCurrentTextLength)
         {
@@ -219,6 +226,60 @@ internal static class SuggestionsEndpoints
             tokens.Seal(r.Context with { RefinesUsed = context.RefinesUsed + 1 }, userId, deviceId), lifetime);
         return Sealed(envelope, session, response);
     }
+
+    /// <summary>
+    /// Konuşan düzeltmesi (§4.3, ADR-041): ekran gönderilmez; bağlamdaki son sıranın konuşanı kullanıcının cevabıyla
+    /// değiştirilip 3 öneri yeniden üretilir. Ton düzeltme gibi ücretlendirilir (analiz başına ilk ücretsiz hak sayacı).
+    /// Yanıt analiz yanıtıyla aynı biçimdedir.
+    /// </summary>
+    private static async Task<IResult> CorrectSpeakerAsync(
+        IServiceProvider sp, EnvelopeService envelope, EnvelopeSession session, RefineRequest request, Guid userId, Guid deviceId, CancellationToken ct)
+    {
+        if (Wire.ParseSpeaker(request.Speaker) is not ({ } speaker and not Speaker.Unknown))
+        {
+            return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
+        }
+
+        var tokens = sp.GetRequiredService<ContextTokenService>();
+        var (status, context) = tokens.Open(request.ContextToken, userId, deviceId);
+        if (status != ContextTokenStatus.Valid)
+        {
+            return ApiProblem.Result(StatusCodes.Status400BadRequest, status == ContextTokenStatus.Expired ? SuggestionErrors.ContextTokenExpired : SuggestionErrors.ContextTokenInvalid);
+        }
+
+        if (!SuggestionEngine.CanCorrectSpeaker(context!))
+        {
+            return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
+        }
+
+        var cost = sp.GetRequiredService<ICreditPricing>().RefineCost(context!.RefinesUsed);
+        var result = await RunAsync(
+            sp, userId, UsageKind.Refine, cost, r => r.Status == AnalysisStatus.Ok && r.Suggestions.Count > 0,
+            engine => engine.CorrectSpeakerAsync(context, speaker, ct), ct);
+        if (result.Problem is not null)
+        {
+            return result.Problem;
+        }
+
+        var r = result.Value!;
+        var counted = r.Context is null ? r : r with { Context = r.Context with { RefinesUsed = context.RefinesUsed + 1 } };
+        return Sealed(envelope, session, ToResponse(sp, tokens, counted, userId, deviceId));
+    }
+
+    private static AnalyzeResponse ToResponse(IServiceProvider sp, ContextTokenService tokens, AnalysisResult r, Guid userId, Guid deviceId)
+    {
+        var lifetime = r.Context is null ? (int?)null : (int)Math.Max(0, (r.Context.ExpiresAt - sp.GetRequiredService<TimeProvider>().GetUtcNow()).TotalSeconds);
+        return new AnalyzeResponse(
+            Status(r.Status), Wire.Mode(r.Mode), r.Platform, Wire.Language(r.Language), Wire.Age(r.AgeBand), Wire.AgeSourceName(r.AgeSource),
+            Wire.Stage(r.Stage), Wire.Signal(r.Signal), [.. r.Suggestions.Select(Dto)], Dto(r.Safety), r.ExitAdvice, r.CeilingNote,
+            r.Context is null ? null : tokens.Seal(r.Context, userId, deviceId), lifetime,
+            [.. r.Turns.Select(t => new TurnDto(Wire.SpeakerName(t.Speaker), t.TextShort))], Wire.Confidence(r.SpeakerConfidence),
+            Wire.ReplyTargetName(r.ReplyTarget), Wire.Goal(r.Goal), Wire.GoalStatusName(r.GoalStatus));
+    }
+
+    private static bool ValidPoint(ChatTarget target, PointDto? point) => target == ChatTarget.General
+        ? point is null
+        : point is not null && NormalizedPoint.IsValid(point.X, point.Y);
 
     /// <summary>Kill-switch (uzaktan); gövde okunmadan önce. Hak kontrolü üretimden hemen önce <see cref="RunAsync"/>'te yapılır.</summary>
     private static async Task<IResult?> GateAsync(IServiceProvider sp, CancellationToken ct)

@@ -29,6 +29,21 @@ internal sealed class AnalyzeOutput
     public string? ExitAdvice { get; set; }
 
     public List<SuggestionOutput>? Suggestions { get; set; }
+
+    public List<TurnOutput>? Turns { get; set; }
+
+    public string? SpeakerConfidence { get; set; }
+
+    public string? ReplyTarget { get; set; }
+
+    public bool? GoalApplied { get; set; }
+}
+
+internal sealed class TurnOutput
+{
+    public string? Speaker { get; set; }
+
+    public string? TextShort { get; set; }
 }
 
 internal sealed class SuggestionOutput
