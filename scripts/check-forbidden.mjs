@@ -9,7 +9,8 @@ export const RULES = [
   {
     id: 'spinner',
     message: 'Spinner yasak. API beklerken Skeleton kullan (CLAUDE.md §3, ADR-003).',
-    pattern: /\b(ActivityIndicator|ProgressBar(?:Android)?|CircularProgressIndicator)\b/,
+    pattern:
+      /\b(ActivityIndicator|ProgressBar(?:Android)?|CircularProgressIndicator|LinearProgressIndicator|ProgressDialog)\b/,
     appliesTo: (file) => file.startsWith('mobile/') && /\.(tsx?|jsx?|mjs|cjs|kt|kts|java|xml)$/.test(file),
     allow: ['mobile/eslint.config.js', 'mobile/__tests__/spinner-lint.test.ts'],
   },
@@ -18,7 +19,8 @@ export const RULES = [
     message: 'AccessibilityService kullanılamaz (CLAUDE.md §3, Google Play politikası).',
     pattern: /AccessibilityService|BIND_ACCESSIBILITY_SERVICE|android\.accessibilityservice/,
     appliesTo: (file) => !file.endsWith('.md') && !file.startsWith('docs/'),
-    allow: [],
+    // Release manifest denetimi bu izni YASAKLAMAK için adını içerir (ADR-031).
+    allow: ['mobile/scripts/check-release-manifest.mjs'],
   },
 ];
 

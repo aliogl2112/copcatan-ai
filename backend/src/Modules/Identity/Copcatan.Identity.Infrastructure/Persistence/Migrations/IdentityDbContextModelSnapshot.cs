@@ -151,6 +151,9 @@ namespace Copcatan.Identity.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DeletionRequestedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("DetectMessageLanguage")
+                        .HasColumnType("bit");
+
                     b.Property<byte[]>("EmailBlindIndex")
                         .HasMaxLength(32)
                         .HasColumnType("binary(32)")
@@ -169,6 +172,14 @@ namespace Copcatan.Identity.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<DateTimeOffset?>("PreferencesUpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PreferredLanguage")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -182,6 +193,11 @@ namespace Copcatan.Identity.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .IsUnicode(false)
                         .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ThemePreference")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.HasKey("Id");
 

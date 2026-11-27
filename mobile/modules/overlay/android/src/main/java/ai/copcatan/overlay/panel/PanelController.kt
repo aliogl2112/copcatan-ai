@@ -1,0 +1,263 @@
+package ai.copcatan.overlay.panel
+
+import ai.copcatan.overlay.capture.CaptureResult
+import ai.copcatan.overlay.model.AgeMode
+import ai.copcatan.overlay.model.AnalysisMode
+import ai.copcatan.overlay.model.AnalyzeOutcome
+import ai.copcatan.overlay.model.AnalyzeRequest
+import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.RefineAction
+import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.Suggestion
+import ai.copcatan.overlay.model.SuggestionSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PanelOptions(
+  val mode: AnalysisMode = AnalysisMode.CHAT,
+  val ageMode: AgeMode = AgeMode.AUTO,
+  val manualAge: String = "",
+  val ageError: Boolean = false,
+)
+
+data class CardState(
+  val suggestion: Suggestion,
+  val text: String = suggestion.text,
+  val editing: Boolean = false,
+  val refining: Boolean = false,
+  val ceilingReached: Boolean = false,
+  val error: FailureReason? = null,
+)
+
+sealed interface PanelState {
+  data object Hidden : PanelState
+
+  data class Options(val options: PanelOptions) : PanelState
+
+  /** Yakalama + öneri bekleme; arayüz skeleton gösterir (spinner yok). */
+  data class Working(val options: PanelOptions) : PanelState
+
+  data class Results(
+    val options: PanelOptions,
+    val cards: List<CardState>,
+    val contextToken: String?,
+    val modeHint: AnalysisMode?,
+    /** Rahatsızlık sinyali: uyarı gösterilir, flörtöz/cüretkar düzeltme kapalı (§4.8). */
+    val repair: Boolean = false,
+  ) : PanelState
+
+  /** Kesin sınır: öneri yok (§4.8). */
+  data class Boundary(val options: PanelOptions, val closing: String?) : PanelState
+
+  data class Failed(val options: PanelOptions, val reason: FailureReason) : PanelState
+}
+
+/** Oturum ayarları (dil, mesaj dilini algıla) her istekte güncel okunur. */
+data class RequestSettings(val language: String, val detectLanguage: Boolean)
+
+/** Son seçilen mod (§2.3: hatırlanır). */
+interface ModeStore {
+  fun load(): AnalysisMode
+
+  fun save(mode: AnalysisMode)
+}
+
+/**
+ * Sonuç panelinin durum makinesi. Yalnızca kullanıcı eylemiyle ilerler: kendiliğinden analiz, yeniden üretim veya
+ * gönderim yoktur (§1, §13). Android bağımlılığı yoktur; birim testli.
+ */
+class PanelController(
+  private val scope: CoroutineScope,
+  private val source: SuggestionSource,
+  private val capture: suspend () -> CaptureResult,
+  private val settings: () -> RequestSettings,
+  private val modeStore: ModeStore,
+) {
+  /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
+  val isPreview: Boolean get() = source.isPreview
+
+  private val mutableState = MutableStateFlow<PanelState>(PanelState.Hidden)
+  val state: StateFlow<PanelState> = mutableState.asStateFlow()
+
+  private var analyzeJob: Job? = null
+  private val refineJobs = mutableMapOf<String, Job>()
+
+  fun open() {
+    if (mutableState.value !is PanelState.Hidden) return
+    mutableState.value = PanelState.Options(PanelOptions(mode = modeStore.load()))
+  }
+
+  fun close() {
+    analyzeJob?.cancel()
+    refineJobs.values.forEach { it.cancel() }
+    refineJobs.clear()
+    mutableState.value = PanelState.Hidden
+  }
+
+  /** Sonuç/hata ekranından seçeneklere dön. */
+  fun backToOptions() {
+    val options = currentOptions() ?: return
+    if (mutableState.value is PanelState.Working) return
+    mutableState.value = PanelState.Options(options.copy(ageError = false))
+  }
+
+  fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
+
+  fun selectAgeMode(ageMode: AgeMode) = updateOptions { it.copy(ageMode = ageMode, ageError = false) }
+
+  fun setManualAge(value: String) =
+    updateOptions { it.copy(manualAge = value.filter(Char::isDigit).take(2), ageError = false) }
+
+  /** Kullanıcı "Analiz et"e bastığında tek bir yakalama + istek. */
+  fun analyze() {
+    val current = mutableState.value
+    val options = when (current) {
+      is PanelState.Options -> current.options
+      is PanelState.Failed -> current.options
+      is PanelState.Results -> current.options
+      is PanelState.Boundary -> current.options
+      else -> return
+    }
+    val age = when (options.ageMode) {
+      AgeMode.AUTO -> null
+      AgeMode.MANUAL -> parseAdultAge(options.manualAge)
+        ?: run {
+          mutableState.value = PanelState.Options(options.copy(ageError = true))
+          return
+        }
+    }
+    modeStore.save(options.mode)
+    refineJobs.values.forEach { it.cancel() }
+    refineJobs.clear()
+    mutableState.value = PanelState.Working(options)
+    val prefs = settings()
+    val request = AnalyzeRequest(options.mode, age, prefs.language, prefs.detectLanguage)
+    analyzeJob = scope.launch {
+      val next = try {
+        when (val captured = capture()) {
+          is CaptureResult.Ok -> captured.image.use { source.analyze(it, request) }.toState(options)
+          CaptureResult.Secure -> PanelState.Failed(options, FailureReason.SECURE_CONTENT)
+          CaptureResult.Failed -> PanelState.Failed(options, FailureReason.CAPTURE)
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        PanelState.Failed(options, FailureReason.GENERIC)
+      }
+      if (mutableState.value is PanelState.Working) mutableState.value = next
+    }
+  }
+
+  /** Model başka mod algıladıysa kullanıcı onayıyla o modda yeniden analiz. */
+  fun switchMode(mode: AnalysisMode) {
+    val current = mutableState.value as? PanelState.Results ?: return
+    mutableState.value = PanelState.Options(current.options.copy(mode = mode))
+    analyze()
+  }
+
+  fun startEdit(id: String) = updateCard(id) { if (it.refining) it else it.copy(editing = true) }
+
+  fun editText(id: String, text: String) = updateCard(id) { if (it.editing) it.copy(text = text) else it }
+
+  fun finishEdit(id: String) = updateCard(id) { it.copy(editing = false) }
+
+  fun refine(id: String, action: RefineAction) {
+    val current = mutableState.value as? PanelState.Results ?: return
+    val token = current.contextToken ?: return
+    if (current.repair && action in LOCKED_IN_REPAIR) return
+    val card = current.cards.firstOrNull { it.suggestion.id == id } ?: return
+    if (card.refining) return
+    updateCard(id) { it.copy(editing = false, refining = true, error = null) }
+    refineJobs[id] = scope.launch {
+      val outcome = try {
+        source.refine(token, card.suggestion, card.text, action)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        RefineOutcome.Failure(FailureReason.GENERIC)
+      }
+      refineJobs.remove(id)
+      applyRefine(id, outcome)
+    }
+  }
+
+  private fun applyRefine(id: String, outcome: RefineOutcome) {
+    mutableState.update { state ->
+      if (state !is PanelState.Results) return@update state
+      when (outcome) {
+        is RefineOutcome.Success -> state.copy(
+          contextToken = outcome.contextToken,
+          cards = state.cards.map {
+            if (it.suggestion.id == id) {
+              CardState(outcome.suggestion, ceilingReached = outcome.ceilingReached)
+            } else {
+              it
+            }
+          },
+        )
+        is RefineOutcome.Failure -> state.copy(
+          cards = state.cards.map {
+            if (it.suggestion.id == id) it.copy(refining = false, error = outcome.reason) else it
+          },
+        )
+      }
+    }
+  }
+
+  private fun AnalyzeOutcome.toState(options: PanelOptions): PanelState = when (this) {
+    is AnalyzeOutcome.Success ->
+      if (suggestions.isEmpty()) {
+        PanelState.Failed(options, FailureReason.UNSUPPORTED)
+      } else {
+        PanelState.Results(
+          options = options,
+          cards = suggestions.map { CardState(it) },
+          contextToken = contextToken,
+          modeHint = detectedMode?.takeIf { it != options.mode },
+          repair = repair,
+        )
+      }
+    is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)
+    is AnalyzeOutcome.Failure -> PanelState.Failed(options, reason)
+  }
+
+  private fun currentOptions(): PanelOptions? = when (val s = mutableState.value) {
+    is PanelState.Options -> s.options
+    is PanelState.Working -> s.options
+    is PanelState.Results -> s.options
+    is PanelState.Failed -> s.options
+    is PanelState.Boundary -> s.options
+    PanelState.Hidden -> null
+  }
+
+  private fun updateOptions(transform: (PanelOptions) -> PanelOptions) {
+    mutableState.update { if (it is PanelState.Options) it.copy(options = transform(it.options)) else it }
+  }
+
+  private fun updateCard(id: String, transform: (CardState) -> CardState) {
+    mutableState.update { state ->
+      if (state is PanelState.Results) {
+        state.copy(cards = state.cards.map { if (it.suggestion.id == id) transform(it) else it })
+      } else {
+        state
+      }
+    }
+  }
+
+  companion object {
+    /** Rahatsız karşı tarafa kapalı ton düzeltmeleri (§4.8); sunucu da `tone_locked` ile reddeder. */
+    val LOCKED_IN_REPAIR = setOf(RefineAction.MORE_FLIRTY, RefineAction.MORE_BOLD)
+
+    const val MIN_AGE = 18
+    const val MAX_AGE = 99
+
+    /** 18 altı veya geçersiz yaş null döner; bu durumda istek oluşturulmaz (§4.6). */
+    fun parseAdultAge(value: String): Int? = value.toIntOrNull()?.takeIf { it in MIN_AGE..MAX_AGE }
+  }
+}

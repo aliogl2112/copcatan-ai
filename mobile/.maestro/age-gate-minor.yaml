@@ -1,0 +1,25 @@
+# 18 altı → kalıcı kilit; yeniden açılışta da kilitli (§4.6, §13). Girişsiz çalışır.
+appId: ai.copcatan.app
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: age-gate-day
+- inputText: "01"
+- tapOn:
+    id: age-gate-month
+- inputText: "01"
+- tapOn:
+    id: age-gate-year
+- inputText: "2015"
+- hideKeyboard
+- tapOn:
+    id: age-gate-submit
+- assertVisible:
+    id: age-locked-title
+- stopApp
+- launchApp
+- assertVisible:
+    id: age-locked-title

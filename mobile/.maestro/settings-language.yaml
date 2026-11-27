@@ -1,0 +1,21 @@
+# Dil değişimi yeniden başlatmadan uygulanır (§10, §13). Girişli oturum ister.
+appId: ai.copcatan.app
+tags:
+  - requires-auth
+---
+- launchApp
+- tapOn:
+    id: open-settings
+- tapOn:
+    id: language-en
+- assertVisible: "Settings"
+- tapOn:
+    id: language-tr
+- assertVisible: "Ayarlar"
+- tapOn:
+    id: theme-dark
+- tapOn:
+    id: detect-message-language
+- back
+- assertVisible:
+    id: overlay-status

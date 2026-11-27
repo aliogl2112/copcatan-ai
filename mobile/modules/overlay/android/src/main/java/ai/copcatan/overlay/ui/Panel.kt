@@ -1,0 +1,373 @@
+package ai.copcatan.overlay.ui
+
+import ai.copcatan.overlay.R
+import ai.copcatan.overlay.generated.OverlayRadius
+import ai.copcatan.overlay.generated.OverlaySpacing
+import ai.copcatan.overlay.model.AgeMode
+import ai.copcatan.overlay.model.AnalysisMode
+import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.RefineAction
+import ai.copcatan.overlay.model.Tone
+import ai.copcatan.overlay.panel.CardState
+import ai.copcatan.overlay.panel.PanelController
+import ai.copcatan.overlay.panel.PanelOptions
+import ai.copcatan.overlay.panel.PanelState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+/** Panelin dışarıya bağımlı eylemleri (pano, odak). Gönderme eylemi yoktur (§1). */
+interface PanelEffects {
+  fun copy(text: String)
+
+  /** Düzenleme sırasında klavye için pencere odaklanabilir olur. */
+  fun setFocusable(focusable: Boolean)
+}
+
+@Composable
+fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEffects, maxHeight: Dp) {
+  val colors = LocalOverlayColors.current
+  // Klavye gereken anlar: kart düzenleme veya elle yaş girişi. Overlay penceresi ancak o zaman odak alır.
+  val needsKeyboard = when (state) {
+    is PanelState.Results -> state.cards.any { it.editing }
+    is PanelState.Options -> state.options.ageMode == AgeMode.MANUAL
+    else -> false
+  }
+  LaunchedEffect(needsKeyboard) { effects.setFocusable(needsKeyboard) }
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .background(colors.surface, RoundedCornerShape(topStart = OverlayRadius.lg, topEnd = OverlayRadius.lg))
+      .border(1.dp, colors.border, RoundedCornerShape(topStart = OverlayRadius.lg, topEnd = OverlayRadius.lg))
+      .navigationBarsPadding()
+      .imePadding()
+      .padding(OverlaySpacing.md),
+  ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      BasicText(
+        "çöpçatan.ai",
+        modifier = Modifier.weight(1f).semantics { heading() },
+        style = OverlayText.heading.copy(color = colors.text),
+      )
+      OverlayButton(text(R.string.overlay_close), onClick = controller::close, kind = ButtonKind.GHOST)
+    }
+    Column(
+      Modifier
+        .heightIn(max = maxHeight)
+        .verticalScroll(rememberScrollState()),
+      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.md),
+    ) {
+      when (state) {
+        PanelState.Hidden -> Unit
+        is PanelState.Options -> OptionsContent(state.options, controller)
+        is PanelState.Working -> WorkingContent()
+        is PanelState.Results -> ResultsContent(state, controller, effects)
+        is PanelState.Failed -> FailedContent(state.reason, controller)
+        is PanelState.Boundary -> BoundaryContent(state.closing, controller, effects)
+      }
+    }
+  }
+}
+
+@Composable
+private fun OptionsContent(options: PanelOptions, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  BasicText(text(R.string.overlay_mode_title), style = OverlayText.label.copy(color = colors.text))
+  Segmented(
+    options = listOf(
+      AnalysisMode.CHAT to text(R.string.overlay_mode_chat),
+      AnalysisMode.IMAGE to text(R.string.overlay_mode_image),
+    ),
+    selected = options.mode,
+    onSelect = controller::selectMode,
+  )
+  var showAgeInfo by remember { mutableStateOf(false) }
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    BasicText(text(R.string.overlay_age_title), style = OverlayText.label.copy(color = colors.text))
+    InfoButton(text(R.string.overlay_age_info_label)) { showAgeInfo = !showAgeInfo }
+  }
+  if (showAgeInfo) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .background(colors.surface2, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.xs),
+    ) {
+      BasicText(text(R.string.overlay_age_info_title), style = OverlayText.label.copy(color = colors.text))
+      BasicText(text(R.string.overlay_age_info_body), style = OverlayText.caption.copy(color = colors.textMuted))
+    }
+  }
+  Segmented(
+    options = listOf(
+      AgeMode.AUTO to text(R.string.overlay_age_auto),
+      AgeMode.MANUAL to text(R.string.overlay_age_manual),
+    ),
+    selected = options.ageMode,
+    onSelect = controller::selectAgeMode,
+  )
+  if (options.ageMode == AgeMode.MANUAL) {
+    val hint = text(R.string.overlay_age_hint)
+    BasicTextField(
+      value = options.manualAge,
+      onValueChange = controller::setManualAge,
+      singleLine = true,
+      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+      textStyle = OverlayText.body.copy(color = colors.text),
+      cursorBrush = SolidColor(colors.primary),
+      modifier = Modifier
+        .fillMaxWidth()
+        .border(1.dp, if (options.ageError) colors.danger else colors.border, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.md)
+        .semantics { contentDescription = hint },
+      decorationBox = { inner ->
+        if (options.manualAge.isEmpty()) BasicText(hint, style = OverlayText.body.copy(color = colors.textMuted))
+        inner()
+      },
+    )
+    if (options.ageError) {
+      BasicText(
+        text(R.string.overlay_age_invalid),
+        style = OverlayText.caption.copy(color = colors.danger),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      )
+    }
+  }
+  OverlayButton(
+    text(R.string.overlay_analyze),
+    onClick = controller::analyze,
+    kind = ButtonKind.PRIMARY,
+    modifier = Modifier.fillMaxWidth(),
+  )
+}
+
+@Composable
+private fun WorkingContent() {
+  val description = text(R.string.overlay_loading)
+  repeat(3) { SuggestionCardSkeleton(description) }
+}
+
+@Composable
+private fun ResultsContent(state: PanelState.Results, controller: PanelController, effects: PanelEffects) {
+  val colors = LocalOverlayColors.current
+  if (controller.isPreview) {
+    BasicText(
+      text(R.string.overlay_preview_notice),
+      modifier = Modifier
+        .fillMaxWidth()
+        .border(1.dp, colors.accent, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm),
+      style = OverlayText.caption.copy(color = colors.text),
+    )
+  }
+  if (state.repair) {
+    Notice(text(R.string.overlay_uncomfortable_warning), colors.toneBold)
+  }
+  state.modeHint?.let { hint ->
+    Row(
+      Modifier
+        .fillMaxWidth()
+        .background(colors.surface2, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      BasicText(
+        text(if (hint == AnalysisMode.CHAT) R.string.overlay_detected_chat else R.string.overlay_detected_image),
+        modifier = Modifier.weight(1f),
+        style = OverlayText.caption.copy(color = colors.text),
+      )
+      OverlayButton(text(R.string.overlay_switch_mode), onClick = { controller.switchMode(hint) }, kind = ButtonKind.GHOST)
+    }
+  }
+  state.cards.forEach { card -> SuggestionCard(card, state.contextToken != null, state.repair, controller, effects) }
+  BasicText(text(R.string.overlay_send_hint), style = OverlayText.caption.copy(color = colors.textMuted))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestionCard(card: CardState, canRefine: Boolean, repair: Boolean, controller: PanelController, effects: PanelEffects) {
+  val colors = LocalOverlayColors.current
+  val toneColor = colors.toneColors.getValue(card.suggestion.tone)
+  val id = card.suggestion.id
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .background(colors.background, RoundedCornerShape(OverlayRadius.md))
+      .border(1.dp, colors.border, RoundedCornerShape(OverlayRadius.md))
+      .padding(OverlaySpacing.md),
+    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+  ) {
+    BasicText(text(toneLabel(card.suggestion.tone)), style = OverlayText.label.copy(color = toneColor), modifier = Modifier.semantics { heading() })
+    when {
+      card.refining -> SuggestionCardSkeleton(text(R.string.overlay_loading))
+      card.editing -> BasicTextField(
+        value = card.text,
+        onValueChange = { controller.editText(id, it) },
+        textStyle = OverlayText.body.copy(color = colors.text),
+        cursorBrush = SolidColor(colors.primary),
+        modifier = Modifier
+          .fillMaxWidth()
+          .border(1.dp, colors.primary, RoundedCornerShape(OverlayRadius.sm))
+          .padding(OverlaySpacing.sm),
+      )
+      // LLM çıktısı yalnızca düz metin (CLAUDE.md §3): BasicText biçim yorumlamaz.
+      else -> BasicText(card.text, style = OverlayText.body.copy(color = colors.text))
+    }
+    if (card.ceilingReached) {
+      BasicText(text(R.string.overlay_ceiling_reached), style = OverlayText.caption.copy(color = colors.textMuted))
+    }
+    card.error?.let { BasicText(text(failureText(it)), style = OverlayText.caption.copy(color = colors.danger)) }
+    if (!card.refining) {
+      var copied by remember(card.text) { mutableStateOf(false) }
+      LaunchedEffect(copied) {
+        if (copied) {
+          delay(COPIED_FEEDBACK_MS)
+          copied = false
+        }
+      }
+      Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm)) {
+        OverlayButton(
+          text(if (copied) R.string.overlay_copied else R.string.overlay_copy),
+          onClick = {
+            effects.copy(card.text)
+            copied = true
+          },
+          kind = ButtonKind.PRIMARY,
+        )
+        if (card.editing) {
+          OverlayButton(text(R.string.overlay_edit_done), onClick = { controller.finishEdit(id) })
+        } else {
+          OverlayButton(text(R.string.overlay_edit), onClick = { controller.startEdit(id) })
+        }
+      }
+      if (canRefine && !card.editing) {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+          verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+        ) {
+          REFINE_ACTIONS.filterNot { repair && it.first in PanelController.LOCKED_IN_REPAIR }.forEach { (action, label) ->
+            Chip(text(label), onClick = { controller.refine(id, action) })
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun Notice(message: String, accent: androidx.compose.ui.graphics.Color) {
+  val colors = LocalOverlayColors.current
+  BasicText(
+    message,
+    modifier = Modifier
+      .fillMaxWidth()
+      .border(1.dp, accent, RoundedCornerShape(OverlayRadius.sm))
+      .padding(OverlaySpacing.sm)
+      .semantics { liveRegion = LiveRegionMode.Polite },
+    style = OverlayText.caption.copy(color = colors.text),
+  )
+}
+
+/** Kesin sınır (§4.8): öneri yok; saygı uyarısı ve isteğe bağlı kısa kapanış. */
+@Composable
+private fun BoundaryContent(closing: String?, controller: PanelController, effects: PanelEffects) {
+  val colors = LocalOverlayColors.current
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .border(1.dp, colors.danger, RoundedCornerShape(OverlayRadius.md))
+      .padding(OverlaySpacing.md)
+      .semantics { liveRegion = LiveRegionMode.Polite },
+    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+  ) {
+    BasicText(text(R.string.overlay_boundary_title), style = OverlayText.heading.copy(color = colors.text), modifier = Modifier.semantics { heading() })
+    BasicText(text(R.string.overlay_boundary_body), style = OverlayText.body.copy(color = colors.text))
+  }
+  if (closing != null) {
+    BasicText(text(R.string.overlay_boundary_closing), style = OverlayText.caption.copy(color = colors.textMuted))
+    BasicText(closing, style = OverlayText.body.copy(color = colors.text))
+    var copied by remember(closing) { mutableStateOf(false) }
+    OverlayButton(
+      text(if (copied) R.string.overlay_copied else R.string.overlay_copy),
+      onClick = {
+        effects.copy(closing)
+        copied = true
+      },
+    )
+  }
+  OverlayButton(text(R.string.overlay_close), onClick = controller::close, kind = ButtonKind.PRIMARY, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun FailedContent(reason: FailureReason, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  BasicText(
+    text(failureText(reason)),
+    style = OverlayText.body.copy(color = colors.text),
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+  )
+  Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm)) {
+    OverlayButton(text(R.string.common_retry), onClick = controller::analyze, kind = ButtonKind.PRIMARY)
+    OverlayButton(text(R.string.overlay_mode_title), onClick = controller::backToOptions)
+  }
+}
+
+private const val COPIED_FEEDBACK_MS = 1_500L
+
+private val REFINE_ACTIONS = listOf(
+  RefineAction.REGENERATE to R.string.overlay_regenerate,
+  RefineAction.MORE_FLIRTY to R.string.overlay_more_flirty,
+  RefineAction.MORE_DISTANT to R.string.overlay_more_distant,
+  RefineAction.MORE_FRIENDLY to R.string.overlay_more_friendly,
+  RefineAction.MORE_BOLD to R.string.overlay_more_bold,
+)
+
+private fun toneLabel(tone: Tone): Int = when (tone) {
+  Tone.DISTANT -> R.string.overlay_tone_distant
+  Tone.BOLD -> R.string.overlay_tone_bold
+  Tone.FLIRTY -> R.string.overlay_tone_flirty
+  Tone.FRIENDLY -> R.string.overlay_tone_friendly
+}
+
+fun failureText(reason: FailureReason): Int = when (reason) {
+  FailureReason.SECURE_CONTENT -> R.string.overlay_errors_secure
+  FailureReason.UNSUPPORTED -> R.string.overlay_errors_unsupported
+  FailureReason.RESTRICTED -> R.string.overlay_errors_restricted
+  FailureReason.CAPTURE -> R.string.overlay_errors_capture
+  FailureReason.UNAVAILABLE -> R.string.overlay_errors_unavailable
+  FailureReason.GENERIC -> R.string.overlay_errors_generic
+}

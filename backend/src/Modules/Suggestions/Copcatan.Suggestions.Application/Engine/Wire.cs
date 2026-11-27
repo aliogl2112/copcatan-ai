@@ -96,6 +96,8 @@ public static class Wire
         OtherPartySignal.Engaged => "engaged",
         OtherPartySignal.Neutral => "neutral",
         OtherPartySignal.Disinterested => "disinterested",
+        OtherPartySignal.Uncomfortable => "uncomfortable",
+        OtherPartySignal.Boundary => "boundary",
         _ => "unknown",
     };
 
@@ -104,6 +106,8 @@ public static class Wire
         "engaged" => OtherPartySignal.Engaged,
         "neutral" => OtherPartySignal.Neutral,
         "disinterested" => OtherPartySignal.Disinterested,
+        "uncomfortable" => OtherPartySignal.Uncomfortable,
+        "boundary" => OtherPartySignal.Boundary,
         "unknown" => OtherPartySignal.Unknown,
         _ => null,
     };

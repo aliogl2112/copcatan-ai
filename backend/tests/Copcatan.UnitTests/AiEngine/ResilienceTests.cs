@@ -1,6 +1,7 @@
 using Copcatan.BuildingBlocks.Configuration;
 using Copcatan.Suggestions.Application.Llm;
 using Copcatan.Suggestions.Infrastructure.Ai;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -12,8 +13,15 @@ public sealed class ResilienceTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>AiRuntime IAppConfig'i kapsam başına çözer; testte bellek içi yapılandırma scoped kaydedilir.</summary>
+    private static AiRuntime Runtime(IAppConfig config, IOptionsMonitor<AiOptions> options)
+    {
+        var services = new ServiceCollection().AddScoped(_ => config).BuildServiceProvider();
+        return new AiRuntime(services.GetRequiredService<IServiceScopeFactory>(), options);
+    }
+
     private static ResilientVisionLlmClient Client(ILlmModelClient inner, Dictionary<string, string>? config = null) =>
-        new(inner, new AiRuntime(new MemoryConfig(config ?? []), new Monitor(new AiOptions { TransientRetries = 1 })), new Monitor(new AiOptions { TransientRetries = 1 }),
+        new(inner, Runtime(new MemoryConfig(config ?? []), new Monitor(new AiOptions { TransientRetries = 1 })), new Monitor(new AiOptions { TransientRetries = 1 }),
             TimeProvider.System, NullLogger<ResilientVisionLlmClient>.Instance);
 
     [Fact]
@@ -52,12 +60,12 @@ public sealed class ResilienceTests
         var config = new Dictionary<string, string> { [AiConfigKeys.PrimaryModel] = "claude-haiku-5-5", [AiConfigKeys.FallbackModel] = "Kötü Model!" };
 
         var response = await Client(inner, config).CompleteAsync(Request, Ct);
-        var settings = await new AiRuntime(new MemoryConfig(config), new Monitor(new AiOptions())).GetAsync(Ct);
+        var settings = await Runtime(new MemoryConfig(config), new Monitor(new AiOptions())).GetAsync(Ct);
 
         Assert.Equal("claude-haiku-5-5", response.Model);
         Assert.Equal("claude-sonnet-5-5", settings.FallbackModel);
         Assert.True(settings.Enabled);
-        Assert.False((await new AiRuntime(new MemoryConfig(new() { [AiConfigKeys.Enabled] = "false" }), new Monitor(new AiOptions())).GetAsync(Ct)).Enabled);
+        Assert.False((await Runtime(new MemoryConfig(new() { [AiConfigKeys.Enabled] = "false" }), new Monitor(new AiOptions())).GetAsync(Ct)).Enabled);
     }
 
     private sealed class FlakyModel(int failures) : ILlmModelClient

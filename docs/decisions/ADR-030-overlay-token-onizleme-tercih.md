@@ -1,0 +1,6 @@
+# ADR-030: Overlay'in token erişimi, debug önizleme kaynağı ve tercih senkronu
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** ADR-024: overlay expo-secure-store biçimini okuyamazsa token deposu taşınacaktı. Analiz/refine çağrısı görüntü JS'e girmediği için native'den yapılmalı. Anthropic/Google anahtarları henüz yok. §10/§13: tercih sunucuya yazılır ama dil değişimi ağ isteği yapmaz.
+**Karar:** (1) Token deposu taşınmaz: JS `tokenStore` her kayıt/yüklemede yalnızca access token + bitişini native belleğe iter (`OverlayAuth`), çıkışta siler; refresh token köprüden geçmez, native diske yazmaz; süre dolunca native `onAccessTokenRequest` olayıyla JS'ten tek uçuş yenileme ister. (2) `SuggestionSource` arayüzü; `src/debug` yerel önizleme kaynağı (örnek metin, görüntü hemen silinir), `src/release` "servis kullanılamıyor"; gerçek `/v1/suggestions` istemcisi (zarf şifreleme, Play Integrity native) anahtarlar gelince eklenir. Backend analiz başlığına `mode` alanı o adımda eklenmeli. (3) Tercihler MMKV'de; değişim "bekliyor" işaretlenir, Ayarlar ekranından çıkınca ve girişli açılışta tek `PATCH /v1/me/preferences`; hata işareti korur.
+**Alternatif:** Native Keystore token deposu (refresh mantığı iki dilde, aile iptali riski); her değişimde anlık PATCH (§13 ihlali); release'te sahte veri (yayına yanlış içerik çıkma riski).

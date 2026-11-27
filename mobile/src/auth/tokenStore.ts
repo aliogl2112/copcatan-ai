@@ -1,3 +1,4 @@
+import { setOverlayAccessToken } from '../../modules/overlay';
 import type { TokenResponse } from '../api/types';
 import { secure, secureKeys } from '../storage/secure';
 
@@ -21,6 +22,8 @@ export async function saveTokens(
   await secure.set(secureKeys.accessToken, tokens.accessToken);
   await secure.set(secureKeys.accessTokenExpiresAt, String(tokens.accessExpiresAt));
   memory = tokens;
+  // Overlay yalnızca kısa ömürlü access token'ı bellekte tutar; refresh token köprüden geçmez (ADR-030).
+  setOverlayAccessToken(tokens.accessToken, tokens.accessExpiresAt);
   return tokens;
 }
 
@@ -35,11 +38,13 @@ export async function loadTokens(): Promise<Tokens | null> {
   const accessToken = (await secure.get(secureKeys.accessToken)) ?? '';
   const accessExpiresAt = Number((await secure.get(secureKeys.accessTokenExpiresAt)) ?? '0') || 0;
   memory = { accessToken, accessExpiresAt, refreshToken };
+  setOverlayAccessToken(accessToken || null, accessExpiresAt);
   return memory;
 }
 
 export async function clearTokens(): Promise<void> {
   memory = null;
+  setOverlayAccessToken(null, 0);
   await secure.remove(secureKeys.refreshToken);
   await secure.remove(secureKeys.accessToken);
   await secure.remove(secureKeys.accessTokenExpiresAt);

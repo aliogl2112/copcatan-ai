@@ -1,0 +1,95 @@
+import { requireOptionalNativeModule, type EventSubscription } from 'expo';
+
+/**
+ * Yüzen baloncuk + ekran okuma oturumu (§3, ADR-027). Köprüden yalnızca izin/oturum durumu ve tercihler geçer;
+ * ekran görüntüsü ve öneri metinleri JS'e hiç girmez.
+ */
+export type SessionEndReason = 'user' | 'system' | 'idle' | 'error';
+export type SessionChangeEvent = { active: boolean; reason: SessionEndReason | null };
+export type StartResult = 'started' | 'canceled';
+
+type OverlayEvents = {
+  onSessionChange: (event: SessionChangeEvent) => void;
+  onAccessTokenRequest: () => void;
+};
+
+type OverlayNative = {
+  canDrawOverlays(): boolean;
+  isSessionActive(): boolean;
+  openOverlaySettings(): boolean;
+  startSessionAsync(): Promise<StartResult>;
+  stopSession(): void;
+  setLanguage(language: string): void;
+  setThemePreference(theme: string): void;
+  setDetectMessageLanguage(enabled: boolean): void;
+  setAccessToken(token: string | null, expiresAt: number): void;
+  addListener<E extends keyof OverlayEvents>(
+    event: E,
+    listener: OverlayEvents[E],
+  ): EventSubscription;
+};
+
+const native = requireOptionalNativeModule<OverlayNative>('CopcatanOverlay');
+
+/** Native hata kodları (Kotlin `CodedException`). */
+export const OverlayErrors = {
+  overlayPermission: 'ERR_OVERLAY_PERMISSION',
+  unavailable: 'ERR_OVERLAY_UNAVAILABLE',
+  busy: 'ERR_OVERLAY_BUSY',
+} as const;
+
+export function isOverlayAvailable(): boolean {
+  return native !== null;
+}
+
+export function canDrawOverlays(): boolean {
+  return native?.canDrawOverlays() ?? false;
+}
+
+export function isSessionActive(): boolean {
+  return native?.isSessionActive() ?? false;
+}
+
+export function openOverlaySettings(): void {
+  native?.openOverlaySettings();
+}
+
+export async function startSessionAsync(): Promise<StartResult> {
+  if (!native) {
+    throw Object.assign(new Error('Overlay native modülü yok'), {
+      code: OverlayErrors.unavailable,
+    });
+  }
+  return native.startSessionAsync();
+}
+
+export function stopSession(): void {
+  native?.stopSession();
+}
+
+export function setOverlayLanguage(language: string): void {
+  native?.setLanguage(language);
+}
+
+export function setOverlayTheme(theme: string): void {
+  native?.setThemePreference(theme);
+}
+
+export function setOverlayDetectMessageLanguage(enabled: boolean): void {
+  native?.setDetectMessageLanguage(enabled);
+}
+
+/** Access token yalnızca native belleğe iter (ADR-030); refresh token köprüden geçmez. */
+export function setOverlayAccessToken(token: string | null, expiresAt: number): void {
+  native?.setAccessToken(token, expiresAt);
+}
+
+export function addSessionListener(
+  listener: (event: SessionChangeEvent) => void,
+): EventSubscription | null {
+  return native?.addListener('onSessionChange', listener) ?? null;
+}
+
+export function addAccessTokenRequestListener(listener: () => void): EventSubscription | null {
+  return native?.addListener('onAccessTokenRequest', listener) ?? null;
+}

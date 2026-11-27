@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { NATIVE_NAMESPACES, toAndroidName } from '../scripts/nativeResources';
 import en from '../src/i18n/locales/en.json';
 import tr from '../src/i18n/locales/tr.json';
 
@@ -22,11 +23,11 @@ function flatten(tree: Tree, prefix = ''): Map<string, string> {
   return out;
 }
 
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string, pattern = /\.(ts|tsx)$/): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(full);
-    return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+    if (entry.isDirectory()) return entry.name === 'build' ? [] : sourceFiles(full, pattern);
+    return pattern.test(entry.name) ? [full] : [];
   });
 }
 
@@ -55,9 +56,27 @@ describe('çeviri anahtarları (§10)', () => {
     .join('\n');
   const used = new Set(
     [
-      ...sources.matchAll(/['"`]((?:common|ageGate|ageLocked|signIn|home|settings)\.[\w.]+)['"`]/g),
+      ...sources.matchAll(
+        /['"`]((?:common|ageGate|ageLocked|signIn|home|settings|consent)\.[\w.]+)['"`]/g,
+      ),
     ].map((m) => m[1]),
   );
+
+  // Overlay metinleri native'de `R.string.<ad>` ile kullanılır (strings.xml bu JSON'dan üretilir, ADR-029).
+  const kotlinDir = path.join(__dirname, '..', 'modules', 'overlay', 'android', 'src');
+  const kotlin = sourceFiles(kotlinDir, /\.kt$/)
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .join('\n');
+  const nativeUsed = new Set([...kotlin.matchAll(/R\.string\.(\w+)/g)].map((m) => m[1]));
+  for (const key of trKeys.keys()) {
+    const isNative = NATIVE_NAMESPACES.some((ns) => key.startsWith(`${ns}.`));
+    if (isNative && nativeUsed.has(toAndroidName(key))) used.add(key);
+  }
+
+  it('Kotlin içinde kullanılan her R.string sözlükte var', () => {
+    const names = new Set([...trKeys.keys()].map(toAndroidName));
+    expect([...nativeUsed].filter((n) => n !== undefined && !names.has(n))).toEqual([]);
+  });
 
   it('kodda kullanılan her anahtar sözlükte var (eksik anahtar yok)', () => {
     const missing = [...used].filter((k) => k !== undefined && !trKeys.has(k));

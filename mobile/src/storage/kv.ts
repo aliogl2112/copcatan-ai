@@ -9,6 +9,11 @@ const storage = createMMKV({ id: 'copcatan.prefs' });
 export const prefKeys = {
   language: 'pref.language',
   themePreference: 'pref.theme',
+  detectMessageLanguage: 'pref.detectMessageLanguage',
+  /** '1' ise tercihler sunucuya henüz yazılmadı (`PATCH /v1/me/preferences`, ADR-030). */
+  preferencesSyncPending: 'pref.syncPending',
+  /** Kabul edilen ekran okuma rıza metni sürümü (§3 prominent disclosure). */
+  captureConsentVersion: 'pref.captureConsent',
 } as const;
 
 export type PrefKey = (typeof prefKeys)[keyof typeof prefKeys];

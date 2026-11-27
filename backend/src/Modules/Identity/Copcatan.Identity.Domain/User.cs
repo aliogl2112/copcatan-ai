@@ -75,6 +75,61 @@ public sealed class User
         EmailKeyVersion = keyVersion;
     }
 
+    public const int PreferenceMaxLength = 8;
+
+    /// <summary>Desteklenen arayüz/mesaj dilleri (§10). Yeni dil yalnızca buraya ve istemci JSON'una eklenir.</summary>
+    public static readonly IReadOnlySet<string> SupportedLanguages = new HashSet<string>(StringComparer.Ordinal) { "tr", "en" };
+
+    public static readonly IReadOnlySet<string> SupportedThemes = new HashSet<string>(StringComparer.Ordinal) { "system", "light", "dark" };
+
+    /// <summary>Kullanıcının seçtiği dil (§10: istemci MMKV'de tutar, sunucuya yalnızca tercih olarak yazılır).</summary>
+    public string? PreferredLanguage { get; private set; }
+
+    public string? ThemePreference { get; private set; }
+
+    /// <summary>"Mesaj dilini sohbetten algıla" (§10), varsayılan kapalı.</summary>
+    public bool DetectMessageLanguage { get; private set; }
+
+    public DateTimeOffset? PreferencesUpdatedAt { get; private set; }
+
+    /// <summary>Yalnızca verilen alanları günceller. Geçersiz değer <see cref="ArgumentException"/> fırlatır, hiçbir alan yazılmaz.</summary>
+    public void UpdatePreferences(string? language, string? theme, bool? detectMessageLanguage, DateTimeOffset now)
+    {
+        if (language is not null && !SupportedLanguages.Contains(language))
+        {
+            throw new ArgumentException("Dil desteklenmiyor.", nameof(language));
+        }
+
+        if (theme is not null && !SupportedThemes.Contains(theme))
+        {
+            throw new ArgumentException("Tema geçersiz.", nameof(theme));
+        }
+
+        var changed = false;
+        if (language is not null && !string.Equals(PreferredLanguage, language, StringComparison.Ordinal))
+        {
+            PreferredLanguage = language;
+            changed = true;
+        }
+
+        if (theme is not null && !string.Equals(ThemePreference, theme, StringComparison.Ordinal))
+        {
+            ThemePreference = theme;
+            changed = true;
+        }
+
+        if (detectMessageLanguage is { } detect && detect != DetectMessageLanguage)
+        {
+            DetectMessageLanguage = detect;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            PreferencesUpdatedAt = now;
+        }
+    }
+
     /// <summary>İlk onay zamanı korunur; tekrar çağrı değiştirmez.</summary>
     public void ConfirmAdult(DateTimeOffset now) => AdultConfirmedAt ??= now;
 

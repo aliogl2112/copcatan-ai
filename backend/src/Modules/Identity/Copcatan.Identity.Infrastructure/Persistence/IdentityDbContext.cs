@@ -33,6 +33,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             b.HasIndex(x => x.EmailBlindIndex);
             b.Property(x => x.RowVersion).IsRowVersion();
             b.Property(x => x.TermsVersion).HasMaxLength(User.TermsVersionMaxLength).IsUnicode(false);
+            b.Property(x => x.PreferredLanguage).HasMaxLength(User.PreferenceMaxLength).IsUnicode(false);
+            b.Property(x => x.ThemePreference).HasMaxLength(User.PreferenceMaxLength).IsUnicode(false);
         });
 
         modelBuilder.Entity<AgeGateLock>(b =>

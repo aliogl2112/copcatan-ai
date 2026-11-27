@@ -1,0 +1,6 @@
+# ADR-029: Overlay `strings.xml` ve tema token'ları JS kaynağından üretilir
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §10: sabit metinler tek kaynakta (`src/i18n/locales/{tr,en}.json`), native overlay `strings.xml`'i aynı JSON'dan build betiğiyle üretilir; overlay paneli uygulama token'larını kullanır (`src/theme/tokens.ts`).
+**Karar:** `mobile/scripts/nativeResources.ts` saf üreticiler, `npm run generate:native` (Node 24 tip ayıklaması) çıktıları yazar: `values/strings.xml` (en, varsayılan), `values-tr/strings.xml`, `generated/OverlayTokens.kt` (renkler açık/koyu, boşluk, köşe, yazı ölçüleri, skeleton zamanlaması). Yalnızca `common` ve `overlay` ad alanları üretilir; anahtar `overlay.errors.secure` → `overlay_errors_secure`, `{{ad}}` → `%1$s`, XML/Android özel karakterleri kaçırılır. Üretilen dosyalar commit'lenir; Jest tazelik testi farkta CI'ı kırar; i18n anahtar testi Kotlin'deki `R.string.*` kullanımını da sayar. Overlay dili cihaz yerel ayarından değil uygulama seçiminden gelir (`createConfigurationContext`), değişim açık panele anında yansır.
+**Alternatif:** Gradle görevinde üretim (Node'a derleme zamanı bağımlılığı, CNG prebuild'de kırılgan); native'de JSON okuma (Android kaynak sistemi, TalkBack ve çoğul kuralları dışı kalırdı).

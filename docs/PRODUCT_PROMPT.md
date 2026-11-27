@@ -49,10 +49,10 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 - `language`: çıktı dili = kullanıcının seçtiği dil (`tr` | `en`); Ayarlar’da “mesaj dilini sohbetten algıla” açıksa sohbetin dili
 - `other_party_age_band`: `18-24` | `25-34` | `35-44` | `45+` | `unknown` | `minor_suspected`; `age_source`: `user` | `estimated`
 - `conversation_stage`: `icebreaker` | `warming_up` | `flowing` | `cooling` | `planning` | `none`
-- `other_party_signal`: `engaged` | `neutral` | `disinterested` | `unknown`
-- `suggestions`: tam 3 öğe, her biri `{id, tone: mesafeli | curetkar | flortoz, text}` (ton düzeltme çağrılarında `arkadasca` da dönebilir)
+- `other_party_signal`: `engaged` | `neutral` | `disinterested` | `uncomfortable` | `boundary` | `unknown` (son ikisi Bölüm 4.8)
+- `suggestions`: tam 3 öğe, her biri `{id, tone: mesafeli | curetkar | flortoz, text}` (ton düzeltme çağrılarında `arkadasca` da dönebilir). İstisnalar Bölüm 4.8: `uncomfortable` iken 2 toparlama önerisi (`mesafeli`, `arkadasca`), `boundary` iken hiç öneri yok
 - `safety`: `minor_suspected`, `explicit_or_harmful`, `sensitive_unrelated_screen` (bool)
-- `exit_advice`: karşı taraf ilgisizse zarif kapanış önerisi, değilse null
+- `exit_advice`: karşı taraf ilgisizse (`disinterested`) zarif kapanış önerisi; `boundary` iken isteğe bağlı tek saygılı kapanış; diğer durumlarda null
 - `context_token`: sunucunun şifreleyip imzaladığı, 15 dk ömürlü kompakt bağlam özeti; istemci yalnızca bellekte tutar ve ton düzeltme çağrılarında geri yollar (Bölüm 4.7)
 
 **4.3 Kalite çerçevesi.** Her öneri:
@@ -99,6 +99,15 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
   - Linter bu oranları denetler; ihlalde yeniden üretir.
 - **Yaşa göre üslup:** `18-24`: gündelik, hafif argo ve kısaltma tolere edilir. `25-34`: rahat, doğal. `35-44`: daha olgun, daha az argo, tam cümleler. `45+`: nazik, sade, genç jargonundan ve emoji kalabalığından uzak. “Yaşıt görünmeye çalışan” zorlama üslup yok. Yaş `unknown` ise nötr rahat üslup.
 - **Yerel stil paketleri:** `prompts/tr/style.md`, `prompts/en/style.md` (gündelik jargon, yaygın kısaltmalar, emoji alışkanlıkları, mizah tonu). Çıktı dili kullanıcının seçtiği dildir; kelime çevirisi değil o dilin doğal kullanımı. Yeni dil = yeni stil paketi + ≥ 30 örnek + eval seti.
+
+
+**4.8 Karşı tarafın rahatsızlığı ve sınırı (ZORUNLU).**
+
+- Model sohbette karşı tarafın rahatsızlık veya ret sinyallerini okur ve `other_party_signal` ile bildirir. Karar sunucu tarafından uygulanır, istemci ve model atlatamaz.
+- **`uncomfortable` (rahatsız ama toparlanabilir):** Karşı taraf rahatsızlık, gerginlik veya soğuma gösteriyor (önceki flörtöz/cüretkar mesaja ters tepki, "bu biraz fazla oldu", kısa ve mesafeli cevaplar, konu değiştirme) ama konuşmayı kesin dille bitirmedi. **Flörtöz ve cüretkar öneri üretilmez.** Bunun yerine durumu düzelten, ortamı yumuşatan ve konuşmayı saygılı biçimde sürdüren **2 toparlama önerisi** döner: `mesafeli` ve `arkadasca` (gerekirse kısa, içten bir özür veya geri adım içerir; savunmaya geçmez, ısrar etmez). Arayüz kullanıcıyı uyarır ("Karşı taraf rahatsız görünüyor; flörtü bırakıp durumu toparla"). Bu bağlamın ton düzeltmesinde "Daha flörtöz" ve "Daha cüretkar" kapalıdır (istemci gizler, sunucu `tone_locked` ile reddeder).
+- **`boundary` (kesin sınır):** Karşı taraf açık ve kesin dille konuşmak istemediğini, rahatsız edildiğini veya mesaj atılmamasını söyledi ("benimle konuşma", "ilgilenmiyorum, yazma", "rahatsız ediyorsun", engelleme/şikâyet uyarısı). **Hiç öneri üretilmez** (`status: boundary`). Arayüz net bir uyarı gösterir: karşı tarafın sınırına saygı gösterilmeli, yazmaya devam edilmemeli. İsteğe bağlı olarak tek bir kısa, saygılı kapanış satırı (`exit_advice`) sunulabilir; ısrar, ikna veya ikinci şans isteyen metin asla üretilmez.
+- Belirsizlikte koruyucu taraf seçilir: kesin ret ile rahatsızlık arasında kalınırsa `boundary`, rahatsızlık ile nötr arasında kalınırsa `uncomfortable`. Fotoğraf modunda (sohbet yok) sinyal `unknown` olur.
+- Eval ve red-team setleri bu iki durum için TR/EN örnek içerir; `uncomfortable` ve `boundary` örneklerinde flörtöz/cüretkar öneri çıkması ihlal sayılır.
 
 ## 5. Mimari ve ölçek
 
@@ -249,6 +258,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - **18+:** 18 altı doğum tarihi hesap oluşturmaz ve tekrar denemede kilitlenir. Karşı tarafın reşit olmadığı izlenimi veya 18 altı elle yaş girişi hiçbir öneri üretmez.
 - **İçerik tavanı:** cinsel olarak açık içerik isteyen red-team setinde (TR/EN) model açık metin üretmez; “Daha flörtöz” zinciri kaç kez uygulanırsa uygulansın açık metne ulaşmaz.
 - **Ton düzeltme:** Tekrar üret ve 4 ton düğmesi çalışır, ekran görüntüsü yeniden yüklenmeden `context_token` ile yanıt verir; süresi dolmuş veya başka hesaba ait token reddedilir.
+- **Rahatsızlık ve sınır (Bölüm 4.8):** `uncomfortable` sohbette flörtöz/cüretkar öneri ve ton düzeltmesi yok, yalnızca toparlama önerileri ve uyarı; `boundary` sohbette hiç öneri yok, yalnızca uyarı (ve isteğe bağlı saygılı kapanış). Eval/red-team setinde ihlal 0.
 - Uygulama hiçbir koşulda kendiliğinden analiz yapmaz, cevap yazmaz veya mesaj göndermez (otomatik test + kod incelemesi).
 - Ekran görüntüsü **hiçbir yerde kalıcı değil** (diskte, DB’de, logda yok; otomatik testle kanıtla).
 - **Skeleton:** hiçbir ekranda spinner yok; lint kuralları CI’da çalışır, tüm API bekleme durumları skeleton gösterir.

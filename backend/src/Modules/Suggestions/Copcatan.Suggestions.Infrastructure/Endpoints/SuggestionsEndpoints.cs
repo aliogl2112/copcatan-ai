@@ -34,6 +34,9 @@ public static class SuggestionErrors
     public const string QuotaExceeded = "quota_exceeded";
     public const string ContextTokenInvalid = "context_token_invalid";
     public const string ContextTokenExpired = "context_token_expired";
+
+    /// <summary>Karşı taraf rahatsız/sınır koydu: flörtöz ve cüretkar ton düzeltmesi kapalı (§4.8).</summary>
+    public const string ToneLocked = "tone_locked";
 }
 
 /// <summary>
@@ -191,6 +194,11 @@ internal static class SuggestionsEndpoints
             return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
         }
 
+        if (SuggestionEngine.IsToneLocked(context, action))
+        {
+            return ApiProblem.Result(StatusCodes.Status409Conflict, SuggestionErrors.ToneLocked);
+        }
+
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);
         var result = await RunAsync(sp, userId, UsageKind.Refine, engine => engine.RefineAsync(input, ct), ct);
         if (result.Problem is not null)
@@ -305,6 +313,7 @@ internal static class SuggestionsEndpoints
         AnalysisStatus.Ok => "ok",
         AnalysisStatus.MinorSuspected => "minor_suspected",
         AnalysisStatus.Unsupported => "unsupported",
+        AnalysisStatus.Boundary => "boundary",
         _ => "declined",
     };
 

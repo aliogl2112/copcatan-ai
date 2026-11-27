@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { stopSession } from '../../modules/overlay';
 import {
   confirmAdult,
   lockAgeGate,
@@ -71,11 +72,14 @@ export const useSession = create<SessionState>((set) => ({
   },
 
   async signOut() {
+    // Çıkışta baloncuk oturumu da biter.
+    stopSession();
     await signOut();
     set({ status: 'signedOut' });
   },
 
   expire() {
+    stopSession();
     set({ status: 'signedOut' });
   },
 }));

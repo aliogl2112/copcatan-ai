@@ -8,6 +8,25 @@ public sealed class F2DomainTests
     private static readonly DateTimeOffset Now = new(2026, 11, 26, 22, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void Tercih_guncellemesi_kismi_ve_gecersiz_degerde_hicbir_alan_yazilmaz()
+    {
+        var user = User.Register("g-1", Now);
+
+        user.UpdatePreferences("tr", null, null, Now);
+        Assert.Equal("tr", user.PreferredLanguage);
+        Assert.Null(user.ThemePreference);
+        Assert.Equal(Now, user.PreferencesUpdatedAt);
+
+        Assert.Throws<ArgumentException>(() => user.UpdatePreferences("en", "neon", true, Now.AddMinutes(1)));
+        Assert.Equal("tr", user.PreferredLanguage);
+        Assert.False(user.DetectMessageLanguage);
+        Assert.Equal(Now, user.PreferencesUpdatedAt);
+
+        user.UpdatePreferences("tr", null, null, Now.AddMinutes(2));
+        Assert.Equal(Now, user.PreferencesUpdatedAt);
+    }
+
+    [Fact]
     public void Kosul_surumu_degisince_kabul_zamani_guncellenir()
     {
         var user = User.Register("sub", Now);

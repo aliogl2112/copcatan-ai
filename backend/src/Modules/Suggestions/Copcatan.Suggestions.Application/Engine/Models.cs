@@ -46,6 +46,9 @@ public enum AnalysisStatus
 
     /// <summary>Sağlayıcı güvenlik reddi; kullanıcıya "kendi sözlerinle yaz" notu.</summary>
     Declined,
+
+    /// <summary>Karşı taraf kesin dille konuşmak istemiyor: hiç öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8).</summary>
+    Boundary,
 }
 
 public sealed record AnalysisResult(

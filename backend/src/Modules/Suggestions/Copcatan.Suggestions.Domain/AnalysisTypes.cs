@@ -48,6 +48,12 @@ public enum OtherPartySignal
     Engaged,
     Neutral,
     Disinterested,
+
+    /// <summary>Rahatsız ama toparlanabilir: flörtöz/cüretkar yok, yalnızca toparlama önerileri (§4.8).</summary>
+    Uncomfortable,
+
+    /// <summary>Kesin sınır (konuşmak istemiyor): hiç öneri yok, yalnızca uyarı (§4.8).</summary>
+    Boundary,
 }
 
 /// <summary>Ton düzeltme düğmeleri (§4.7).</summary>
