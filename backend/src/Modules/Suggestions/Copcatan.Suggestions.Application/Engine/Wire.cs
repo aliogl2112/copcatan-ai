@@ -27,6 +27,7 @@ public static class Wire
     {
         DetectedMode.Image => "image",
         DetectedMode.Chat => "chat",
+        DetectedMode.Profile => "profile",
         _ => "unsupported",
     };
 
@@ -34,6 +35,7 @@ public static class Wire
     {
         "image" => DetectedMode.Image,
         "chat" => DetectedMode.Chat,
+        "profile" => DetectedMode.Profile,
         "unsupported" => DetectedMode.Unsupported,
         _ => null,
     };

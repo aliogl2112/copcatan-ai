@@ -149,7 +149,17 @@
     "speakerYes": "Evet",
     "speakerNo": "Hayır, benim",
     "goalBlocked": "Karşı tarafın son tepkileri yön değiştirmeye uygun değil; normal cevaplar hazırladım.",
-    "buyCredits": "Hak satın al"
+    "buyCredits": "Hak satın al",
+    "modeProfile": "Profil",
+    "profileHint": "Profilde istediğin ekrana git, sonra Ekran ekle. Biyografi, gönderiler ve öne çıkarılanlar en iyi sonucu verir. Hak yalnızca Üret ile düşer.",
+    "profileAdd": "Ekran ekle",
+    "profileAdding": "Ekleniyor…",
+    "profileCount": "{{screens}} ekran eklendi · Üret {{cost}} hak",
+    "profileEmpty": "Önce en az bir ekran ekle.",
+    "profileReset": "Yeni profil",
+    "profileUnsupported": "Bu ekranda profil bulamadım; sayılmadı.",
+    "profileFull": "En fazla ekran sayısına ulaştın. Şimdi Üret.",
+    "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel."
   },
   "credits": {
     "title": "Mesaj hakkın",

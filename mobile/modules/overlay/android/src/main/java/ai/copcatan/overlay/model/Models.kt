@@ -3,7 +3,10 @@ package ai.copcatan.overlay.model
 /** Kullanıcının seçtiği analiz modu (§2.3); son seçim hatırlanır. */
 enum class AnalysisMode(val wire: String) {
   IMAGE("image"),
-  CHAT("chat");
+  CHAT("chat"),
+
+  /** Profil analizi (§4.10): "Ekran ekle" ile ekranlar toplanır, Üret notlardan ilk DM yazar. */
+  PROFILE("profile");
 
   companion object {
     fun fromWire(value: String?): AnalysisMode? = entries.firstOrNull { it.wire == value }
@@ -114,12 +117,32 @@ sealed interface AnalyzeOutcome {
     val lastSpeaker: Speaker = Speaker.UNKNOWN,
     /** İstenen yönlendirme karşı tarafın sinyali nedeniyle uygulanmadı (§4.9). */
     val goalBlocked: Boolean = false,
+    /** Profilde az kişisel içerik: öneriler daha genel (§4.10). */
+    val lowPersonalContent: Boolean = false,
   ) : AnalyzeOutcome
 
   /** Karşı taraf kesin dille konuşmak istemiyor: öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8). */
   data class Boundary(val closing: String?) : AnalyzeOutcome
 
   data class Failure(val reason: FailureReason) : AnalyzeOutcome
+}
+
+/** Profil "Ekran ekle" sonucu (ADR-039). Notlar istemciye gelmez; yalnızca sayaç, Üret'in hak maliyeti ve şifreli token. */
+sealed interface ProfileScreenOutcome {
+  /** [counted] false: ekranda profil bulunamadı, sayılmadı. */
+  data class Progress(
+    val profileToken: String?,
+    val screens: Int,
+    val cost: Int?,
+    val maxScreens: Int,
+    val counted: Boolean,
+    val full: Boolean = false,
+  ) : ProfileScreenOutcome
+
+  /** Reşit olmama işareti: oturum kilitlendi, öneri üretilmez (§4.6). */
+  data object Locked : ProfileScreenOutcome
+
+  data class Failure(val reason: FailureReason) : ProfileScreenOutcome
 }
 
 sealed interface RefineOutcome {

@@ -5,6 +5,9 @@ public enum DetectedMode
 {
     Image,
     Chat,
+
+    /// <summary>Profil analizi (ilk DM, §4.10): görüntü değil notlardan üretilir.</summary>
+    Profile,
     Unsupported,
 }
 

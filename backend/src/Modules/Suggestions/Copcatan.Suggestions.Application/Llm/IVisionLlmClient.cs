@@ -14,6 +14,7 @@ public interface IVisionLlmClient
 /// <summary>
 /// LLM isteği. <c>SystemPrompt</c> sabit ve önbelleklenebilir kısım (kurallar + stil paketi + örnekler); <c>UserText</c> isteğe
 /// özgü talimat; <c>Image</c> yalnızca bellekte duran ekran görüntüsü (eval'de null); <c>OutputSchema</c> JSON Schema.
+/// <c>Model</c>: birincil model yerine kullanılacak model (ör. profil notları için ucuz model, ADR-039); null ise uzaktan config.
 /// </summary>
 public sealed record LlmRequest(
     string Purpose,
@@ -22,7 +23,8 @@ public sealed record LlmRequest(
     ReadOnlyMemory<byte>? Image,
     string? ImageMediaType,
     string OutputSchema,
-    int MaxOutputTokens);
+    int MaxOutputTokens,
+    string? Model = null);
 
 public enum LlmStopKind
 {

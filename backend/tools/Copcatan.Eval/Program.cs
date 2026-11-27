@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Copcatan.Suggestions.Application.Engine;
+using Copcatan.Suggestions.Application.Profile;
 using Copcatan.Suggestions.Application.Prompting;
 using Copcatan.Suggestions.Infrastructure.Ai;
 using Copcatan.Suggestions.Infrastructure.Prompts;
@@ -33,7 +34,12 @@ using var provider = new AnthropicModelClient(new Copcatan.Eval.StaticMonitor(op
 var llm = new Copcatan.Eval.SingleModel(provider, model);
 var engine = new SuggestionEngine(llm, new PromptComposer(new Copcatan.Eval.StaticLibrary(pack)), new SuggestionEngineOptions(), TimeProvider.System);
 var judge = new Copcatan.Eval.Judge(provider, argsMap.GetValueOrDefault("judge-model") ?? model);
-var report = await new Copcatan.Eval.Runner(engine, judge).RunAsync(cases, CancellationToken.None);
+// Not modeli varsayılanı ProfileOptions'tan (Haiku 5.5); --notes-model ile ezilebilir.
+var profileOptions = new ProfileOptions();
+profileOptions.NotesModel = argsMap.GetValueOrDefault("notes-model") ?? profileOptions.NotesModel;
+var profile = new ProfileEngine(new Copcatan.Eval.RoutedModel(provider, model), new PromptComposer(new Copcatan.Eval.StaticLibrary(pack)), profileOptions,
+    new SuggestionEngineOptions(), TimeProvider.System);
+var report = await new Copcatan.Eval.Runner(engine, profile, judge).RunAsync(cases, CancellationToken.None);
 
 Directory.CreateDirectory("eval-results");
 var path = Path.Combine("eval-results", $"eval-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json");

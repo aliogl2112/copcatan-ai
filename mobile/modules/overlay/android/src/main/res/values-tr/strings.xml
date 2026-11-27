@@ -76,4 +76,14 @@
   <string name="overlay_speaker_no">Hayır, benim</string>
   <string name="overlay_goal_blocked">Karşı tarafın son tepkileri yön değiştirmeye uygun değil; normal cevaplar hazırladım.</string>
   <string name="overlay_buy_credits">Hak satın al</string>
+  <string name="overlay_mode_profile">Profil</string>
+  <string name="overlay_profile_hint">Profilde istediğin ekrana git, sonra Ekran ekle. Biyografi, gönderiler ve öne çıkarılanlar en iyi sonucu verir. Hak yalnızca Üret ile düşer.</string>
+  <string name="overlay_profile_add">Ekran ekle</string>
+  <string name="overlay_profile_adding">Ekleniyor…</string>
+  <string name="overlay_profile_count">%1$s ekran eklendi · Üret %2$s hak</string>
+  <string name="overlay_profile_empty">Önce en az bir ekran ekle.</string>
+  <string name="overlay_profile_reset">Yeni profil</string>
+  <string name="overlay_profile_unsupported">Bu ekranda profil bulamadım; sayılmadı.</string>
+  <string name="overlay_profile_full">En fazla ekran sayısına ulaştın. Şimdi Üret.</string>
+  <string name="overlay_low_personal_content">Profilde az kişisel içerik var; öneriler daha genel.</string>
 </resources>

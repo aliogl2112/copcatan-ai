@@ -2,6 +2,7 @@ using Copcatan.BuildingBlocks;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.BuildingBlocks.Security.Cryptography;
 using Copcatan.Suggestions.Application.Engine;
+using Copcatan.Suggestions.Application.Profile;
 using Copcatan.Suggestions.Application.Llm;
 using Copcatan.Suggestions.Application.Prompting;
 using Copcatan.Suggestions.Infrastructure.Ai;
@@ -48,6 +49,17 @@ public sealed class SuggestionsModule : IModule
         services.AddSingleton(sp => new SuggestionEngine(
             sp.GetRequiredService<IVisionLlmClient>(),
             sp.GetRequiredService<PromptComposer>(),
+            sp.GetRequiredService<IOptions<SuggestionEngineOptions>>().Value,
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddOptions<ProfileOptions>()
+            .Bind(configuration.GetSection(ProfileOptions.SectionName))
+            .Validate(o => o.MaxScreens > 0 && o.MaxNotes > 0 && o.MaxNotesPerScreen > 0 && o.MaxNoteLength is > 0 and <= 200, "Profile ayarları geçersiz.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.NotesModel), "Profile:NotesModel tanımlı değil.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => new ProfileEngine(
+            sp.GetRequiredService<IVisionLlmClient>(),
+            sp.GetRequiredService<PromptComposer>(),
+            sp.GetRequiredService<IOptions<ProfileOptions>>().Value,
             sp.GetRequiredService<IOptions<SuggestionEngineOptions>>().Value,
             sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService<PromptLibraryWarmup>();

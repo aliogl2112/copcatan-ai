@@ -149,7 +149,17 @@
     "speakerYes": "Yes",
     "speakerNo": "No, it's mine",
     "goalBlocked": "Their recent replies don't fit a change of direction, so these are normal replies.",
-    "buyCredits": "Buy credits"
+    "buyCredits": "Buy credits",
+    "modeProfile": "Profile",
+    "profileHint": "Go to any profile screen, then tap Add screen. Bio, posts and highlights work best. Credits are used only when you tap Generate.",
+    "profileAdd": "Add screen",
+    "profileAdding": "Adding…",
+    "profileCount": "{{screens}} screens added · Generate costs {{cost}}",
+    "profileEmpty": "Add at least one screen first.",
+    "profileReset": "New profile",
+    "profileUnsupported": "No profile on this screen; it wasn't counted.",
+    "profileFull": "You reached the screen limit. Tap Generate.",
+    "lowPersonalContent": "Little personal content on this profile; the messages are more general."
   },
   "credits": {
     "title": "Your messages",

@@ -61,6 +61,7 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | Anthropic (resmi C# SDK) | **13.14.0** (Microsoft.Extensions.AI.Abstractions 10.5.1, System.Net.ServerSentEvents 10.0.1 geçişli) | Apache-2.0. Yayın 24.11.2026. LLM istemcisi, yapılandırılmış çıktı, prompt caching (ADR-017) | NuGet flat container + nuspec + registration `published`, 2026-11-27 |
 | Polly.Core | **8.9.1** | BSD-3-Clause. Yayın 07.11.2026. Timeout, jitter'lı retry, circuit breaker (ADR-017) | NuGet flat container + nuspec + registration `published`, 2026-11-27 |
 | LLM modelleri | birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5` | Varsayılanlar; AppConfig `ai.model.primary` / `ai.model.fallback` ile değişir. Kimlikler tarihsiz, son eki yok | claude-api skill model tablosu (önbellek 2026-11-03), 2026-11-27 |
+| Profil not modeli | `claude-haiku-5-5` | `Profile:NotesModel` (ADR-039); profil ekranı başına not çıkarımı. Kimlik tarihsiz | Claude Code ortam bilgisi model kimlikleri (Haiku 5.5), 2026-11-27 |
 | Test konteyneri: Redis | `redis:8.12.0-alpine` | Yalnızca test (dağıtılmaz; Redis 8 lisansı AGPLv3/RSALv2/SSPLv1, test kullanımı etkilenmez). Bulutta Azure Managed Redis | Docker Hub tag listesi, 2026-11-26 |
 | dotnet-ef (yerel araç) | **10.0.15** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
 | Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.404-noble:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | Derleme aşaması | MCR tag list + manifest digest |

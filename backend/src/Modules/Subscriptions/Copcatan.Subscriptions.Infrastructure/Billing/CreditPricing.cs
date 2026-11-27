@@ -11,4 +11,6 @@ internal sealed class CreditPricing(IOptionsMonitor<CreditOptions> options) : IC
         refinesUsed < options.CurrentValue.FreeRefinesPerAnalysis ? 0 : options.CurrentValue.Costs.Refine;
 
     public int? ProfileCost(int screens) => options.CurrentValue.ProfileCost(screens);
+
+    public int MaxProfileScreens => options.CurrentValue.MaxProfileScreens;
 }

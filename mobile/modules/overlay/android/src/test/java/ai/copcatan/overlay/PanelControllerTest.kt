@@ -9,6 +9,7 @@ import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
+import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
@@ -47,6 +48,28 @@ class PanelControllerTest {
     }
 
     val corrections = mutableListOf<Pair<String, Speaker>>()
+    val profileTokens = mutableListOf<String?>()
+    val generatedFrom = mutableListOf<String>()
+    var profileImageOpen = false
+    var profileOutcome: ((Int) -> ProfileScreenOutcome)? = null
+
+    override suspend fun addProfileScreen(image: CapturedImage, profileToken: String?, language: String): ProfileScreenOutcome {
+      profileImageOpen = !image.isClosed
+      profileTokens += profileToken
+      val screens = profileTokens.size
+      return profileOutcome?.invoke(screens)
+        ?: ProfileScreenOutcome.Progress("pt-$screens", screens, if (screens <= 5) 1 else 2, 50, counted = true)
+    }
+
+    override suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome {
+      generatedFrom += profileToken
+      return AnalyzeOutcome.Success(
+        listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("p-${it.wire}", it, "ilk mesaj ${it.wire}") },
+        contextToken = "ctx-profile",
+        detectedMode = null,
+        lowPersonalContent = true,
+      )
+    }
 
     override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome {
       corrections += contextToken to lastSpeaker
@@ -348,5 +371,63 @@ class PanelControllerTest {
     controller.analyze()
     assertEquals(FailureReason.INSUFFICIENT_CREDITS, (controller.state.value as PanelState.Failed).reason)
     assertEquals(1, generated)
+  }
+
+  @Test
+  fun `profilde ekran ekle hak dusurmez, kare silinir, uret yalnizca notlardan uretir`() {
+    controller.open()
+    controller.selectMode(AnalysisMode.PROFILE)
+    controller.analyze()
+    assertTrue(source.generatedFrom.isEmpty()) // ekran yokken Üret çalışmaz
+
+    repeat(6) { controller.addProfileScreen() }
+    val options = (controller.state.value as PanelState.Options).options
+    assertEquals(6, options.profile.screens)
+    assertEquals(2, options.profile.cost)
+    assertEquals(listOf(null, "pt-1", "pt-2", "pt-3", "pt-4", "pt-5"), source.profileTokens)
+    assertTrue(source.profileImageOpen)
+    assertTrue(lastImage!!.isClosed)
+    assertEquals(0, generated)
+    assertTrue(source.analyzed.isEmpty())
+
+    controller.analyze()
+    assertEquals(listOf("pt-6"), source.generatedFrom)
+    assertEquals(6, captures) // Üret ekranı yeniden okumaz
+    val results = controller.state.value as PanelState.Results
+    assertTrue(results.lowPersonalContent)
+    assertEquals(1, generated)
+  }
+
+  @Test
+  fun `profil ilerlemesi panel kapanip acilinca korunur, yeni profil sifirlar`() {
+    controller.open()
+    controller.selectMode(AnalysisMode.PROFILE)
+    controller.addProfileScreen()
+    controller.close()
+    modeStore.mode = AnalysisMode.PROFILE
+    controller.open()
+    assertEquals(1, (controller.state.value as PanelState.Options).options.profile.screens)
+
+    controller.resetProfile()
+    assertEquals(0, (controller.state.value as PanelState.Options).options.profile.screens)
+    controller.addProfileScreen()
+    assertEquals(null, source.profileTokens.last())
+  }
+
+  @Test
+  fun `profil olmayan ekran sayilmaz, resit olmama kilidi oturumu siler`() {
+    controller.open()
+    controller.selectMode(AnalysisMode.PROFILE)
+    source.profileOutcome = { ProfileScreenOutcome.Progress(null, 0, null, 50, counted = false) }
+    controller.addProfileScreen()
+    val progress = (controller.state.value as PanelState.Options).options.profile
+    assertEquals(0, progress.screens)
+    assertEquals(FailureReason.UNSUPPORTED, progress.notice)
+
+    source.profileOutcome = { ProfileScreenOutcome.Locked }
+    controller.addProfileScreen()
+    assertEquals(FailureReason.RESTRICTED, (controller.state.value as PanelState.Failed).reason)
+    controller.backToOptions()
+    assertEquals(0, (controller.state.value as PanelState.Options).options.profile.screens)
   }
 }
