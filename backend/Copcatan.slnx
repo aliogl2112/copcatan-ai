@@ -33,6 +33,9 @@
     <Project Path="src/Modules/Platform/Copcatan.Platform.Application/Copcatan.Platform.Application.csproj" />
     <Project Path="src/Modules/Platform/Copcatan.Platform.Infrastructure/Copcatan.Platform.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Copcatan.Eval/Copcatan.Eval.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Copcatan.UnitTests/Copcatan.UnitTests.csproj" />
     <Project Path="tests/Copcatan.IntegrationTests/Copcatan.IntegrationTests.csproj" />

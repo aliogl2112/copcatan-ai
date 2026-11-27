@@ -54,3 +54,6 @@ Thumbs.db
 # Güvenlik tarama çıktıları
 sbom*.json
 gitleaks-report*.json
+
+# Offline eval raporları (model çıktısı içerir, commit edilmez)
+eval-results/

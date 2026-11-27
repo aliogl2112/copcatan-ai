@@ -256,6 +256,11 @@
           "Microsoft.EntityFrameworkCore": "10.0.15"
         }
       },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.5.1",
+        "contentHash": "nB0l3IlsVbNeUxsE7nZNb9GY8rP1OSeqpj0pseORPejt474HNKEauTWTLdSJPkSvPlRMxowZNMo6nyp7APAiSg=="
+      },
       "Microsoft.Extensions.DependencyModel": {
         "type": "Transitive",
         "resolved": "10.0.15",
@@ -662,9 +667,11 @@
       "copcatan.suggestions.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Anthropic": "[13.14.0, )",
           "Copcatan.BuildingBlocks": "[1.0.0, )",
           "Copcatan.Suggestions.Application": "[1.0.0, )",
-          "Copcatan.Suggestions.Domain": "[1.0.0, )"
+          "Copcatan.Suggestions.Domain": "[1.0.0, )",
+          "Polly.Core": "[8.9.1, )"
         }
       },
       "copcatan.usage.application": {
@@ -682,6 +689,15 @@
           "Copcatan.BuildingBlocks": "[1.0.0, )",
           "Copcatan.Usage.Application": "[1.0.0, )",
           "Copcatan.Usage.Domain": "[1.0.0, )"
+        }
+      },
+      "Anthropic": {
+        "type": "CentralTransitive",
+        "requested": "[13.14.0, )",
+        "resolved": "13.14.0",
+        "contentHash": "dphTzq4C8yJg4IhLDQDD0USK5bAiL+TGXHFl3FsebWjl9x5++wtv52fmETBWYQiEf2e2lo8CvwKx47JoF6m1Wg==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
       },
       "Azure.Identity": {
@@ -740,6 +756,12 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
+      },
+      "Polly.Core": {
+        "type": "CentralTransitive",
+        "requested": "[8.9.1, )",
+        "resolved": "8.9.1",
+        "contentHash": "L0vfggkkI2nDAW9lCFYSqX9g/+3TkVXhAq+sh6owBq656X9XW0kE2NG+dPYGNQGeK66HS1rKHRPWMm1bMv91kw=="
       },
       "StackExchange.Redis": {
         "type": "CentralTransitive",

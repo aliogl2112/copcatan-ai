@@ -1,6 +1,7 @@
 using System.Globalization;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.Identity.Infrastructure.Auth;
+using Copcatan.Suggestions.Infrastructure.Ai;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,14 +13,15 @@ namespace Copcatan.IntegrationTests;
 
 /// <summary>
 /// Testing ortamı: geçici JWT ve kolon şifreleme anahtarları, sahte Google JWKS ve sahte Play Integrity
-/// (dış çağrı yok). Rate limit varsayılan olarak yüksek; sınır testleri kendi ayarını verir.
+/// ve sahte LLM (dış çağrı yok). Rate limit varsayılan olarak yüksek; sınır testleri kendi ayarını verir.
 /// </summary>
 public sealed class ApiFactory(
     string connectionString,
     string redisConnectionString,
     int maxRetryCount = 0,
     IReadOnlyDictionary<string, string>? settings = null,
-    LogCapture? logCapture = null) : WebApplicationFactory<Program>
+    LogCapture? logCapture = null,
+    Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -32,7 +34,7 @@ public sealed class ApiFactory(
         builder.UseSetting("GoogleAuth:ClientIds:0", TestGoogle.ClientId);
         builder.UseSetting("PlayIntegrity:Mode", "Enforce");
         builder.UseSetting("PlayIntegrity:PackageName", FakePlayIntegrityClient.PackageName);
-        foreach (var policy in new[] { "auth", "auth-device", "user" })
+        foreach (var policy in new[] { "auth", "auth-device", "user", "suggest-analyze", "suggest-refine" })
         {
             builder.UseSetting($"RateLimiting:Policies:{policy}:PermitLimit", "100000");
         }
@@ -48,6 +50,9 @@ public sealed class ApiFactory(
             services.AddSingleton<IGoogleSigningKeyProvider>(new TestGoogle.KeyProvider());
             services.RemoveAll<IPlayIntegrityClient>();
             services.AddSingleton<IPlayIntegrityClient>(new FakePlayIntegrityClient());
+            services.RemoveAll<ILlmModelClient>();
+            services.AddSingleton<ILlmModelClient>(new FakeModelClient());
+            configureServices?.Invoke(services);
             if (logCapture is not null)
             {
                 services.AddSingleton<ILogEventSink>(logCapture);

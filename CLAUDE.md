@@ -78,14 +78,15 @@ Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: <hash> <mesaj>
 
 Monorepo: `/mobile` (Expo + RN), `/backend` (.NET, modüler monolit), `/infra`, `/docs`, `/design`, `/prompts` (`tr/`, `en/`).
 
-Komutlar (F0 ve F1.de doğrulandı, 2026-11-26):
+Komutlar (F0, F1 ve F3.te doğrulandı, 2026-11-27):
 ```
 kök:     npm install (husky hook'ları) | npm test (betik testleri) | npm run check:forbidden
 mobile:  cd mobile && npm run android | npm run lint | npm run typecheck | npm test | npx expo install <pkt>
 backend: cd backend && dotnet build Copcatan.slnx | dotnet test --solution Copcatan.slnx (Docker açık olmalı) | dotnet run --project src/Api
 db:      cd backend && dotnet tool restore && dotnet ef migrations add <Ad> -p src/Modules/<M>/Copcatan.<M>.Infrastructure -s src/Api -c <M>DbContext -o Persistence/Migrations
          uygula: dotnet run --project src/Api -- migrate (ADR-009; açılışta otomatik uygulanmaz)
-docker:  docker build -t copcatan-api backend
+docker:  docker build --build-context prompts=prompts -t copcatan-api backend   (prompt paketi adlandırılmış bağlamdan, ADR-018)
+eval:    cd backend && dotnet run --project tools/Copcatan.Eval   (kuru koşu; gerçek model için `-- --run`, ücretli, ANTHROPIC_API_KEY ister)
 güvenlik: gitleaks git --staged | gitleaks detect --source .
 ```
 Pre-commit hook (`.husky/pre-commit`) gitleaks, yasak desen, değişen alanın lint/typecheck/test'ini çalıştırır; commit-msg Conventional Commits'i zorlar. CI: `.github/workflows/ci.yml`, `security.yml`.

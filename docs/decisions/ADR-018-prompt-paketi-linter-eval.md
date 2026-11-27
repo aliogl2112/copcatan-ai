@@ -1,0 +1,6 @@
+# ADR-018: Prompt paketi, linter, stil bütçesi ve eval
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §4.3-4.7: TR/EN sürümlü promptlar, ≥ 30 örnek, stil paketleri, linter + en fazla 2 yeniden deneme, sunucunun seçtiği stil kartı, eval ve red-team seti, her prompt değişikliğinde regresyon.
+**Karar:** `prompts/shared/system|refine.vN.md` (ortak kurallar, İngilizce) + `prompts/{tr,en}/style.md` + `fewshot.vN.md` (dil başına 33 örnek). Paket açılışta yüklenip doğrulanır (bozuksa uygulama açılmaz); imaja Docker adlandırılmış bağlamıyla (`--build-context prompts=prompts`) salt okunur kopyalanır. Stil kartı (gülme ≈ %17, emoji ≈ %25, aynı öneride ikisi asla, kısaltma ≤ 1) sunucuda seçilir ve "kullan/kullanma" talimatı olarak verilir; linter yasak noktalama, asistan dili, kalıp açılış, görünüş övgüsü, açık içerik, bütçe, benzerlik, uzunluk çeşitliliğini denetler, ihlal kodlarını modele geri bildirir. Regresyon: `dotnet test` paketi yükler, her örneği linter'dan geçirir, setleri ayrıştırır; 1.000 üretim testi stil kabul kriterini ölçer. Gerçek model eval'i `tools/Copcatan.Eval` (LLM-judge + red-team; ücretli, `--run` ister, CI dışı).
+**Alternatif:** Promptları gömülü kaynak yapmak (aynı Docker bağlamı sorunu); dile göre tam ayrı sistem promptu (kural kayması riski); stil kararını modele bırakmak (§4.7 yasaklar).

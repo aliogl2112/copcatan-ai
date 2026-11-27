@@ -1,0 +1,6 @@
+# ADR-019: Uygulama katmanı zarf şifrelemesi
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §8: ekran görüntüsü yükü ve öneri yanıtları TLS'i sonlandıran CDN/WAF/LB katmanlarında görünmemeli; istek başına ephemeral ECDH P-256 → HKDF → AES-256-GCM, sunucu genel anahtarı imzalı, AAD = istek kimliği + zaman damgası.
+**Karar:** v1: istemci `GET /v1/suggestions/envelope-key` ile `{kid, public_key (SPKI), expires_at, signature}` alır; imza ES256 (P1363) ve genel yarısı uygulamaya sabitlenir. İstek `{v, kid, epk, rid, ts, iv, ct}`; ortak sır → HKDF-SHA256 (salt = rid, info = etiket + epk) → ayrı istek/yanıt anahtarı. AAD = sürüm + yön + kid + rid + ts + metot/yol (uçlar arası taşıma da engellenir). Sunucu ±5 dk saat sapması ve rid tek kullanım (Redis `SET NX`, kapalı başarısız) uygular. Analiz düz metni `[u32 başlık uzunluğu][başlık JSON][görsel]` (çifte base64 yok, 2 MB görsel ≤ 3 MB gövde). Hata yanıtları şifresiz (hassas veri yok). Anahtarlar `Envelope:Keys` (ECDH PKCS#8) + `Envelope:SigningKeyPem`, Key Vault; yerelde süreç ömürlü. İstemci referansı `EnvelopeCrypto.SealRequest/OpenResponse` (F5 TurboModule bunu izler).
+**Alternatif:** HPKE (RFC 9180; .NET'te yerleşik yok, ek bağımlılık); JWE (kütüphane + daha büyük yüzey); yalnızca TLS (§8'e aykırı).

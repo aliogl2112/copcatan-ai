@@ -1,6 +1,6 @@
 # Sürümler
 
-Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her satır resmi kaynak veya paket kayıt defteri (npm, NuGet, PyPI, GitHub) sorgusuyla doğrulandı. Güncellerken tarihi ve kaynağı da güncelle.
+Kontrol tarihi: **2026-11-27** (F3 satırları; diğerleri 2026-11-26). Sürüm numarası hafızadan yazılmaz; her satır resmi kaynak veya paket kayıt defteri (npm, NuGet, PyPI, GitHub) sorgusuyla doğrulandı. Güncellerken tarihi ve kaynağı da güncelle.
 
 ## Mobil
 
@@ -40,6 +40,9 @@ Kontrol tarihi: **2026-11-26**. Sürüm numarası hafızadan yazılmaz; her sat�
 | Azure.Security.KeyVault.Keys | **4.10.2** | MIT. KEK wrap/unwrap RSA-OAEP-256 (ADR-013) | NuGet flat container + nuspec |
 | Google.Apis.PlayIntegrity.v1 | **1.78.0.4270** (Google.Apis/.Auth 1.78.0) | Apache-2.0. `decodeIntegrityToken` (ADR-016) | NuGet flat container + nuspec |
 | Testcontainers.Redis | **4.17.0** | MIT | NuGet |
+| Anthropic (resmi C# SDK) | **13.14.0** (Microsoft.Extensions.AI.Abstractions 10.5.1, System.Net.ServerSentEvents 10.0.1 geçişli) | Apache-2.0. Yayın 24.11.2026. LLM istemcisi, yapılandırılmış çıktı, prompt caching (ADR-017) | NuGet flat container + nuspec + registration `published`, 2026-11-27 |
+| Polly.Core | **8.9.1** | BSD-3-Clause. Yayın 07.11.2026. Timeout, jitter'lı retry, circuit breaker (ADR-017) | NuGet flat container + nuspec + registration `published`, 2026-11-27 |
+| LLM modelleri | birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5` | Varsayılanlar; AppConfig `ai.model.primary` / `ai.model.fallback` ile değişir. Kimlikler tarihsiz, son eki yok | claude-api skill model tablosu (önbellek 2026-11-03), 2026-11-27 |
 | Test konteyneri: Redis | `redis:8.12.0-alpine` | Yalnızca test (dağıtılmaz; Redis 8 lisansı AGPLv3/RSALv2/SSPLv1, test kullanımı etkilenmez). Bulutta Azure Managed Redis | Docker Hub tag listesi, 2026-11-26 |
 | dotnet-ef (yerel araç) | **10.0.15** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
 | Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.404-noble:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | Derleme aşaması | MCR tag list + manifest digest |
@@ -77,3 +80,13 @@ Kaynak: NuGet paket içi lisans dosyası / `nuspec` lisans ifadesi.
 | FluentValidation | 12.2.0 | Apache-2.0 | Uygun (ihtiyaç doğunca eklenir) |
 | Kullanılan tüm paketler | yukarıdaki tablo | MIT / Apache-2.0 | Uygun |
 | F2 geçişlileri: RESPite, Google.Apis, Google.Apis.Auth, Microsoft.Identity.Client, Newtonsoft.Json | 3.4.35 / 1.78.0 / 1.78.0 / MSAL 4.x / 13.x | MIT / Apache-2.0 / Apache-2.0 / MIT / MIT | Uygun (2026-11-26, nuspec) |
+
+## Lisans denetimi (F3, 2026-11-27)
+
+| Paket | Sürüm | Lisans | Karar |
+| --- | --- | --- | --- |
+| Anthropic | 13.14.0 | Apache-2.0 | Uygun |
+| Polly.Core | 8.9.1 | BSD-3-Clause | Uygun |
+| Microsoft.Extensions.AI.Abstractions (geçişli) | 10.5.1 | MIT | Uygun |
+| System.Net.ServerSentEvents (geçişli) | 10.0.1 | MIT | Uygun |
+| SixLabors.ImageSharp | 4.1.4 | Six Labors Split License 1.0 (paket içi LICENSE, 2026-11-27; Apache/MIT değil, ADR-008 kapsamında ticari koşul riski) | Kullanılmaz (ADR-008, ADR-021: sunucuda görsel çözülmez) |

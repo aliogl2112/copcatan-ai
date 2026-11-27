@@ -19,7 +19,7 @@ if echo "$staged" | grep -q '^mobile/'; then
   (cd mobile && npm run --silent lint && npm run --silent typecheck && npx jest --silent)
 fi
 
-if echo "$staged" | grep -q '^backend/'; then
+if echo "$staged" | grep -qE '^(backend|prompts)/'; then
   # Entegrasyon testleri Docker ister (Testcontainers, ADR-012)
   (cd backend && dotnet build Copcatan.slnx --nologo -v q && dotnet test --solution Copcatan.slnx --no-build)
 fi

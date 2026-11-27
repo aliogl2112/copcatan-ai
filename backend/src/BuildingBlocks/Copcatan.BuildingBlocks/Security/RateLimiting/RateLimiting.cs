@@ -78,11 +78,19 @@ public static class RateLimitPolicies
     public const string AuthDevice = "auth-device";
     public const string User = "user";
 
+    /// <summary>Analiz: dakikada 6 (§5); kullanıcı ve cihaz boyutunda ayrı sayılır.</summary>
+    public const string SuggestAnalyze = "suggest-analyze";
+
+    /// <summary>Ton düzeltme: analizden daha gevşek (§4.7).</summary>
+    public const string SuggestRefine = "suggest-refine";
+
     internal static readonly Dictionary<string, RateLimitPolicyOptions> Defaults = new(StringComparer.Ordinal)
     {
         [Auth] = new() { PermitLimit = 30, WindowSeconds = 60 },
         [AuthDevice] = new() { PermitLimit = 10, WindowSeconds = 60 },
         [User] = new() { PermitLimit = 120, WindowSeconds = 60 },
+        [SuggestAnalyze] = new() { PermitLimit = 6, WindowSeconds = 60 },
+        [SuggestRefine] = new() { PermitLimit = 30, WindowSeconds = 60 },
     };
 }
 

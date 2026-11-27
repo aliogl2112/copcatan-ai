@@ -1,0 +1,26 @@
+using Copcatan.Suggestions.Domain;
+
+namespace Copcatan.Suggestions.Application.Prompting;
+
+/// <summary>Sürümlü prompt paketi (<c>/prompts</c>, §4.4). Açılışta bir kez yüklenir ve doğrulanır.</summary>
+public sealed record PromptPack(string Version, string System, string Refine, IReadOnlyDictionary<ReplyLanguage, LanguagePack> Languages);
+
+/// <summary>Dil paketi: yerel stil paketi (<c>prompts/{dil}/style.md</c>) ve örnekler.</summary>
+public sealed record LanguagePack(ReplyLanguage Language, string Style, IReadOnlyList<FewShotExample> Examples);
+
+/// <summary>Bir örnek: ekran bağlamı (görselin veya sohbetin metin tarifi) ve her tondan bir öneri.</summary>
+public sealed record FewShotExample(string Id, DetectedMode Mode, string AgeBand, string Stage, string Context, string Distant, string Bold, string Flirty)
+{
+    public IReadOnlyList<(SuggestionStyle Tone, string Text)> Suggestions =>
+        [(SuggestionStyle.Distant, Distant), (SuggestionStyle.Bold, Bold), (SuggestionStyle.Flirty, Flirty)];
+}
+
+public interface IPromptLibrary
+{
+    PromptPack Current { get; }
+}
+
+public static class PromptRules
+{
+    public const int MinExamplesPerLanguage = 30;
+}
