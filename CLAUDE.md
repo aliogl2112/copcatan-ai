@@ -1,6 +1,6 @@
 # çöpçatan.ai: Claude çalışma kılavuzu
 
-Android'e özel AI sohbet/fotoğraf cevap asistanı. Kullanıcı yüzen baloncuğa dokunur, uygulama ekranı okur, 3 cevap önerir (Mesafeli, Cüretkar, Flörtöz) ve ton düzeltme sunar. Mesajı kullanıcı gönderir, uygulama göndermez.
+Android'e özel AI sohbet/fotoğraf/profil cevap asistanı. Kullanıcı yüzen baloncuğa dokunur, seçenekleri belirleyip Üret'e basar; uygulama ekranı okur, 3 cevap önerir (Mesafeli, Cüretkar, Flörtöz) ve ton düzeltme sunar. Kullanıcı mesaj hakkı (kredi paketi) satın alır, abonelik yok. Mesajı kullanıcı gönderir, uygulama göndermez.
 
 Ürünün tek doğruluk kaynağı: `docs/PRODUCT_PROMPT.md`. Tamamını okuma. Gereken bölümü bul: `grep -n "^## " docs/PRODUCT_PROMPT.md`, sonra yalnızca o bölümü `offset/limit` ile oku.
 
@@ -51,10 +51,11 @@ Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: <hash> <mesaj>
 - Yalnızca 18+. Yaş kapısı girişten önce. Reşit olmayan kullanıcıya veya karşı tarafa öneri üretilmez.
 - Cinsel olarak açık metin üretme. "Flörtöz" imalı seviyede kalır (Google Play politikası).
 - Karşı taraf rahatsızsa flörtöz/cüretkar öneri yok, yalnızca toparlama; kesin dille konuşmak istemiyorsa hiç öneri yok, kullanıcı uyarılır (PRODUCT_PROMPT §4.8, ADR-033). Karar sunucuda uygulanır.
-- Uygulama kendiliğinden analiz etmez, cevap yazmaz, mesaj göndermez. Yalnızca baloncuğa dokunulunca çalışır.
+- Uygulama kendiliğinden analiz etmez, cevap yazmaz, mesaj göndermez, mesaj hakkı harcamaz. Baloncuğa dokunmak yalnızca paneli açar; ekran okuma ve hak tüketimi yalnızca kullanıcı Üret'e basınca olur.
 - Erişilebilirlik servisi (AccessibilityService) kullanma.
 - Ekran görüntüsü JS köprüsüne girmez, diske yazılmaz, sunucuda saklanmaz, loglanmaz.
 - Kart bilgisi hiçbir yerde alınmaz, saklanmaz, loglanmaz. Ödeme yalnızca Google Play.
+- Mesaj hakkı bakiyesi yalnızca sunucu defterinde (değişmez hareket kayıtları); istemciye güvenilmez. Yalnızca başarılı üretim hak düşer, maliyetler ve paket hakları config'ten gelir, koda sabit yazılmaz.
 
 **Arayüz**
 - Spinner yasak (`ActivityIndicator`, `CircularProgressIndicator`, `ProgressBar`). API beklerken her zaman `Skeleton`.

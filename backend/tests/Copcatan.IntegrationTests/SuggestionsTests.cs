@@ -41,14 +41,15 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task Abonelik_yoksa_403_entitlement_required()
+    public async Task Hak_yoksa_402_insufficient_credits_ve_hak_dusmez()
     {
         var client = await ClientAsync(premium: false);
 
         var (response, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr, SuggestionsClient.Png(), Ct);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal("entitlement_required", await AuthClient.ProblemCodeAsync(response, Ct));
+        Assert.Equal(HttpStatusCode.PaymentRequired, response.StatusCode);
+        Assert.Equal("insufficient_credits", await AuthClient.ProblemCodeAsync(response, Ct));
+        Assert.Equal(0, await client.BalanceAsync(Ct));
     }
 
     [Theory]
@@ -169,13 +170,14 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task Gunluk_kota_dolunca_429_basarisiz_uretim_kotadan_dusmez()
+    public async Task Iade_penceresinde_gunluk_sinir_dolunca_429_basarisiz_uretim_sayilmaz()
     {
         await using var factory = new ApiFactory(fixture.SqlConnectionString, fixture.RedisConnectionString, settings: new Dictionary<string, string>
         {
-            ["Usage:DailyAnalysisLimit"] = "1",
+            ["Credits:RefundWindow:DailyLimit"] = "1",
         });
         var client = await ClientAsync(factory: factory);
+        await client.AddRecentPurchaseAsync(Ct);
 
         var (down, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr, SuggestionsClient.Png("MODE=down"), Ct);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, down.StatusCode);

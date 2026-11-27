@@ -7,8 +7,10 @@ using System.Text.Json;
 using Copcatan.BuildingBlocks.Security.Envelope;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.Subscriptions.Domain;
+using Copcatan.Subscriptions.Infrastructure.Billing;
 using Copcatan.Subscriptions.Infrastructure.Persistence;
 using Copcatan.Suggestions.Infrastructure.Endpoints;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Copcatan.IntegrationTests;
@@ -49,6 +51,10 @@ public sealed class SuggestionsClient
         {
             await client.GrantPremiumAsync(ct);
         }
+        else
+        {
+            await client.DrainCreditsAsync(ct);
+        }
 
         return client;
     }
@@ -64,16 +70,29 @@ public sealed class SuggestionsClient
         return data;
     }
 
-    public async Task GrantPremiumAsync(CancellationToken ct)
+    /// <summary>Test için bol hak (girişte gelen 10 hoş geldin hakkına ek): satın alma hareketi olarak deftere yazılır.</summary>
+    public async Task GrantPremiumAsync(CancellationToken ct) =>
+        await _factory.Services.GetRequiredService<CreditWallet>().ApplyAsync(UserId, CreditEntryKind.Purchase, 1000, $"test:{Guid.NewGuid():N}", ct);
+
+    /// <summary>Bakiyeyi sıfırlar (hoş geldin hakkı dahil): hak yokken davranışı denemek için.</summary>
+    public async Task DrainCreditsAsync(CancellationToken ct)
+    {
+        using var scope = _factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<SubscriptionsDbContext>().CreditBalances
+            .Where(b => b.UserId == UserId).ExecuteUpdateAsync(u => u.SetProperty(b => b.Balance, 0), ct);
+    }
+
+    /// <summary>İade penceresindeki (son 48 sa) bir satın alımı taklit eder: günlük sınır devreye girer.</summary>
+    public async Task AddRecentPurchaseAsync(CancellationToken ct)
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SubscriptionsDbContext>();
-        var now = DateTimeOffset.UtcNow;
-        var subscription = Subscription.Start(UserId, "cop_premium", RandomNumberGenerator.GetBytes(32), RandomNumberGenerator.GetBytes(40), 1, now.AddDays(-1));
-        subscription.Apply(SubscriptionState.InTrial, "monthly", true, now.AddDays(6), true, e => e.AddMonths(-1), now);
-        db.Subscriptions.Add(subscription);
+        db.CreditPurchases.Add(CreditPurchase.Credit(UserId, "credits_50", RandomNumberGenerator.GetBytes(32), RandomNumberGenerator.GetBytes(40), 1, 50, DateTimeOffset.UtcNow.AddHours(-1)));
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task<int> BalanceAsync(CancellationToken ct) =>
+        await _factory.Services.GetRequiredService<CreditWallet>().GetBalanceAsync(UserId, ct);
 
     public async Task<EnvelopePublicKey> EnvelopeKeyAsync(CancellationToken ct)
     {

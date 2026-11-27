@@ -1,25 +1,15 @@
 import { requireOptionalNativeModule } from 'expo';
 
 /**
- * Google Play Billing yerel modülü (ADR-036, Billing Library 9.1.0). Fiyatlar `ProductDetails`'ten gelir;
- * acknowledge sunucuda yapılır. Satın alma token'ı yalnızca sunucuya gönderilir, loglanmaz, saklanmaz.
+ * Google Play Billing yerel modülü (ADR-036, ADR-038; Billing Library 9.1.0), tüketilebilir mesaj hakkı paketleri.
+ * Fiyatlar `ProductDetails`'ten gelir; doğrulama, kredilendirme ve consume sunucuda yapılır. Satın alma token'ı yalnızca
+ * sunucuya gönderilir, loglanmaz, saklanmaz.
  */
-export type PricingPhase = {
+export type StoreProduct = {
+  productId: string;
   formattedPrice: string;
   priceAmountMicros: number;
   priceCurrencyCode: string;
-  /** ISO 8601 süre (ör. `P1W`, `P1M`, `P1Y`, `P7D`). */
-  billingPeriod: string;
-  billingCycleCount: number;
-  /** 1 sınırsız yenilenen, 2 sınırlı, 3 yenilenmeyen (Play `RecurrenceMode`). */
-  recurrenceMode: number;
-};
-
-export type SubscriptionOffer = {
-  basePlanId: string;
-  offerId: string | null;
-  offerToken: string;
-  pricingPhases: PricingPhase[];
 };
 
 export type NativePurchase = {
@@ -27,7 +17,6 @@ export type NativePurchase = {
   products: string[];
   state: 'purchased' | 'pending' | 'unknown';
   acknowledged: boolean;
-  autoRenewing: boolean;
 };
 
 export type PurchaseStatus =
@@ -38,14 +27,10 @@ export type PurchaseResult = { status: PurchaseStatus; purchases: NativePurchase
 type Subscription = { remove(): void };
 
 type BillingNative = {
-  getPlansAsync(productId: string): Promise<SubscriptionOffer[]>;
-  purchaseAsync(
-    productId: string,
-    offerToken: string,
-    obfuscatedAccountId: string,
-    oldPurchaseToken: string | null,
-  ): Promise<PurchaseResult>;
-  queryActivePurchasesAsync(): Promise<NativePurchase[]>;
+  getAndroidId(): string | null;
+  getProductsAsync(productIds: string[]): Promise<StoreProduct[]>;
+  purchaseAsync(productId: string, obfuscatedAccountId: string): Promise<PurchaseResult>;
+  queryUnconsumedPurchasesAsync(): Promise<NativePurchase[]>;
   addListener(
     event: 'onPurchasesUpdated',
     listener: (result: PurchaseResult) => void,
@@ -71,24 +56,30 @@ export function isBillingAvailable(): boolean {
   return native !== null;
 }
 
-export async function getPlansAsync(productId: string): Promise<SubscriptionOffer[]> {
+/**
+ * Uygulamaya özgü Android ID (reklam kimliği değil). Yalnızca dolandırıcılık önleme için girişte sunucuya gider; sunucu
+ * yalnızca blind index tutar (ADR-038). Modül yoksa `null`.
+ */
+export function getAndroidId(): string | null {
+  return native?.getAndroidId() ?? null;
+}
+
+export async function getProductsAsync(productIds: string[]): Promise<StoreProduct[]> {
   if (!native) throw unavailable();
-  return native.getPlansAsync(productId);
+  return native.getProductsAsync(productIds);
 }
 
 export async function purchaseAsync(
   productId: string,
-  offerToken: string,
   obfuscatedAccountId: string,
-  oldPurchaseToken: string | null = null,
 ): Promise<PurchaseResult> {
   if (!native) throw unavailable();
-  return native.purchaseAsync(productId, offerToken, obfuscatedAccountId, oldPurchaseToken);
+  return native.purchaseAsync(productId, obfuscatedAccountId);
 }
 
-export async function queryActivePurchasesAsync(): Promise<NativePurchase[]> {
+export async function queryUnconsumedPurchasesAsync(): Promise<NativePurchase[]> {
   if (!native) throw unavailable();
-  return native.queryActivePurchasesAsync();
+  return native.queryUnconsumedPurchasesAsync();
 }
 
 /** Akış dışı satın alma güncellemeleri (ör. bekleyen ödeme tamamlandı). */

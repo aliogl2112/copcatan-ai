@@ -12,7 +12,13 @@ export type TokenResponse = {
   isNewUser: boolean;
 };
 
-export type GoogleSignInBody = { idToken: string; adultConfirmed: boolean; termsVersion: string };
+/** `deviceSignal`: Android ID, yalnızca dolandırıcılık önleme (ADR-038); sunucu blind index tutar. */
+export type GoogleSignInBody = {
+  idToken: string;
+  adultConfirmed: boolean;
+  termsVersion: string;
+  deviceSignal?: string;
+};
 
 export type MeResponse = {
   id: string;

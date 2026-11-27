@@ -1,45 +1,56 @@
 import { authorizedRequest } from '../auth/authApi';
 
-/** Backend `SubscriptionsEndpoints.cs` sözleşmesi (camelCase). */
-export type SubscriptionStatusCode =
-  'none' | 'trial' | 'active' | 'grace' | 'on_hold' | 'canceled' | 'expired' | 'revoked';
+/** Backend `CreditsEndpoints.cs` sözleşmesi (camelCase, ADR-038). */
+export type CreditPackage = { productId: string; credits: number };
 
-export type QuotaStatus = {
-  limit: number;
-  remaining: number;
-  periodEndsAt: string | null;
-  isTrial: boolean;
+export type ProfileTier = { maxScreens: number; cost: number };
+
+export type CreditCosts = {
+  analyze: number;
+  refine: number;
+  freeRefinesPerAnalysis: number;
+  profileTiers: ProfileTier[];
 };
 
-export type SubscriptionStatus = {
-  status: SubscriptionStatusCode;
-  entitled: boolean;
-  plan: string | null;
-  expiresAt: string | null;
-  autoRenewing: boolean;
-  quota: QuotaStatus | null;
-  productId: string;
+export type CreditStatus = {
+  balance: number;
+  /** Yalnızca yerel geliştirme (`Credits:Mode=Free`). */
+  unlimited: boolean;
+  packages: CreditPackage[];
+  costs: CreditCosts;
   packageName: string;
   obfuscatedAccountId: string;
 };
 
-export const subscriptionQueryKey = ['subscription'] as const;
+export type LedgerEntry = {
+  kind: 'welcome' | 'purchase' | 'consume' | 'refund' | 'void' | 'other';
+  delta: number;
+  createdAt: string;
+};
 
-export function fetchSubscriptionStatus(): Promise<SubscriptionStatus> {
-  return authorizedRequest<SubscriptionStatus>('/v1/subscriptions/me');
+export const creditsQueryKey = ['credits'] as const;
+
+export function fetchCredits(): Promise<CreditStatus> {
+  return authorizedRequest<CreditStatus>('/v1/credits/me');
 }
 
-/** Satın alma token'ı sunucuda Play Developer API ile doğrulanır ve onaylanır; istemciye güvenilmez. */
-export function verifyPurchase(purchaseToken: string): Promise<SubscriptionStatus> {
-  return authorizedRequest<SubscriptionStatus>('/v1/subscriptions/verify', {
+export function fetchLedger(): Promise<LedgerEntry[]> {
+  return authorizedRequest<LedgerEntry[]>('/v1/credits/ledger');
+}
+
+/** Satın alma token'ı sunucuda Play Developer API ile doğrulanır, hak deftere yazılır ve consume edilir; istemciye güvenilmez. */
+export function verifyPurchase(productId: string, purchaseToken: string): Promise<CreditStatus> {
+  return authorizedRequest<CreditStatus>('/v1/credits/purchases', {
     method: 'POST',
-    body: { purchaseToken },
+    body: { productId, purchaseToken },
   });
 }
 
-export function restorePurchases(purchaseTokens: string[]): Promise<SubscriptionStatus> {
-  return authorizedRequest<SubscriptionStatus>('/v1/subscriptions/restore', {
+export function restorePurchases(
+  purchases: { productId: string; purchaseToken: string }[],
+): Promise<CreditStatus> {
+  return authorizedRequest<CreditStatus>('/v1/credits/restore', {
     method: 'POST',
-    body: { purchaseTokens },
+    body: { purchases },
   });
 }

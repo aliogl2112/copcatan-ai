@@ -1,0 +1,6 @@
+# ADR-039: Profil analizi iki aşamalı okuma, repost kuralları ve maliyet
+Tarih: 2026-11-27 | Durum: Kabul (uygulama F6.3)
+
+**Bağlam:** Nadiren hikâye atan birine ilk DM için profil okunmalı; profilde onlarca öne çıkarılan ve repost olabilir. Erişilebilirlik/kazıma yasak; tek çağrıda 20+ görsel yavaş ve pahalı, repostlar (mizah, hüzün, shitpost) modeli yanıltabilir.
+**Karar:** Kullanıcı "Ekran ekle" ile en fazla `Profile:MaxScreens` (50) ekran toplar. Her ekran anında zarf şifrelemesiyle gider, ucuz model (`Profile:NotesModel`, Haiku 5.5) kaynak/tür etiketli kısa notlar çıkarır, görüntü atılır; notlar şifreli `profile_token` (15 dk, kullanıcı+cihaz AAD) ile istemci belleğinde taşınır. Üret'te ana model yalnızca notlardan 3 DM üretir. Kendi içerik birincil; repost yardımcı: ilgi repostu tekrar ederse, mizah yalnızca tarz ipucu, hüzün/ruh hâli ve hassas konular hiç kullanılmaz, repost doğrudan anılmaz. Maliyet (1 $ = 50,8 TL): not ≈ 0,01 TL/ekran, üretim Opus 5.5 ≈ 1,5–2,5 TL; hak kademesi 1–5/6–20/21–50 ekran = 1/2/3 hak (`Credits:ProfileTiers`).
+**Alternatif:** Tek çağrıda tüm görseller (20 ekranda ≈ 5,4 TL, yavaş, seçicilik düşer); uygulamanın kendisinin kaydırması (erişilebilirlik gerekir, yasak); repostları hiç okumamak (kullanıcı seçebilir: repost ekranı eklemezse okunmaz).

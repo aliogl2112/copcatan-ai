@@ -1,6 +1,7 @@
 namespace Copcatan.Subscriptions.Domain;
 
 /// <summary>
+/// KULLANILMIYOR (ADR-038: abonelik yerine mesaj hakkı). Tablo silme migration'ı kullanıcı onayı bekliyor; o zamana kadar eşleme durur.
 /// Kullanıcının Play aboneliği. Satın alma token'ı SHA-256 özeti (tekil arama) ve şifreli kopyası (acknowledge ve
 /// yeniden senkron için, ADR-037) olarak tutulur; düz hâli saklanmaz, loglanmaz.
 /// Yetki (entitlement) sunucuda bu kayıttan hesaplanır, istemciye güvenilmez (§7).

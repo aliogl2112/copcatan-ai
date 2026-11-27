@@ -16,7 +16,7 @@ public sealed class UsageModule : IModule
         services.AddModuleDbContext<UsageDbContext>(UsageDbContext.Schema);
         services.AddOptions<UsageQuotaOptions>()
             .Bind(configuration.GetSection(UsageQuotaOptions.SectionName))
-            .Validate(o => o.DailyAnalysisLimit > 0 && o.RefinesPerAnalysis is > 0 and <= 100, "Usage kota ayarları geçersiz.")
+            .Validate(o => o.RefinesPerAnalysis is > 0 and <= 100 && o.AlertDailyAnalyses >= 0, "Usage ayarları geçersiz.")
             .ValidateOnStart();
         services.AddSingleton<IUsageQuota, UsageQuota>();
     }

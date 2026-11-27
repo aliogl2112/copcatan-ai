@@ -18,18 +18,16 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../src/billing/billingApi', () => ({
-  subscriptionQueryKey: ['subscription'],
-  fetchSubscriptionStatus: jest.fn(async () => ({
-    status: 'trial',
-    entitled: true,
-    plan: 'weekly',
-    expiresAt: '2026-12-04T10:00:00Z',
-    autoRenewing: true,
-    quota: { limit: 15, remaining: 12, periodEndsAt: '2026-12-04T10:00:00Z', isTrial: true },
-    productId: 'cop_premium',
+  creditsQueryKey: ['credits'],
+  fetchCredits: jest.fn(async () => ({
+    balance: 10,
+    unlimited: false,
+    packages: [{ productId: 'credits_50', credits: 50 }],
+    costs: { analyze: 1, refine: 1, freeRefinesPerAnalysis: 3, profileTiers: [] },
     packageName: 'ai.copcatan.app',
     obfuscatedAccountId: 'a'.repeat(64),
   })),
+  fetchLedger: jest.fn(async () => []),
   verifyPurchase: jest.fn(),
   restorePurchases: jest.fn(),
 }));

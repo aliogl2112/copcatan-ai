@@ -42,8 +42,8 @@ public sealed class ApiFactory(
         builder.UseSetting("GoogleAuth:ClientIds:0", TestGoogle.ClientId);
         builder.UseSetting("PlayIntegrity:Mode", "Enforce");
         builder.UseSetting("PlayIntegrity:PackageName", FakePlayIntegrityClient.PackageName);
-        builder.UseSetting("Subscriptions:Rtdn:Audience", TestPubSubKeyProvider.Audience);
-        builder.UseSetting("Subscriptions:Rtdn:ServiceAccountEmail", TestPubSubKeyProvider.ServiceAccount);
+        builder.UseSetting("Credits:Rtdn:Audience", TestPubSubKeyProvider.Audience);
+        builder.UseSetting("Credits:Rtdn:ServiceAccountEmail", TestPubSubKeyProvider.ServiceAccount);
         foreach (var policy in new[] { "auth", "auth-device", "user", "suggest-analyze", "suggest-refine", "billing" })
         {
             builder.UseSetting($"RateLimiting:Policies:{policy}:PermitLimit", "100000");

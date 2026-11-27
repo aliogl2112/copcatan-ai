@@ -22,8 +22,8 @@ import {
 } from '../../modules/overlay';
 
 import { warmUpIntegrity } from '../auth/integrity';
-import { fetchSubscriptionStatus, subscriptionQueryKey } from '../billing/billingApi';
-import { syncUnacknowledged, verifyUnacknowledged } from '../billing/purchase';
+import { creditsQueryKey } from '../billing/billingApi';
+import { completePurchases } from '../billing/purchase';
 import { useSession } from '../auth/session';
 import { i18n } from '../i18n';
 import { initOverlaySession } from '../overlay/overlaySession';
@@ -44,27 +44,20 @@ function useOverlayPreferenceBridge() {
 }
 
 /**
- * Girişli açılışta onaylanmamış Play satın alımları sunucuya doğrulatılır (ödeme sonrası ağ koptuysa) ve akış dışı
- * satın alma güncellemeleri (bekleyen ödeme tamamlandı) dinlenir. Yetki her zaman sunucudan okunur.
+ * Girişli açılışta yarım kalmış (consume edilmemiş) Play satın alımları sunucuya tamamlatılır (ödeme sonrası ağ koptuysa)
+ * ve akış dışı satın alma güncellemeleri (bekleyen ödeme tamamlandı) dinlenir. Bakiye her zaman sunucudan okunur.
  */
 function usePurchaseSync(signedIn: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!signedIn) return undefined;
-    let productId: string | undefined;
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: subscriptionQueryKey });
-    void fetchSubscriptionStatus()
-      .then(async (status) => {
-        productId = status.productId;
-        if (await syncUnacknowledged(status.productId)) refresh();
-      })
-      .catch(() => undefined);
-    const sub = addPurchasesUpdatedListener((result) => {
-      if (productId)
-        void verifyUnacknowledged(result.purchases, productId).then(
-          (changed) => changed && refresh(),
-        );
-    });
+    const refresh = (changed: boolean) => {
+      if (changed) void queryClient.invalidateQueries({ queryKey: creditsQueryKey });
+    };
+    void completePurchases().then(refresh);
+    const sub = addPurchasesUpdatedListener(
+      (result) => void completePurchases(result.purchases).then(refresh),
+    );
     return () => sub.remove();
   }, [signedIn, queryClient]);
 }
@@ -124,7 +117,8 @@ function RootStack() {
           <Stack.Screen name="index" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="capture-consent" />
-          <Stack.Screen name="paywall" />
+          <Stack.Screen name="store" />
+          <Stack.Screen name="credit-history" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" />

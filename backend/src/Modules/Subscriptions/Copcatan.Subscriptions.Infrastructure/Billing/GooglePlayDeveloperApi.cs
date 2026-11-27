@@ -11,22 +11,21 @@ using Microsoft.Extensions.Options;
 namespace Copcatan.Subscriptions.Infrastructure.Billing;
 
 /// <summary>
-/// <c>purchases.subscriptionsv2.get</c> ve <c>purchases.subscriptions.acknowledge</c>. Hata metni token içerebilir;
-/// yalnızca HTTP durum kodu loglanır.
+/// <c>purchases.products.get</c> ve <c>purchases.products.consume</c>. Hata metni token içerebilir; yalnızca HTTP durum kodu loglanır.
 /// </summary>
-internal sealed partial class GooglePlayDeveloperApi(IOptionsMonitor<SubscriptionOptions> options, ILogger<GooglePlayDeveloperApi> logger)
+internal sealed partial class GooglePlayDeveloperApi(IOptionsMonitor<CreditOptions> options, ILogger<GooglePlayDeveloperApi> logger)
     : IPlayDeveloperApi, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private AndroidPublisherService? _service;
 
-    public async Task<PlaySubscription?> GetSubscriptionAsync(string purchaseToken, CancellationToken cancellationToken)
+    public async Task<PlayProductPurchase?> GetProductAsync(string productId, string purchaseToken, CancellationToken cancellationToken)
     {
         var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
-        SubscriptionPurchaseV2 purchase;
+        ProductPurchase purchase;
         try
         {
-            purchase = await service.Purchases.Subscriptionsv2.Get(options.CurrentValue.PackageName, purchaseToken)
+            purchase = await service.Purchases.Products.Get(options.CurrentValue.PackageName, productId, purchaseToken)
                 .ExecuteAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Gone)
@@ -39,28 +38,21 @@ internal sealed partial class GooglePlayDeveloperApi(IOptionsMonitor<Subscriptio
             throw Unavailable(ex);
         }
 
-        var item = purchase.LineItems?.FirstOrDefault();
-        return new PlaySubscription(
-            MapState(purchase.SubscriptionState),
-            item?.ProductId,
-            item?.OfferDetails?.BasePlanId,
-            purchase.StartTimeDateTimeOffset,
-            item?.ExpiryTimeDateTimeOffset,
-            item?.AutoRenewingPlan?.AutoRenewEnabled == true,
-            item?.OfferPhase?.FreeTrial is not null,
-            purchase.AcknowledgementState == "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-            purchase.LinkedPurchaseToken,
-            purchase.ExternalAccountIdentifiers?.ObfuscatedExternalAccountId,
-            purchase.TestPurchase is not null);
+        return new PlayProductPurchase(
+            purchase.PurchaseState switch { 0 => PlayProductState.Purchased, 1 => PlayProductState.Canceled, 2 => PlayProductState.Pending, _ => PlayProductState.Unknown },
+            purchase.ConsumptionState == 1,
+            purchase.Quantity is > 0 and var q ? q : 1,
+            purchase.ObfuscatedExternalAccountId,
+            purchase.PurchaseTimeMillis is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null,
+            purchase.PurchaseType == 0);
     }
 
-    public async Task<bool> AcknowledgeAsync(string productId, string purchaseToken, CancellationToken cancellationToken)
+    public async Task<bool> ConsumeAsync(string productId, string purchaseToken, CancellationToken cancellationToken)
     {
         var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await service.Purchases.Subscriptions
-                .Acknowledge(new SubscriptionPurchasesAcknowledgeRequest(), options.CurrentValue.PackageName, productId, purchaseToken)
+            await service.Purchases.Products.Consume(options.CurrentValue.PackageName, productId, purchaseToken)
                 .ExecuteAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
@@ -70,7 +62,7 @@ internal sealed partial class GooglePlayDeveloperApi(IOptionsMonitor<Subscriptio
         }
         catch (GoogleApiException ex)
         {
-            // Kalıcı ret (ör. zaten onaylanmış): çağıran durumu yeniden okur.
+            // Kalıcı ret (ör. zaten consume edildi): çağıran durumu yeniden okur.
             LogRejected(logger, (int)ex.HttpStatusCode);
             return false;
         }
@@ -81,19 +73,6 @@ internal sealed partial class GooglePlayDeveloperApi(IOptionsMonitor<Subscriptio
         _service?.Dispose();
         _gate.Dispose();
     }
-
-    internal static PlaySubscriptionState MapState(string? state) => state switch
-    {
-        "SUBSCRIPTION_STATE_PENDING" => PlaySubscriptionState.Pending,
-        "SUBSCRIPTION_STATE_ACTIVE" => PlaySubscriptionState.Active,
-        "SUBSCRIPTION_STATE_PAUSED" => PlaySubscriptionState.Paused,
-        "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" => PlaySubscriptionState.InGracePeriod,
-        "SUBSCRIPTION_STATE_ON_HOLD" => PlaySubscriptionState.OnHold,
-        "SUBSCRIPTION_STATE_CANCELED" => PlaySubscriptionState.Canceled,
-        "SUBSCRIPTION_STATE_EXPIRED" => PlaySubscriptionState.Expired,
-        "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED" => PlaySubscriptionState.PendingPurchaseCanceled,
-        _ => PlaySubscriptionState.Unspecified,
-    };
 
     private static bool IsTransient(Exception ex, CancellationToken cancellationToken) => ex switch
     {

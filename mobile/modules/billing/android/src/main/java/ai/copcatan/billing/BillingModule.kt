@@ -1,5 +1,7 @@
 package ai.copcatan.billing
 
+import android.annotation.SuppressLint
+import android.provider.Settings
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
@@ -17,9 +19,10 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Google Play Billing Library 9.1.0 (PRODUCT_PROMPT §7, ADR-036). Fiyatlar yalnızca `ProductDetails`'ten okunur,
- * uygulamada üretilmez. Acknowledge istemcide yapılmaz: token sunucuya gider, sunucu Play Developer API ile doğrular
- * ve onaylar. Kart bilgisi Play'in kendi sayfasında kalır; bu modül görmez. Token loglanmaz.
+ * Google Play Billing Library 9.1.0, tüketilebilir mesaj hakkı paketleri (PRODUCT_PROMPT §7, ADR-036, ADR-038).
+ * Fiyatlar yalnızca `ProductDetails`'ten okunur, uygulamada üretilmez. Consume ve onay istemcide yapılmaz: token sunucuya
+ * gider, sunucu Play Developer API ile doğrular, hakkı deftere yazar ve consume eder. Kart bilgisi Play'in kendi sayfasında
+ * kalır. Token loglanmaz.
  */
 class BillingModule : Module() {
   private var client: BillingClient? = null
@@ -42,30 +45,35 @@ class BillingModule : Module() {
     Name("CopcatanBilling")
     Events(EVENT_PURCHASES_UPDATED)
 
-    AsyncFunction("getPlansAsync") { productId: String, promise: Promise ->
+    /**
+     * Uygulamaya özgü Android ID (reklam kimliği değil; yeniden kurulumda değişmez). Yalnızca dolandırıcılık önleme için
+     * girişte sunucuya gider, sunucu yalnızca blind index tutar (ADR-038, Data Safety beyanı).
+     */
+    @SuppressLint("HardwareIds")
+    Function("getAndroidId") {
+      val context = appContext.reactContext ?: return@Function null
+      Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+    }
+
+    AsyncFunction("getProductsAsync") { productIds: List<String>, promise: Promise ->
       withClient(promise) { billing ->
-        val product = QueryProductDetailsParams.Product.newBuilder()
-          .setProductId(productId)
-          .setProductType(BillingClient.ProductType.SUBS)
-          .build()
-        val params = QueryProductDetailsParams.newBuilder().setProductList(listOf(product)).build()
+        val products = productIds.map {
+          QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.INAPP).build()
+        }
+        val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
         billing.queryProductDetailsAsync(params) { result, details ->
           if (result.responseCode != BillingResponseCode.OK) {
             promise.reject(BillingException(codeOf(result.responseCode), "Ürün bilgisi alınamadı"))
             return@queryProductDetailsAsync
           }
-          val found = details.productDetailsList.firstOrNull { it.productId == productId }
-          if (found == null) {
-            promise.reject(BillingException(PRODUCT_NOT_FOUND, "Ürün bulunamadı"))
-            return@queryProductDetailsAsync
-          }
-          productDetails[productId] = found
-          promise.resolve((found.subscriptionOfferDetails ?: emptyList()).map(::offerToMap))
+          val list = details.productDetailsList
+          list.forEach { productDetails[it.productId] = it }
+          promise.resolve(list.mapNotNull(::productToMap))
         }
       }
     }
 
-    AsyncFunction("purchaseAsync") { productId: String, offerToken: String, obfuscatedAccountId: String, oldPurchaseToken: String?, promise: Promise ->
+    AsyncFunction("purchaseAsync") { productId: String, obfuscatedAccountId: String, promise: Promise ->
       val activity = appContext.currentActivity
       val details = productDetails[productId]
       if (activity == null || details == null) {
@@ -77,24 +85,14 @@ class BillingModule : Module() {
         return@AsyncFunction
       }
       withClient(promise) { billing ->
-        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-          .setProductDetails(details)
-          .setOfferToken(offerToken)
-          .build()
+        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details)
+        details.oneTimePurchaseOfferDetails?.offerToken?.let { productParams.setOfferToken(it) }
         val flow = BillingFlowParams.newBuilder()
-          .setProductDetailsParamsList(listOf(productParams))
+          .setProductDetailsParamsList(listOf(productParams.build()))
           .setObfuscatedAccountId(obfuscatedAccountId)
-        if (!oldPurchaseToken.isNullOrEmpty()) {
-          // Plan değişikliği: yeni token eskisini linkedPurchaseToken ile devralır; sunucu eski kaydı kapatır.
-          flow.setSubscriptionUpdateParams(
-            BillingFlowParams.SubscriptionUpdateParams.newBuilder()
-              .setOldPurchaseToken(oldPurchaseToken)
-              .setSubscriptionReplacementMode(BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION)
-              .build(),
-          )
-        }
+          .build()
         pendingPurchase = promise
-        val launch = billing.launchBillingFlow(activity, flow.build())
+        val launch = billing.launchBillingFlow(activity, flow)
         if (launch.responseCode != BillingResponseCode.OK) {
           pendingPurchase = null
           promise.resolve(mapOf("status" to statusOf(launch.responseCode), "purchases" to emptyList<Map<String, Any?>>()))
@@ -102,9 +100,10 @@ class BillingModule : Module() {
       }
     }
 
-    AsyncFunction("queryActivePurchasesAsync") { promise: Promise ->
+    /** Henüz consume edilmemiş satın alımlar (sunucu doğrulaması yarım kaldıysa); geri yükleme için. */
+    AsyncFunction("queryUnconsumedPurchasesAsync") { promise: Promise ->
       withClient(promise) { billing ->
-        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
         billing.queryPurchasesAsync(params) { result, purchases ->
           if (result.responseCode == BillingResponseCode.OK) {
             promise.resolve(purchases.map(::toMap))
@@ -191,24 +190,17 @@ class BillingModule : Module() {
         else -> "unknown"
       },
       "acknowledged" to purchase.isAcknowledged,
-      "autoRenewing" to purchase.isAutoRenewing,
     )
 
-    fun offerToMap(offer: ProductDetails.SubscriptionOfferDetails): Map<String, Any?> = mapOf(
-      "basePlanId" to offer.basePlanId,
-      "offerId" to offer.offerId,
-      "offerToken" to offer.offerToken,
-      "pricingPhases" to offer.pricingPhases.pricingPhaseList.map { phase ->
-        mapOf(
-          "formattedPrice" to phase.formattedPrice,
-          "priceAmountMicros" to phase.priceAmountMicros.toDouble(),
-          "priceCurrencyCode" to phase.priceCurrencyCode,
-          "billingPeriod" to phase.billingPeriod,
-          "billingCycleCount" to phase.billingCycleCount,
-          "recurrenceMode" to phase.recurrenceMode,
-        )
-      },
-    )
+    fun productToMap(details: ProductDetails): Map<String, Any?>? {
+      val offer = details.oneTimePurchaseOfferDetails ?: return null
+      return mapOf(
+        "productId" to details.productId,
+        "formattedPrice" to offer.formattedPrice,
+        "priceAmountMicros" to offer.priceAmountMicros.toDouble(),
+        "priceCurrencyCode" to offer.priceCurrencyCode,
+      )
+    }
   }
 }
 
