@@ -1,7 +1,7 @@
 # İlerleme
 ## Şu an
 Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son commit: bu commit
-Üzerinde çalışılan: F9: hesap silme, rıza, Bildir uçları tamam; sırada overlay 👍/👎/Bildir arayüzü, gizlilik belgeleri ve Data Safety envanteri. F8 taslak PR #16 CI yeşil
+Üzerinde çalışılan: F9 ücretsiz kısım: hesap silme, rıza, Bildir (uç + overlay), veri envanteri ve Data Safety taslağı tamam; taslak PR açık. Kalan F9: Ayarlar'da rıza geri çekme arayüzü, veri dışa aktarma, aydınlatma metni ve gizlilik politikası (veri sorumlusu bilgisi + hukukçu), hesap silme web sayfası ve canlı URL'ler (alan adı), Play beyan metinleri ve demo video senaryosu (`docs/play/`), mağaza metinleri, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
 1. F8 Sertleştirme ve ölçek (PRODUCT_PROMPT §5, §8, §12): sertifika pinleme, MASVS L2 kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
@@ -14,6 +14,7 @@ Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son co
 9. F9 Play hazırlığı, sonra F7 Spotlight Tour (ADR-043; §9 adımları güncel panele göre 9 adım)
 10. Sonra: kalıcı hesap silme job'ı (30 gün, F9; Play aboneliği iptal hatırlatması), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN için Outbox + Service Bus (ADR-008, F8); KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F9 belgeler (taslak, hukukçu onayı): `docs/privacy/veri-envanteri.md` (işlenen/saklanan veri, amaç, dayanak, saklama, alıcılar, haklar), `docs/play/data-safety.md` (Play Data Safety yanıt taslağı)
 - 2026-11-27 F9 overlay 👍/👎 ve Bildir: kart başına tek oy (başarısızsa geri alınır), Bildir neden seçimi (6 neden) ve kartın o anki metni; debug önizleme yerelde kabul eder, release kaynağı gerçek istemciyle; Kotlin testleri
 - 2026-11-27 F9 KVKK rıza kaydı (ADR-048): `/v1/me/consents` (ver/listele/geri çek, sürüm uyuşmazlığı 409), öneri uçlarında `IConsentGate` (403 `consent_required`), mobil rıza onayı sunucuya yazılır + bekleyen eşitleme. Bildir ve 👍/👎 (ADR-049): `/v1/suggestions/reports` (metin şifreli, 90 gün), `/v1/suggestions/feedback`, `ContentReports` migration, saklama işi; 92 entegrasyon testi
 - 2026-11-27 F9 kalıcı hesap silme (ADR-047): `IAccountDataEraser` modül silicileri (Suggestions geri bildirim, Usage sayaç, Consent geri çekme), `AccountPurgeWorker` saatlik, `Identity:Deletion:PurgeAfter` 7 gün (en fazla 29); kullanıcı/cihaz/token silinir, hak defteri, hoş geldin kaydı, kara liste, yaş kilidi, rıza ve denetim kayıtları kimliksiz kalır; entegrasyon testi
