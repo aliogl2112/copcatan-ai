@@ -5,7 +5,8 @@
     "preparing": "Hazırlanıyor…",
     "loading": "Yükleniyor",
     "errorTitle": "Bir şeyler ters gitti",
-    "errorBody": "Bağlantını kontrol edip tekrar dene."
+    "errorBody": "Bağlantını kontrol edip tekrar dene.",
+    "back": "Geri"
   },
   "ageGate": {
     "title": "Doğum tarihin",

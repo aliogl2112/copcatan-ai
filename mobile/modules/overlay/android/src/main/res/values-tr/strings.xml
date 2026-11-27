@@ -7,6 +7,7 @@
   <string name="common_loading">Yükleniyor</string>
   <string name="common_error_title">Bir şeyler ters gitti</string>
   <string name="common_error_body">Bağlantını kontrol edip tekrar dene.</string>
+  <string name="common_back">Geri</string>
   <string name="overlay_notification_channel">Ekran okuma oturumu</string>
   <string name="overlay_notification_title">çöpçatan.ai hazır</string>
   <string name="overlay_notification_body">Baloncuğa dokunduğunda ekranı bir kez okur. Kayıt yapılmaz.</string>

@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import AgeGateScreen from '../src/app/age-gate';
 import HomeScreen from '../src/app/index';
@@ -12,7 +13,9 @@ import { changeLanguage } from '../src/i18n';
 import { kv, prefKeys } from '../src/storage/kv';
 import { renderWithProviders } from './helpers/render';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+}));
 
 jest.mock('../src/billing/billingApi', () => ({
   subscriptionQueryKey: ['subscription'],
@@ -162,6 +165,18 @@ describe('ana ekran (§10 skeleton)', () => {
 });
 
 describe('ayarlar', () => {
+  it('Geri düğmesi önceki sayfaya, geçmiş yoksa ana ekrana döner', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    expect(screen.getByText('← Geri')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('back'));
+    expect(router.back).toHaveBeenCalledTimes(1);
+
+    jest.mocked(router.canGoBack).mockReturnValueOnce(false);
+    await fireEvent.press(screen.getByTestId('back'));
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
   it('tema seçimi anında uygulanır ve saklanır', async () => {
     await renderWithProviders(<SettingsScreen />);
     await fireEvent.press(screen.getByTestId('theme-dark'));
