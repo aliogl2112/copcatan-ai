@@ -1,16 +1,17 @@
 # İlerleme
 ## Şu an
-Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: 77f6977 feat: karşı taraf rahatsızsa toparlama, kesin sınırda öneri yok
-Üzerinde çalışılan: emülatörde cihaz denemesi (kullanıcı), PR #8 açık
+Faz: F5 tamamlandı (PR #8 merge, v0.5.0) | Dal: main | Son commit: a2f55ce Merge pull request #8
+Üzerinde çalışılan: F6 Abonelik başlangıcı (yeni oturum, dal feat/f6-subscription)
 ## Sıradaki (öncelik sırasıyla)
-1. F5 cihaz denemesi (emülatör API 37, debug): Başlat → rıza → overlay izni → ekran paylaşım onayı → baloncuk → "Analiz et" → 3 kart (debug önizleme verisi) → kopyala / ton düzeltme / düzenle → Kapat → Durdur; koyu tema ve dil değişiminin açık panele anında yansıması; FLAG_SECURE uygulamada "izin vermiyor" mesajı; bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
-2. F5 PR'ı (feat/f5-android-native → main): CI (yeni `android` işi dahil) + Güvenlik yeşil; merge ve `v0.5.0` kullanıcı onayıyla
+1. F6 Abonelik (PRODUCT_PROMPT §12): Play Billing, sunucu doğrulama, RTDN, paywall, entitlements
+2. F5 kalan cihaz denemesi (emülatör, debug): yeni elle yaş alanı ve bilgi ikonu, önizleme uyarısı, ton düğmeleri, FLAG_SECURE mesajı, bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
 3. Gerçek öneri istemcisi (anahtarlar gelince): native `SuggestionSource` → `/v1/suggestions/analyze|refine` (zarf şifreleme ECDH P-256 + HKDF + AES-GCM ve Play Integrity native tarafta, `OverlayAuth` access token'ı); backend `AnalyzeRequestHeader`'a `mode` alanı eklenmeli (ADR-030)
 4. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
 5. Google girişini uçtan uca deneme: Google Cloud projesi `copcatan-ai-516010` (numara 942745482234) kuruldu; OAuth izin ekranı External/Testing, test kullanıcısı copcatan.ai@gmail.com; Android client (`ai.copcatan.app` + RN şablonu debug SHA-1 5E:8F:16:…:F6:25) ve Web client `copcatan-backend` oluşturuldu; backend user-secrets `GoogleAuth:ClientIds:0` = Web client ID girildi. Kalan: `mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (kullanıcı), emülatörde giriş denemesi. Gerçek öneri için `Ai:ApiKey` (ücretli). Play Integrity (F8/F9) için aynı proje numarası kullanılabilir
 6. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
 7. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F5 kapanışı: PR #8 CI ve Güvenlik yeşil, main'e merge (a2f55ce), `v0.5.0` etiketi
 - 2026-11-27 Karar: yaş kapısı elle doğum tarihi beyanıyla kalır, Google hesabı yaşı kullanılmaz (ADR-034)
 - 2026-11-27 F5 cihaz denemesi geri bildirimi: overlay elle yaş alanı klavye alır + "Bu bilgiyi neden istiyoruz?" ikonu, debug önizleme gerçek örnek metinler ve "önizleme" uyarısı; §4.8 rahatsızlık/sınır kuralı (backend motor, şema, prompt, red-team, eval, panel uyarısı, tone_locked) ADR-033; Development DI captive dependency düzeltmesi ve yerel launch profili; 276 backend, 95 Jest, 19 Kotlin testi
 - 2026-11-27 F5: release izin denetimi (`app.json` blockedPermissions: depolama/konum/mikrofon; `npm run check:manifest`: release'te ACCESS_LOCAL_NETWORK, konum, yakındaki cihaz, erişilebilirlik yok, doğrulandı), CI `android` işi (prebuild, overlay Kotlin testleri, spinner denetimi, release manifest), Maestro akışları (`mobile/.maestro`), ADR-031, ADR-032 (f344c04)
