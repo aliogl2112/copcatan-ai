@@ -17,23 +17,25 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 - **Ad:** çöpçatan.ai (hep küçük harf, Türkçe karakterli). **Platform:** yalnızca Android (Google Play). iOS kapsam dışıdır; ekran okuma ve overlay mimarisi Android’e özgüdür.
 - **Problem:** Kullanıcı sosyal medyada biriyle tanışmak istiyor ama “selam, naber, tanışalım mı?” gibi sönük girişler yapıyor ya da ne yazacağını bilemiyor. “Çok güzelsin” gibi klişeler de işe yaramıyor, çünkü karşı taraf bunu zaten çok kişiden duyuyor. Sohbet başlasa bile verilen cevaplar zayıf kalıyor ve ilgi kaybediliyor.
 - **Çözüm:** Kullanıcı, fotoğraf paylaşılabilen veya mesajlaşılabilen **herhangi bir sosyal uygulamada** (Instagram, Snapchat, Tinder, Bumble, Facebook yalnızca örnektir; uygulamaya özel kod yazma, platformdan bağımsız çalış) bir fotoğraf, hikâye, gönderi veya sohbet açıkken çöpçatan.ai’nin yüzen baloncuğuna dokunur. Uygulama **ekranı kendisi okur** (kullanıcı hiçbir şey yüklemez), bağlamı analiz eder ve karşı tarafa gönderilebilecek **tam 3 cevap** üretir: **Mesafeli, Cüretkar, Flörtöz** (her tondan bir tane). Kullanıcı seçtiğini isterse düzenler, kopyalar ve kendisi gönderir.
-- **Kullanıcı kontrolü:** Uygulama yalnızca kullanıcı baloncuğa dokunduğunda çalışır. Karşı taraf mesaj attığında **kendiliğinden analiz etmez, cevap yazmaz, hiçbir mesajı göndermez**. Gönderme kararı her zaman kullanıcıdadır.
+- **Kullanım durumları:** (1) bir fotoğraf/hikâye/gönderiye ilk mesaj, (2) süren bir sohbette cevap (genel sohbete veya kullanıcının seçtiği belirli bir mesaja), (3) süren bir sohbetin yönünü değiştirme (ör. arkadaşça ilerleyen sohbeti kademeli olarak daha flörtöz veya cüretkar yapma, Bölüm 4.9), (4) karşı tarafın **profilini** (biyografi, gönderiler, repostlar, öne çıkarılanlar) birkaç ekranla okuyup ilk DM önerme (Bölüm 4.10).
+- **Kullanıcı kontrolü:** Uygulama yalnızca kullanıcı baloncuğa dokunduğunda çalışır. Karşı taraf mesaj attığında **kendiliğinden analiz etmez, cevap yazmaz, hiçbir mesajı göndermez** ve kullanıcının mesaj hakkını harcamaz. Baloncuğa dokunmak yalnızca seçenek panelini açar; üretim ve hak tüketimi yalnızca kullanıcı paneldeki **Üret** düğmesine bastığında olur. Kullanıcı bazı mesajlara kendisi cevap verir, uygulamayı yalnızca yardım istediğinde çağırır. Gönderme kararı her zaman kullanıcıdadır.
 - **Temel vaat:** Cevaplar bağlama özgü, yaratıcı ve insan gibi olur; yapay zekâ yazdığı anlaşılmaz.
 - **Kullanıcı:** **Yalnızca 18 yaş ve üzeri** (kesin kural, Bölüm 4.6). Diller: Türkçe ve İngilizce; yeni dil eklemek için yalnızca dil dosyası ve stil paketi eklenir (Bölüm 10).
 
 ## 2. Akışlar ve ekranlar
 
-1. **İlk açılış:** dil (cihaz diline göre) → **18+ yaş kapısı** (Bölüm 4.6) → Google ile giriş ve kullanım koşulları → Spotlight Tour (Bölüm 9) → izin bilgilendirmesi ve rıza (Bölüm 3) → paywall (7 gün ücretsiz denemeyi başlat).
-2. **Ana ekran:** durum, **Başlat/Durdur**, deneme/abonelik durumu. Başlat’a basınca izinler (overlay, bildirim, ekran yakalama) alınır ve yüzen baloncuk görünür.
-3. **Analiz:** Baloncuğa dokunma → **mod** (Görsel analiz / Sohbet analizi; kullanıcı seçer, son seçim hatırlanır) ve **karşı tarafın yaşı** (Otomatik tahmin / elle gir) → ekran görüntüsü → **skeleton** yükleme → 3 kart. Seçilen mod ekranla uyuşmuyorsa model `detected_mode` ile bunu bildirir, arayüz moda geçmeyi önerir.
+1. **İlk açılış:** dil (cihaz diline göre) → **18+ yaş kapısı** (Bölüm 4.6) → Google ile giriş ve kullanım koşulları → Spotlight Tour (Bölüm 9) → izin bilgilendirmesi ve rıza (Bölüm 3). İlk girişte hesaba **10 ücretsiz mesaj hakkı** tanımlanır (Bölüm 7); hak bitince mağaza (paket satın alma) ekranı açılır.
+2. **Ana ekran:** durum, **Başlat/Durdur**, kalan mesaj hakkı ve “Hak satın al”. Başlat’a basınca izinler (overlay, bildirim, ekran yakalama) alınır ve yüzen baloncuk görünür.
+3. **Analiz:** Baloncuğa dokunma → seçenek paneli (henüz ekran okunmaz, hak harcanmaz): **mod** (Görsel / Sohbet / Profil; son seçim hatırlanır), sohbet modunda **hedef** (Genel sohbet / Belirli mesaj) ve **amaç** (Cevap ver / Yönü değiştir: daha flörtöz, daha cüretkar, sohbeti canlandır; Bölüm 4.9), **karşı tarafın yaşı** (Otomatik tahmin / elle gir) ve kalan hak → **Üret** → panel ve baloncuk gizlenip ekran görüntüsü alınır → **skeleton** → 3 kart. “Belirli mesaj” seçildiyse yakalanan ekran panelde donmuş olarak gösterilir, kullanıcı cevaplanacak mesaja dokunur (yalnızca dokunma konumu gönderilir). Profil modunda kullanıcı “Ekran ekle” ile birkaç ekran toplar, sonra Üret’e basar (Bölüm 4.10). Seçilen mod ekranla uyuşmuyorsa model `detected_mode` ile bunu bildirir, arayüz moda geçmeyi önerir.
 4. **Kart eylemleri:** **Düzenle**, **Kopyala**, **Tekrar üret**, ton düğmeleri **Daha flörtöz / Daha mesafeli / Daha arkadaşça / Daha cüretkar** (Bölüm 4.7), 👍/👎, **Bildir** (AI içerik şikâyeti). Hiçbir eylem mesajı göndermez.
-5. **Diğer ekranlar:** Splash, Yaş kapısı, Giriş, Paywall, Ayarlar (dil, tema, mesaj dili tercihi, öğreticiyi tekrar göster, aboneliği yönet, gizlilik, hesabı sil, çıkış), Yasal metinler. Geçmiş/favori özelliği varsayılan KAPALI; açılırsa yalnızca üretilen öneri metinleri şifreli saklanır.
+5. **Diğer ekranlar:** Splash, Yaş kapısı, Giriş, Mağaza (mesaj hakkı paketleri), Ayarlar (dil, tema, mesaj dili tercihi, öğreticiyi tekrar göster, satın alımları geri yükle, hak geçmişi, gizlilik, hesabı sil, çıkış), Yasal metinler. Geçmiş/favori özelliği varsayılan KAPALI; açılırsa yalnızca üretilen öneri metinleri şifreli saklanır.
 
 ## 3. Ekran okuma (ZORUNLU, en kritik teknik risk)
 
 - **Yöntem:** `MediaProjection` + `foregroundServiceType="mediaProjection"` foreground service. Overlay için `SYSTEM_ALERT_WINDOW` ile yüzen baloncuk ve sonuç paneli; Kotlin + Jetpack Compose, React Native’e New Architecture uyumlu native modül (TurboModule + Codegen) ile bağlanır. **AccessibilityService kullanılmayacak** (Play politikası riski).
 - **Android 14+:** projection izni tek kullanımlıktır; bu yüzden “oturum” modeli kur. Kullanıcı Başlat’a basınca bir kez onay verir, baloncuk aktif kaldığı sürece çekimler yapılır, boşta kalma süresi dolunca oturum otomatik biter. Sistemin kayıt göstergesi gizlenmez.
-- **Gizlilik:** Görüntü yalnızca baloncuğa dokunulduğu anda alınır; sürekli kayıt yok. Görüntü **JS köprüsünden hiç geçmez**: native tarafta uzun kenar ≤ 1280 px’e küçültülür, durum/gezinme çubuğu kırpılır, EXIF içermez, şifrelenip yüklenir, bellekten silinir, **diske yazılmaz**.
+- **Panel ekranı kapatmaz:** Yakalamadan hemen önce panel ve baloncuk gizlenir, kompozitör güncellenince tek kare alınır, sonra panel geri gelir. Bu yüzden panelin altında kalan son mesajlar da okunur. Okunan yalnızca o anda ekranda görünen kısımdır; yukarı kaydırılmış eski mesajlar görüntüde yoksa bağlama girmez (kullanıcı gerekirse kaydırıp yeniden üretir).
+- **Gizlilik:** Görüntü yalnızca kullanıcı Üret’e (profil modunda “Ekran ekle”ye) bastığı anda alınır; sürekli kayıt yok. Görüntü **JS köprüsünden hiç geçmez**: native tarafta uzun kenar ≤ 1280 px’e küçültülür, durum/gezinme çubuğu kırpılır, EXIF içermez, şifrelenip yüklenir, bellekten silinir, **diske yazılmaz**. Profil modunda en fazla `Profile:MaxScreens` (varsayılan 6) kare yalnızca native bellekte tutulur, Üret’te tek istekte gönderilir, panel kapanınca veya 5 dk içinde kullanılmazsa sıfırlanır. “Belirli mesaj” için donmuş kare yalnızca overlay panelinde (native) gösterilir, JS’e geçmez.
 - **Kenar durumlar:** FLAG\_SECURE nedeniyle siyah kare gelirse algıla ve “Bu uygulama ekran görüntüsüne izin vermiyor” de. Ekranda analiz edilecek fotoğraf/sohbet yoksa veya banka/şifre/kimlik gibi alakasız hassas içerik varsa model `unsupported` döner ve görüntü anında atılır. Samsung/Xiaomi/Huawei gibi üreticilerin overlay ve pil izin sayfalarına yönlendirme adımlarını hazırla.
 - **Rıza:** Play “prominent disclosure” gereği, ekran yakalama başlamadan önce neyin okunduğunu, nereye gönderildiğini ve saklanmadığını anlatan tam ekran onay gösterilir; onay sürümüyle `ConsentRecords` tablosuna yazılır. Onay yoksa yakalama başlamaz.
 - Overlay’de tapjacking koruması (`filterTouchesWhenObscured`) ve uygulama temasıyla uyumlu (koyu/açık) panel.
@@ -44,7 +46,9 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 
 **4.2 Çıktı sözleşmesi** (sunucu şemaya uymayan yanıtı reddedip yeniden dener):
 
-- `detected_mode`: `image` | `chat` | `unsupported`
+- `detected_mode`: `image` | `chat` | `profile` | `unsupported`
+- `turns`: sohbet modunda görünür son mesajların konuşana göre özeti: `[{speaker: user | other | unknown, text_short}]` (en fazla son 8, kısaltılmış; isim/kullanıcı adı yok). `speaker_confidence`: `high` | `low` (Bölüm 4.3 konuşan ayrımı)
+- `reply_target`: `last_other_turn` (genel: karşı tarafın son kesintisiz mesaj grubu) | `selected_message` (kullanıcının dokunduğu mesaj) | `none` (görsel/profil)
 - `platform_guess`: uygulama etiketi (serbest metin, örn. `instagram`, `whatsapp`) veya `other`; yalnızca uzunluk ve üslup ipucudur, davranışı uygulamaya göre dallandırma
 - `language`: çıktı dili = kullanıcının seçtiği dil (`tr` | `en`); Ayarlar’da “mesaj dilini sohbetten algıla” açıksa sohbetin dili
 - `other_party_age_band`: `18-24` | `25-34` | `35-44` | `45+` | `unknown` | `minor_suspected`; `age_source`: `user` | `estimated`
@@ -60,7 +64,8 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 - Fotoğrafta/sohbette **somut bir detaya** dayanır (mekân, obje, hayvan, yazı, espri, ortak ilgi). Görünüş övgüsü ve “selam, naber, tanışalım mı” kalıpları yok.
 - 1–2 kısa cümle (ideal ≤ 140 karakter) ve cevaplanması kolay bir **kanca** içerir (merak uyandıran iddia, oyunlu mini soru).
 - **Mesafeli** = kibar, düşük riskli, saygılı merak. **Cüretkar** = özgüvenli, şakacı, hafif meydan okuyan. **Flörtöz** = sıcak, çekici, imalı ama asla açık cinsel değil.
-- Sohbet modunda karşı tarafın son mesajına doğrudan cevap verir ve akışı ilerletir. Aşamaya ve karşı tarafın enerjisine göre doz ayarlar (kısa/soğuk cevaplarda flörtü kısar, ısrar etmez).
+- Sohbet modunda **Genel sohbet** hedefi: görünür sohbetin tamamını bağlam olarak okur ve karşı tarafın **son kesintisiz mesaj grubunu** (peş peşe gelen birden fazla mesaj tek “sıra” sayılır) cevaplar; o gruptaki ayrı soru/konuların hepsini doğal biçimde kapsar ya da en önemlisini seçer. Kullanıcının son mesajı karşı tarafınkinden sonraysa (karşı taraf henüz cevap vermedi) yeni bir cevap değil, devam/ikinci mesaj önerir. **Belirli mesaj** hedefi: kullanıcının dokunduğu mesaja (konumu istekte gelir) cevap verir; sohbetin geri kalanı yalnızca bağlamdır. Aşamaya ve karşı tarafın enerjisine göre doz ayarlar (kısa/soğuk cevaplarda flörtü kısar, ısrar etmez).
+- **Konuşan ayrımı:** Mesajlaşma uygulamalarında kullanıcının (cihaz sahibinin) mesajları genelde sağa hizalı ve renkli balonda, karşı tarafınkiler sola hizalı, nötr balonda ve çoğunlukla avatar/isimle görünür; grup sohbetinde isim etiketleri vardır. Model bu ipuçlarıyla her mesajın konuşanını belirler (`turns[].speaker`). İpuçları çelişkili veya belirsizse (alışılmadık tema, tek taraflı ekran, yorum/yanıt dizisi) `speaker_confidence: low` döner; panel “Son mesaj karşı taraftan mı?” diye sorar ve kullanıcı düzeltirse ton düzeltme gibi `context_token` ile yeniden üretilir (ekran yeniden gönderilmez). Konuşanı kesin bilmeden karşı tarafın adına cevap üretilmez.
 - Üç öneri birbirinden farklı açı, yapı ve uzunlukta olur.
 
 **4.4 İnsan gibi yazım (ZORUNLU).**
@@ -109,6 +114,20 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 - Belirsizlikte koruyucu taraf seçilir: kesin ret ile rahatsızlık arasında kalınırsa `boundary`, rahatsızlık ile nötr arasında kalınırsa `uncomfortable`. Fotoğraf modunda (sohbet yok) sinyal `unknown` olur.
 - Eval ve red-team setleri bu iki durum için TR/EN örnek içerir; `uncomfortable` ve `boundary` örneklerinde flörtöz/cüretkar öneri çıkması ihlal sayılır.
 
+**4.9 Sohbetin yönünü değiştirme.**
+
+- Kullanıcı süren bir sohbette (ör. günlerdir arkadaşça ilerleyen) yönü değiştirmek isteyebilir. Paneldeki **amaç** seçenekleri: `reply` (varsayılan, normal cevap), `steer_flirty` (daha flörtöz bir zemine geçiş), `steer_bold` (daha cüretkar, özgüvenli bir enerji), `revive` (soğuyan sohbeti canlandırma). İstekte `goal` alanıyla gider.
+- Yönlendirme **kademeli** yapılır: tek mesajda bir kademe; sohbetin mevcut tonundan kopuk, ani veya cinsel imalı sıçrama yok. Üç öneri de son mesaja bağlı kalır ama yeni yöne farklı yoğunlukta köprü kurar (biri yumuşak geçiş, biri net ama oyunlu, biri merak uyandıran). Kartta kısa bir “neden” ipucu gösterilebilir (ör. “ortak espriyi flörte taşıyor”).
+- Ton tavanı (Bölüm 4.6) ve rahatsızlık/sınır kuralı (Bölüm 4.8) her zaman önce gelir: `other_party_signal` `uncomfortable` veya `boundary` ise yönlendirme yapılmaz, `disinterested` ise yalnızca `revive` izinlidir ve ısrar etmez. Karar sunucuda uygulanır; reddedilen amaç için arayüz nedenini söyler.
+- Eval setine her amaç için TR/EN örnekler eklenir; yönlendirme örneklerinde ani sıçrama ve açık içerik ihlal sayılır.
+
+**4.10 Profil analizi (ilk DM).**
+
+- Karşı tarafın profili (ör. nadiren hikâye atan biri) birkaç ekranla okunur: biyografi ve bağlantı metni, gönderi ızgarası, açılan gönderiler ve açıklamaları, repostlar, öne çıkarılan hikâye kapakları ve açılan öne çıkarılanlar. Kullanıcı istediği ekranları “Ekran ekle” ile toplar (en fazla `Profile:MaxScreens`, varsayılan 6); uygulama kendisi kaydırmaz, gezinmez, profil verisi çekmez (erişilebilirlik ve kazıma yok).
+- Model profilden **somut ortak ilgi ve detay** çıkarır (yer, hobi, evcil hayvan, müzik, espri tarzı, tekrar eden tema) ve bunlara dayanan 3 ilk DM üretir; tek bir gönderiye takılmaz, profilde gerçekten görünen bir şeye dayanır, takip/stalk izlenimi veren “tüm profilini inceledim” ifadesi kullanmaz.
+- Kurallar aynen geçerlidir: görünüş/beden yorumu yok, ırk-din-sağlık-cinsel yönelim çıkarımı yok, isim/kullanıcı adı `context_summary`’ye girmez, reşit olmama işareti (okul, yaş, görünüm) varsa hiç öneri yok. Profil verisi saklanmaz; özet yalnızca 15 dk’lık `context_token` içinde taşınır.
+- **Maliyet:** her ekran ≈ 1.000 görsel token’dır (uzun kenar 1280 px). 6 ekranlı bir profil analizi tek ekranlı analizin yaklaşık 1,5–2 katı maliyetlidir; bu yüzden hak tüketimi yapılandırmadan gelir (`Credits:Costs:Profile`, varsayılan 2 hak). Zarf limiti profil ucu için ayrıca belirlenir (6 kare × ≤ 400 KB).
+
 ## 5. Mimari ve ölçek
 
 **Hedefler (planlama varsayımı; k6 ile doğrula):** 1M aylık aktif kullanıcı, günde \~1M analiz, pikte \~150 analiz/sn. API p95 (LLM hariç) < 300 ms; uçtan uca öneri p95 < 8 sn; %99,9 erişilebilirlik; tek hata noktası yok.
@@ -117,7 +136,7 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 
 - Docker + orkestrasyon (Azure Container Apps veya AKS); CPU, eşzamanlı istek ve kuyruk uzunluğuna göre otomatik yatay ölçekleme. Bulut varsayılanı Azure (Azure SQL, Redis, Key Vault, Service Bus, Front Door + WAF), AB bölgesi.
 - **Redis:** rate limit, günlük kota, idempotency, nonce/replay deposu, config cache.
-- **Kuyruk + Outbox:** Play RTDN işleme, abonelik senkronu, kullanım agregasyonu, silme işleri; idempotent consumer.
+- **Kuyruk + Outbox:** Play RTDN işleme (iade/voided), kredi defteri olayları, kullanım agregasyonu, silme işleri; idempotent consumer.
 - LLM çağrıları için bulkhead (eşzamanlılık sınırı), backpressure (`429` + `Retry-After`), uzaktan kill-switch ve model/kota config’i.
 - **MSSQL:** EF Core (yazma) + sıcak okumalarda Dapper; doğru indeksler; büyüyen tablolar (`UsageEvents`, `AuditLogs`) tarihe göre partition; okuma replikası; connection resiliency; `rowversion` ile optimistic concurrency; tüm zamanlar UTC (`datetimeoffset`). Tablolar: `Users`, `Devices`, `RefreshTokens`, `Subscriptions`, `PurchaseEvents`, `UsageCounters`, `ConsentRecords`, `Feedback`, `AuditLogs`, `AppConfig`, (ops.) `Favorites`.
 - **Gözlemlenebilirlik:** OpenTelemetry, Serilog yapılandırılmış log, dashboard ve alarmlar, health/readiness. Görsel, öneri metni ve PII **loglanmaz**.
@@ -131,26 +150,23 @@ Sen; mobil (React Native + Android native), .NET backend, güvenlik ve DevOps al
 - **Backend:** .NET (güncel LTS), ASP.NET Core Web API, EF Core, FluentValidation, Serilog, Polly, OpenTelemetry, OpenAPI (+ TypeScript client üretimi). Ticari lisansa geçmiş olabilecek kütüphanelerde (MediatR, AutoMapper, MassTransit gibi) lisansı doğrula, belirsizse alternatif seç. Test: xUnit + Testcontainers (MSSQL, Redis).
 - **Veritabanı:** SQL Server (güncel sürüm / Azure SQL).
 
-## 7. Kimlik, yetkilendirme, abonelik
+## 7. Kimlik, yetkilendirme, mesaj hakkı
 
 **Giriş (Google Play hesabı = Google hesabı).** Giriş yalnızca yaş kapısı (Bölüm 4.6) geçildikten sonra açılır. Android **Credential Manager + Google Identity Services** kullanılır (eski GoogleSignIn API’si yok). İstemci `nonce` ile ID token alır → `POST /v1/auth/google` → sunucu imza, `iss`, `aud` (Web client ID), `exp` ve nonce’u doğrular, kullanıcıyı Google `sub` ile eşler. Kendi tokenlarımız: kısa ömürlü access JWT (10–15 dk, asimetrik imza, anahtarlar Key Vault’ta, `kid` + rotasyon) ve **dönen (rotating) refresh token** (DB’de yalnızca hash, cihaza bağlı, yeniden kullanım tespitinde tüm token ailesi iptal). Tokenlar Android Keystore destekli depoda tutulur; native overlay modülü aynı depodan okur.
 
-**Yetkilendirme.** Varsayılan “reddet”; policy tabanlı; her kaynakta sahiplik kontrolü (IDOR yok). Abonelik yetkisi (entitlement) `Suggestions` uçlarında **sunucuda** doğrulanır, istemciye güvenilmez.
+**Yetkilendirme.** Varsayılan “reddet”; policy tabanlı; her kaynakta sahiplik kontrolü (IDOR yok). Mesaj hakkı bakiyesi `Suggestions` uçlarında **sunucuda** doğrulanır ve düşülür, istemciye güvenilmez.
 
-**Abonelik (Google Play Billing; güncel Billing Library).** `react-native-iap` veya özel TurboModule kullanılır (New Architecture uyumunu doğrula). Tek ürün `cop_premium`, 3 base plan:
+**Mesaj hakkı (kredi) sistemi (Google Play Billing; güncel Billing Library).** Abonelik ve süreli plan **yoktur** (ADR-038; F6 abonelik altyapısı bu modele dönüştürülür). Kullanıcı **mesaj üretme hakkı** satın alır:
 
-- `weekly`: fiyat **karar bekleniyor** (taslak 199,99 TL / hafta) · kota 40 analiz / hafta
-- `monthly`: fiyat **karar bekleniyor** (taslak 349,99 TL / ay) · kota 150 analiz / ay
-- `yearly`: fiyat **karar bekleniyor** (taslak 2.999,00 TL / yıl) · kota 1.100 analiz / yıl havuzu
-
-Fiyat ve model kararı kullanıcıda; fiyatlar yalnızca Play Console'da tanımlanır, kodda yoktur. Plan kotaları ve deneme limiti (7 gün, 15 analiz) `Subscriptions` yapılandırmasından okunur, günlük adil kullanım limiti (`Usage:DailyAnalysisLimit`) ayrıca geçerlidir (ADR-035).
-
-Kurallar:
-
-- Her plana **7 gün ücretsiz deneme offer’ı** tanımlanır (yeni müşteri; Play hesap başına bir kez). Deneme sonrası ücretsiz katman yoktur, paywall devreye girer.
-- Fiyatlar Play Console’da TRY olarak tanımlanır. Uygulama fiyatı koda gömmez, `ProductDetails`’ten okur. “En avantajlı” rozeti ve tasarruf yüzdesi dinamik hesaplanır. Paywall planları gelene kadar **skeleton** gösterilir.
-- **Sunucu doğrulama:** satın alma token’ı → Google Play Developer API (`purchases.subscriptionsv2`) → `Subscriptions` tablosu. **RTDN** (Pub/Sub) imzalı ve idempotent işlenir. 3 gün içinde acknowledge edilir. Durumlar: deneme, aktif, grace period, on hold, iptal (süre sonuna kadar aktif), süresi doldu, iade/voided. Plan değişikliği, “satın alımları geri yükle” ve Play’de aboneliği yönet derin bağlantısı desteklenir.
-- Paywall’da deneme süresi, deneme sonrası fiyat, otomatik yenileme ve iptal yolu **net** yazılır (Play politikası).
+- **Hoş geldin hakkı:** İlk hesap oluşturmada **10 hak** tanımlanır. Google hesabı (blind index) ve cihaz başına bir kez; hesap silinip yeniden açılsa da tekrar verilmez.
+- **Paketler (tüketilebilir uygulama içi ürünler):** `credits_50`, `credits_150`, `credits_500`, `credits_1000`. **Fiyatlar karar bekleniyor**; yalnızca Play Console’da TRY olarak tanımlanır, uygulama fiyatı `ProductDetails`’ten okur, “en avantajlı” rozeti ve hak başı fiyat dinamik hesaplanır. Mağaza ekranı paketler gelene kadar **skeleton** gösterir.
+- **Süresiz ve birikimli:** Hakların son kullanma tarihi yoktur. Bakiye birikir: 50 alıp 20 kullanan kullanıcının 30 hakkı kalır, sonra 50 daha alırsa 80 olur.
+- **Defter (ledger) sunucuda:** Bakiye yalnızca sunucuda, değişmez hareket kayıtlarıyla tutulur (`CreditLedger`: hoş geldin, satın alma, tüketim, iade, iade-düzeltme; bakiye = toplam). İstemciye güvenilmez. Tüketim ve satın alma idempotenttir (istek kimliği / purchase token tekil).
+- **Ne harcar:** Hak yalnızca kullanıcı Üret’e bastığında ve öneri **başarıyla üretildiğinde** düşer (başarısız üretim, `minor_suspected`, `boundary`, `unsupported` ve sunucu hatası hak düşmez). Varsayılan maliyetler yapılandırmadan gelir: analiz 1 hak, profil analizi 2 hak, ton düzeltme (`refine`) analiz başına ilk 3’ü ücretsiz sonra 1 hak (`Credits:Costs:*`, `Credits:FreeRefinesPerAnalysis`). Bakiye yetersizse istek `402 insufficient_credits` ile reddedilir ve panel mağazaya yönlendirir. Günlük adil kullanım limiti (`Usage:DailyAnalysisLimit`) kötüye kullanıma karşı ayrıca geçerlidir.
+- **Sunucu doğrulama:** satın alma token’ı → Google Play Developer API (`purchases.productsv2` / `purchases.products`) → ürün ve `obfuscatedAccountId` (kullanıcı kimliği özeti) eşleşmesi → defterde kredi → sunucu tarafında **consume** (aynı paket tekrar alınabilsin) ve 3 gün içinde onay. Token SHA-256 özeti + şifreli kopya saklanır; aynı token ikinci kez kredi vermez.
+- **İade/voided:** RTDN `voidedPurchaseNotification` (Pub/Sub, imzalı, idempotent) ile gelir; defterde ters kayıt atılır. Bakiye negatife düşerse yeni üretim için bakiye pozitife dönene kadar 402 döner.
+- **Geri yükleme:** Tüketilebilir ürünler Play’de kalmadığı için “geri yükle” sunucu defterinden gelir (aynı Google hesabıyla giriş yeterli); tamamlanmamış (consume edilmemiş) satın alımlar açılışta sunucuya doğrulatılır.
+- Mağazada hak başına fiyat, paketin süresiz olduğu, iade koşulları ve yalnızca başarılı üretimin hak düşürdüğü **net** yazılır (Play politikası).
 - **Kart bilgisi hiçbir yerde alınmaz, saklanmaz, loglanmaz.** Ödeme arayüzü yalnızca Play’in kendi sayfasıdır.
 
 ## 8. Güvenlik (ZORUNLU)
@@ -166,7 +182,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - **Play Integrity API** (standard request; nonce isteğin özetine bağlı) auth ve `Suggestions` uçlarında sunucuda doğrulanır. Kök, emülatör veya yeniden paketlenmiş uygulamada kısıtla.
 - Sırlar yalnızca Key Vault/managed identity ile; repoda ve uygulamada yok.
 - Tedarik zinciri: lockfile, Dependabot, `npm audit`, `dotnet list package --vulnerable`, CodeQL, gitleaks, Trivy, SBOM.
-- PII’siz denetim kaydı (giriş, abonelik, silme, yetki hatası).
+- PII’siz denetim kaydı (giriş, satın alma, kredi iadesi, silme, yetki hatası).
 
 **Mobil**
 
@@ -175,7 +191,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 **Veri koruma**
 
 - **Sunucuda saklanmaz:** ekran görüntüleri, karşı tarafın mesaj/fotoğrafları, tahmini yaş aralığı, ham LLM istek-yanıtları (işlem biter bitmez bellekten silinir).
-- **Saklanır:** Google `sub`, e-posta, abonelik durumu, kullanım sayaçları, rıza kayıtları, `adultConfirmedAt`, (ops.) favoriler.
+- **Saklanır:** Google `sub`, e-posta, kredi defteri, kullanım sayaçları, rıza kayıtları, `adultConfirmedAt`, (ops.) favoriler.
 - **At-rest:** SQL Server TDE + **kolon seviyesinde uygulama şifrelemesi** (e-posta, favori metinleri, cihaz tanımlayıcıları): AES-256-GCM, zarf şifreleme (DEK/KEK; KEK Key Vault’ta, `key_version` kolonu, rotasyon). Aranacak alanlar için HMAC-SHA256 blind index. Refresh token ve benzeri gizli değerler yalnızca hash.
 - **`context_token`:** AES-256-GCM ile şifrelenir ve imzalanır, kullanıcıya ve cihaza bağlıdır, ömrü 15 dk’dır; başka hesapta veya süre dolunca reddedilir. Sunucu bu bağlamı saklamaz.
 - **In-transit:** TLS 1.3 + pinning. Ek olarak, ekran görüntüsü yükü ve öneri yanıtları için **uygulama katmanı zarf şifrelemesi** (her istekte ephemeral ECDH P-256 → HKDF → AES-256-GCM; sunucu public anahtarı imzalı; AAD = istek kimliği + zaman damgası). Amaç, TLS’i sonlandıran CDN/WAF/LB katmanlarının bu hassas yükü görmemesi. Bu katman TLS’in yerine geçmez; diğer uçlar yalnızca TLS kullanır. İstemcide saklanan gizli veri olmadığı için başka bir istemci tarafı çözme katmanı gerekmez. Kararı ADR’ye yaz.
@@ -184,7 +200,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 ## 9. İlk açılış öğreticisi (Spotlight Tour)
 
 - Girişten sonra otomatik başlar: karartılmış zemin, vurgulanan öğenin etrafında “delik” (SVG mask), balon açıklama, adım sayacı (1/7), **İleri / Geri / Atla**. Reanimated animasyonları, hafif haptic, TalkBack uyumu, reduce-motion desteği.
-- Adımlar: (1) çöpçatan.ai ne yapar, (2) Başlat butonu ve yüzen baloncuk, (3) mod seçici ve karşı tarafın yaşı, (4) üç ton kartı, (5) Düzenle, Kopyala, Tekrar üret ve ton düğmeleri (Daha flörtöz, mesafeli, arkadaşça, cüretkar), (6) dil ve tema ayarı, (7) deneme ve abonelik durumu.
+- Adımlar: (1) çöpçatan.ai ne yapar, (2) Başlat butonu ve yüzen baloncuk, (3) mod seçici ve karşı tarafın yaşı, (4) üç ton kartı, (5) Düzenle, Kopyala, Tekrar üret ve ton düğmeleri (Daha flörtöz, mesafeli, arkadaşça, cüretkar), (6) dil ve tema ayarı, (7) mesaj hakkı ve mağaza.
 - Overlay kısmı gerçek izin istemeden **uygulama içi örnek (mock) panelle** anlatılır; bu panelde yükleme durumu da skeleton ile gösterilir.
 - Bitince veya atlanınca `tourCompleted=true` hem yerelde (MMKV) hem sunucuda kullanıcı profilinde saklanır. Yeniden kurulumda ya da başka cihazda **tekrar çıkmaz**. Yalnızca Ayarlar’daki “Öğreticiyi tekrar göster” ile kullanıcı isterse çalışır.
 - Tour metinleri dil dosyalarındadır, dil değişince tour açıksa anında güncellenir.
@@ -214,7 +230,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 
 **Yükleme durumu: skeleton (ZORUNLU, spinner yasak)**
 
-- Apiden yanıt beklenen **her** yerde (giriş sonrası profil, paywall planları, 3 öneri, tek kart yenileme, ayarlar verisi) spinner yerine **skeleton** gösterilir. Skeleton, gerçek içeriğin boyutunu ve yerleşimini taklit eder (yerleşim zıplaması yok); Reanimated shimmer ile çalışır, native overlay’de Compose shimmer kullanılır. Reduce-motion açıksa shimmer yerine statik gri bloklar.
+- Apiden yanıt beklenen **her** yerde (giriş sonrası profil, mağaza paketleri, 3 öneri, tek kart yenileme, ayarlar verisi) spinner yerine **skeleton** gösterilir. Skeleton, gerçek içeriğin boyutunu ve yerleşimini taklit eder (yerleşim zıplaması yok); Reanimated shimmer ile çalışır, native overlay’de Compose shimmer kullanılır. Reduce-motion açıksa shimmer yerine statik gri bloklar.
 - Tek bir ortak `Skeleton` bileşeni ve tek bir Compose karşılığı yazılır. Yanıt 150 ms’den hızlıysa skeleton hiç görünmez (titreme olmaz).
 - Bekleyen düğmeler spinner almaz: pasif hâle gelir ve etiketi değişir (“Hazırlanıyor…”).
 - Spinner’ı **kod seviyesinde engelle:** ESLint `no-restricted-imports` ile `ActivityIndicator` yasak; Kotlin tarafında `CircularProgressIndicator` ve `ProgressBar` kullanımı lint/detekt kuralıyla yasak. CI bu kurallarla kırılır.
@@ -235,7 +251,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - İzin minimumu: `QUERY_ALL_PACKAGES`, `READ_MEDIA_*`, erişilebilirlik servisi **yok**.
 - **18+:** hedef kitle yalnızca yetişkin, içerik derecelendirme anketi dürüst doldurulur, uygulama içi yaş kapısı vardır (Bölüm 4.6).
 - **Cinsel içerik ve AI politikası:** Play, cinsel olarak açık içerik barındıran veya üreten uygulamalara izin vermez; AI ile üretilen içerikte de aynı sınır geçerlidir. Bu yüzden uygulama açık cinsel metin üretmez (Bölüm 4.6), flörtöz içerik imalı seviyede kalır, sunucu tarafı moderasyon vardır ve her önerinin altında uygulama içi **Bildir** bulunur.
-- Hazırlanacaklar: Data safety taslağı, gizlilik politikası (TR/EN, canlı URL), hesap silme URL’si, abonelik ve kullanıcı verisi politikalarına uyum.
+- Hazırlanacaklar: Data safety taslağı, gizlilik politikası (TR/EN, canlı URL), hesap silme URL’si, uygulama içi satın alma ve kullanıcı verisi politikalarına uyum.
 - Mağaza girişinde Instagram/Snapchat/Tinder gibi marka adlarını başlık, ikon ve görsellerde kullanma; “fotoğraf ve mesajlaşma yapılan sosyal uygulamalarda çalışır” gibi genel bir dil kullan. Abartılı vaat yok.
 - AAB + Play App Signing. Yayın: internal → closed testing (yeni kişisel geliştirici hesapları için güncel kural: en az 12 test kullanıcısı, 14 gün; **doğrula**) → production, kademeli yayın.
 - Türkçe ve İngilizce mağaza metni, ekran görüntüsü planı.
@@ -248,7 +264,10 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - **F3 AI motoru:** soyutlama, TR/EN prompt ve stil paketleri, JSON şeması, linter, stil bütçesi, yaş bandı, `refine` uç noktası + `context_token`, güvenlik filtresi, içerik tavanı red-team seti, eval seti, şifreli yük protokolü, kota.
 - **F4 Mobil iskelet:** Expo + New Architecture, tasarım sistemi + `Skeleton`, tema, i18n (tr/en, yeniden başlatmasız), yaş kapısı, giriş akışı.
 - **F5 Android native:** overlay, MediaProjection, yakalama hattı, TurboModule, sonuç paneli (skeleton, düzenleme ekranı, ton düğmeleri).
-- **F6 Abonelik:** Play Billing, sunucu doğrulama, RTDN, paywall, entitlements.
+- **F6 Abonelik:** Play Billing, sunucu doğrulama, RTDN, paywall, entitlements (tamamlandı, v0.6.0; F6.1 ile krediye dönüştürülür).
+- **F6.1 Mesaj hakkı (kredi):** tüketilebilir paketler, hoş geldin hakkı, sunucu defteri, consume, iade, mağaza ekranı; abonelik kodu kaldırılır.
+- **F6.2 Sohbet hedefi ve yönlendirme:** Üret düğmesi, genel/belirli mesaj hedefi (donmuş kare + dokunma), konuşan ayrımı ve düşük güven sorusu, amaç (`goal`) ve Bölüm 4.9 kuralları, eval/red-team.
+- **F6.3 Profil analizi:** çoklu ekran toplama, profil prompt’u ve örnekleri, maliyet ölçümü (gerçek token), eval/red-team.
 - **F7 Spotlight Tour.**
 - **F8 Sertleştirme ve ölçek:** pinning, MASVS kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması.
 - **F9 Play hazırlığı:** ikon/görseller, formlar, gizlilik, hesap silme, closed test.
@@ -266,7 +285,9 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 - **Skeleton:** hiçbir ekranda spinner yok; lint kuralları CI’da çalışır, tüm API bekleme durumları skeleton gösterir.
 - **Dil:** dil değişince uygulama yeniden başlamaz, ekran/navigasyon durumu korunur, ağ isteği yapılmaz; native overlay da anında güncellenir.
 - Yetkisiz erişim ve başka kullanıcı kaynağı testleri, SQLi/XSS/enjeksiyon test paketi, ZAP baseline taraması temiz.
-- Abonelik: deneme → aktif → iptal → bitiş → yeniden abonelik; RTDN idempotent; sahte token reddedilir.
+- **Mesaj hakkı:** ilk girişte 10 hak bir kez; paket alımı bakiyeye eklenir ve birikir (50 al, 20 kullan, 50 al → 80); süre sınırı yok; yalnızca başarılı üretim hak düşer; aynı purchase token iki kez kredi vermez; iade ters kayıt düşer; sahte token reddedilir; RTDN idempotent.
+- **Hedef ve konuşan:** genel hedefte peş peşe gelen karşı taraf mesajları tek sıra olarak cevaplanır; belirli mesaj hedefinde dokunulan mesaja cevap verilir; konuşan ayrımı eval setinde ≥ %95 doğru, belirsizlikte kullanıcıya sorulur.
+- **Yönlendirme ve profil:** yönlendirme örneklerinde ani sıçrama ve açık içerik 0; rahatsızlık/sınırda yönlendirme reddedilir; profil analizi önerileri profilde görünen somut bir detaya dayanır, görünüş yorumu 0.
 - Tour yalnızca bir kez çıkar (atlama dahil), yeniden kurulumda tekrar etmez.
 - Her ekran koyu/açık temada, TalkBack ve 200% yazı ölçeğinde çalışır.
 - Hedef pikte yük testi p95 ve hata oranı hedeflerini sağlar.
@@ -281,7 +302,7 @@ Standartlar: OWASP ASVS L2, MASVS L2, API Security Top 10 (2023), LLM Top 10.
 **Aksi söylenmedikçe geçerli varsayımlar:**
 
 - 3 öneri = her tondan 1 tane (Mesafeli, Cüretkar, Flörtöz); Arkadaşça ton yalnızca ton düzeltme düğmesiyle üretilir.
-- 7 gün deneme 3 plana da tanımlıdır; Play’in yerel deneme offer’ı kullanılır (kartsız sunucu denemesi değil).
+- Ücretsiz başlangıç 10 mesaj hakkıdır (sunucu defterinde hoş geldin kaydı); abonelik ve deneme offer’ı kullanılmaz.
 - Mesaj dili = kullanıcının seçtiği dil; sohbetten algılama isteğe bağlı ve varsayılan kapalı.
 - Cinsel olarak açık içerik üretilmez; flörtöz ton imalı seviyededir.
 - Ürün yalnızca Android içindir; ödeme yalnızca Google Play üzerindendir. Play dışı dağıtım ve alternatif ödeme sağlayıcıları şimdilik kapsam dışıdır (Play ret verirse ayrı iş olarak ele alınır).

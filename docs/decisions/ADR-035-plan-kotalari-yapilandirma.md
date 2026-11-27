@@ -1,5 +1,5 @@
 # ADR-035: Plan kotaları yapılandırmadan, günlük adil kullanımla birlikte
-Tarih: 2026-11-27 | Durum: Kabul
+Tarih: 2026-11-27 | Durum: Yerine geçti (ADR-038)
 
 **Bağlam:** Model ve fiyat kararı bekleniyor (analiz başı tahmini maliyet Opus ~1,8 TL, Sonnet ~0,9 TL, Haiku ~0,05 TL). Kotalar kod değişmeden ayarlanabilmeli. F3'te `Usage:DailyAnalysisLimit` (150/gün) ve `RefinesPerAnalysis` (4) vardı.
 **Karar:** `Subscriptions:Plans:<basePlanId>:AnalysisLimit` (varsayılan weekly 40, monthly 150, yearly 1.100) ve `Subscriptions:Trial` (`AnalysisLimit` 15, `Days` 7) yapılandırmadan okunur; tanımsız base plan satın alımı reddedilir. Plan kotası dönem havuzudur: havuz = abonelik + faturalama dönemi başlangıcı (yenilemede `expiry − plan süresi`, grace/on hold'da yeni havuz açılmaz); deneme ayrı havuzdur. İki sınır birlikte uygulanır: önce günlük adil kullanım (Redis, mevcut), sonra plan havuzu (SQL `usage.QuotaPools`, koşullu atomik `UPDATE`; uzun dönemli sayaç Redis kaybında sıfırlanmasın diye kalıcı). Ton düzeltme her iki sınırda 1/`RefinesPerAnalysis` analiz sayılır. Başarısız üretimde ikisi de iade edilir. Yetki (`Entitlement`) plan, havuz kimliği ve limiti taşır; Usage modülü plan bilmez. Fiyatlar yalnızca Play Console'da, kodda yok; PRODUCT_PROMPT fiyat satırları "karar bekleniyor".

@@ -1,0 +1,6 @@
+# ADR-038: Abonelik yerine mesaj hakkı (kredi) paketleri
+Tarih: 2026-11-27 | Durum: Kabul (uygulama F6.1)
+
+**Bağlam:** Kullanıcı haftalık/aylık/yıllık plandan vazgeçti: ilk girişte 10 hak, sonra 50/150/500/1000 mesajlık süresiz, birikimli paketler; fiyatlar sonra. F6 abonelik altyapısı (v0.6.0) merge edildi.
+**Karar:** Tüketilebilir uygulama içi ürünler (`credits_50|150|500|1000`). Bakiye sunucuda değişmez hareket defterinde (`CreditLedger`: welcome, purchase, consume, refund_return, void); bakiye = toplam, hareketler idempotent (purchase token özeti / istek kimliği tekil). Hoş geldin hakkı Google hesabı blind index + cihaz başına bir kez. Doğrulama Play Developer API `purchases.productsv2`, `obfuscatedAccountId` eşleşmesi, sunucuda consume. Yalnızca başarılı üretim hak düşer; maliyetler config (`Credits:Costs:Analyze=1`, `Profile=2`, `Credits:FreeRefinesPerAnalysis=3`). Yetersiz bakiye `402 insufficient_credits`. İade/voided RTDN ters kayıt. F6'dan korunan: Billing yerel modülü, token şifreleme ve hesap bağlama, RTDN imza/idempotentlik, günlük adil kullanım; kaldırılan: abonelik durumları, plan havuzu (ADR-035).
+**Alternatif:** Abonelik + kota (kullanıcı istemedi); istemcide bakiye (sahtelenebilir); son kullanma tarihli kredi (kullanıcı süresiz istedi); bakiyeyi tek sayaç kolonunda tutmak (denetlenemez, iade/yarış hatası).
