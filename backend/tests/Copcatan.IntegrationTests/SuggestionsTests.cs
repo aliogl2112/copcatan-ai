@@ -158,6 +158,52 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task Belirli_mesaj_hedefi_dokunma_konumu_ister_ve_secili_mesaja_cevap_verir()
+    {
+        var client = await ClientAsync();
+
+        var (missing, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { Target = "selected" }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        var (outside, _) = await client.AnalyzeAsync<AnalyzeResponse>(
+            Tr with { Target = "selected", SelectedPoint = new PointDto(1.5, 0.2) }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+        var (badGoal, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { Goal = "explicit" }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, badGoal.StatusCode);
+
+        var (ok, body) = await client.AnalyzeAsync<AnalyzeResponse>(
+            Tr with { Target = "selected", SelectedPoint = new PointDto(0.3, 0.6), Goal = "steer_flirty" }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("selected_message", body!.ReplyTarget);
+        Assert.Equal("steer_flirty", body.Goal);
+        Assert.Equal(["other", "unknown"], body.Turns!.Select(t => t.Speaker));
+    }
+
+    [Fact]
+    public async Task Dusuk_konusan_guveninde_duzeltme_ekransiz_uc_oneri_uretir_ucretsiz_haktan_sayilir()
+    {
+        var client = await ClientAsync();
+        var (_, analysis) = await client.AnalyzeAsync<AnalyzeResponse>(Tr, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal("low", analysis!.SpeakerConfidence);
+        var before = await client.BalanceAsync(Ct);
+
+        var (bad, _) = await client.RefineAsync<AnalyzeResponse>(new { ContextToken = analysis.ContextToken, Action = "correct_speaker", Speaker = "unknown" }, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        var (ok, corrected) = await client.RefineAsync<AnalyzeResponse>(new { ContextToken = analysis.ContextToken, Action = "correct_speaker", Speaker = "other" }, Ct);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("ok", corrected!.Status);
+        Assert.Equal(3, corrected.Suggestions.Count);
+        Assert.Equal("high", corrected.SpeakerConfidence);
+        Assert.Equal("other", corrected.Turns![^1].Speaker);
+        Assert.NotEqual(analysis.ContextToken, corrected.ContextToken);
+        Assert.Equal(before, await client.BalanceAsync(Ct));
+
+        var (_, photo) = await client.AnalyzeAsync<AnalyzeResponse>(Tr, SuggestionsClient.Png(), Ct);
+        var (photoFix, _) = await client.RefineAsync<AnalyzeResponse>(new { ContextToken = photo!.ContextToken, Action = "correct_speaker", Speaker = "user" }, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, photoFix.StatusCode);
+    }
+
+    [Fact]
     public async Task Tokensiz_oneri_uclari_401()
     {
         using var http = fixture.Factory.CreateClient();

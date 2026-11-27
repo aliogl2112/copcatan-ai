@@ -15,7 +15,7 @@ internal sealed class MutableTime(DateTimeOffset now) : TimeProvider
 
 internal static class TestPrompts
 {
-    private static readonly Lazy<PromptPack> Pack = new(() => FilePromptLibrary.Load(FilePromptLibrary.ResolveRoot(null), "v1"));
+    private static readonly Lazy<PromptPack> Pack = new(() => FilePromptLibrary.Load(FilePromptLibrary.ResolveRoot(null), "v2"));
 
     public static PromptPack Current => Pack.Value;
 

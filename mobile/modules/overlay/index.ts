@@ -11,6 +11,7 @@ export type StartResult = 'started' | 'canceled';
 type OverlayEvents = {
   onSessionChange: (event: SessionChangeEvent) => void;
   onAccessTokenRequest: () => void;
+  onCreditsRequest: () => void;
 };
 
 type OverlayNative = {
@@ -23,6 +24,7 @@ type OverlayNative = {
   setThemePreference(theme: string): void;
   setDetectMessageLanguage(enabled: boolean): void;
   setAccessToken(token: string | null, expiresAt: number): void;
+  setCreditBalance(balance: number | null): void;
   addListener<E extends keyof OverlayEvents>(
     event: E,
     listener: OverlayEvents[E],
@@ -82,6 +84,16 @@ export function setOverlayDetectMessageLanguage(enabled: boolean): void {
 /** Access token yalnızca native belleğe iter (ADR-030); refresh token köprüden geçmez. */
 export function setOverlayAccessToken(token: string | null, expiresAt: number): void {
   native?.setAccessToken(token, expiresAt);
+}
+
+/** Panelde gösterilen kalan hak (yalnızca gösterim; harcama kararı sunucuda, §7). null = gösterme. */
+export function setOverlayCreditBalance(balance: number | null): void {
+  native?.setCreditBalance(balance);
+}
+
+/** Overlay panel açılınca ve başarılı üretimden sonra bakiyenin yeniden okunmasını ister. */
+export function addCreditsRequestListener(listener: () => void): EventSubscription | null {
+  return native?.addListener('onCreditsRequest', listener) ?? null;
 }
 
 export function addSessionListener(

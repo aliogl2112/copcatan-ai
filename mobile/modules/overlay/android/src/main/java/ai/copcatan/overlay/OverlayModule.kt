@@ -38,7 +38,7 @@ class OverlayModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("CopcatanOverlay")
-    Events(EVENT_SESSION, EVENT_TOKEN)
+    Events(EVENT_SESSION, EVENT_TOKEN, EVENT_CREDITS)
 
     OnCreate {
       scope.launch {
@@ -47,6 +47,7 @@ class OverlayModule : Module() {
         }
       }
       scope.launch { OverlayAuth.refreshRequested.collect { sendEvent(EVENT_TOKEN, emptyMap<String, Any>()) } }
+      scope.launch { OverlaySettings.creditsRequested.collect { sendEvent(EVENT_CREDITS, emptyMap<String, Any>()) } }
     }
 
     OnDestroy { scope.cancel() }
@@ -133,6 +134,9 @@ class OverlayModule : Module() {
 
     Function("setDetectMessageLanguage") { enabled: Boolean -> OverlaySettings.detectMessageLanguage.value = enabled }
 
+    /** Panelde gösterilen kalan hak; harcama kararı her zaman sunucuda (§7). Negatif değer borçtur. */
+    Function("setCreditBalance") { balance: Int? -> OverlaySettings.credits.value = balance }
+
     /** Yalnızca bellekte; native taraf diske yazmaz (ADR-030). */
     Function("setAccessToken") { token: String?, expiresAt: Double -> OverlayAuth.set(token, expiresAt.toLong()) }
   }
@@ -143,6 +147,7 @@ class OverlayModule : Module() {
     private const val REQUEST_PROJECTION = 4108
     private const val EVENT_SESSION = "onSessionChange"
     private const val EVENT_TOKEN = "onAccessTokenRequest"
+    private const val EVENT_CREDITS = "onCreditsRequest"
     private const val RESULT_STARTED = "started"
     private const val RESULT_CANCELED = "canceled"
     const val ERR_OVERLAY_PERMISSION = "ERR_OVERLAY_PERMISSION"

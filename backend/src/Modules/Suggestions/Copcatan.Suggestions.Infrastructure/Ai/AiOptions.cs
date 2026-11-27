@@ -31,7 +31,7 @@ public sealed class AiOptions
     public TimeSpan CircuitBreakDuration { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Prompt sürümü (<c>prompts/shared/system.{sürüm}.md</c>).</summary>
-    public string PromptVersion { get; set; } = "v1";
+    public string PromptVersion { get; set; } = "v2";
 
     /// <summary>Boşsa çalışma dizininden yukarı doğru <c>prompts/</c> aranır (konteynerde <c>/app/prompts</c>).</summary>
     public string? PromptsPath { get; set; }

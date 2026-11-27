@@ -26,6 +26,7 @@ import { creditsQueryKey } from '../billing/billingApi';
 import { completePurchases } from '../billing/purchase';
 import { useSession } from '../auth/session';
 import { i18n } from '../i18n';
+import { useOverlayCreditsBridge } from '../overlay/creditsBridge';
 import { initOverlaySession } from '../overlay/overlaySession';
 import { readDetectMessageLanguage, syncPreferences } from '../preferences/preferences';
 import { ThemeProvider, useTheme, useThemeContext } from '../theme/ThemeProvider';
@@ -76,6 +77,7 @@ function RootStack() {
   const ready = (fontsLoaded || fontError !== null) && status !== 'booting';
   useOverlayPreferenceBridge();
   usePurchaseSync(status === 'signedIn');
+  useOverlayCreditsBridge(status === 'signedIn');
 
   useEffect(() => {
     warmUpIntegrity();

@@ -22,7 +22,7 @@
   <string name="overlay_age_manual">Elle gir</string>
   <string name="overlay_age_hint">Yaş</string>
   <string name="overlay_age_invalid">18 ile 99 arasında bir yaş gir.</string>
-  <string name="overlay_analyze">Analiz et</string>
+  <string name="overlay_analyze">Üret</string>
   <string name="overlay_loading">Öneriler hazırlanıyor</string>
   <string name="overlay_tone_distant">Mesafeli</string>
   <string name="overlay_tone_bold">Cüretkar</string>
@@ -47,6 +47,7 @@
   <string name="overlay_errors_capture">Ekran okunamadı. Tekrar dene.</string>
   <string name="overlay_errors_unavailable">Öneri servisi şu an kullanılamıyor.</string>
   <string name="overlay_errors_generic">Bir şeyler ters gitti. Tekrar dene.</string>
+  <string name="overlay_errors_insufficient_credits">Mesaj hakkın bitti. Devam etmek için hak satın al.</string>
   <string name="overlay_age_info_label">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_title">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_body">Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.</string>
@@ -56,4 +57,23 @@
   <string name="overlay_boundary_title">Burada durmak en iyisi</string>
   <string name="overlay_boundary_body">Karşı taraf konuşmak istemediğini açıkça söylemiş. Sınırına saygı göster ve yazmaya devam etme.</string>
   <string name="overlay_boundary_closing">İstersen kısa ve saygılı bir kapanış:</string>
+  <string name="overlay_target_title">Neye cevap verilsin?</string>
+  <string name="overlay_target_general">Genel sohbet</string>
+  <string name="overlay_target_selected">Belirli mesaj</string>
+  <string name="overlay_goal_title">Amaç</string>
+  <string name="overlay_goal_reply">Cevap ver</string>
+  <string name="overlay_goal_steer_flirty">Flörte kaydır</string>
+  <string name="overlay_goal_steer_bold">Daha cüretkar</string>
+  <string name="overlay_goal_revive">Sohbeti canlandır</string>
+  <string name="overlay_goal_hint">Yön kademeli değişir. Karşı taraf rahatsız görünüyorsa yönlendirme yapılmaz.</string>
+  <string name="overlay_credits_left">Kalan hak: %1$s</string>
+  <string name="overlay_select_title">Cevaplanacak mesaja dokun</string>
+  <string name="overlay_select_body">Bu görüntü yalnızca bu panelde durur ve seçimden sonra silinir. Yalnızca dokunduğun konum gönderilir.</string>
+  <string name="overlay_select_image_label">Yakalanan ekran, cevaplanacak mesaja dokun</string>
+  <string name="overlay_cancel">Vazgeç</string>
+  <string name="overlay_speaker_question">Son mesaj karşı taraftan mı?</string>
+  <string name="overlay_speaker_yes">Evet</string>
+  <string name="overlay_speaker_no">Hayır, benim</string>
+  <string name="overlay_goal_blocked">Karşı tarafın son tepkileri yön değiştirmeye uygun değil; normal cevaplar hazırladım.</string>
+  <string name="overlay_buy_credits">Hak satın al</string>
 </resources>

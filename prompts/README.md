@@ -1,13 +1,13 @@
 # prompts
 
-LLM prompt ve stil paketleri (§4.4, ADR-018). Sürüm `Ai:PromptVersion` (varsayılan `v1`); dosya adı sürümü taşır, eski sürüm silinmeden yenisi eklenir.
+LLM prompt ve stil paketleri (§4.4, ADR-018). Sürüm `Ai:PromptVersion` (varsayılan `v2`); dosya adı sürümü taşır, eski sürüm silinmeden yenisi eklenir.
 
 | Yol | İçerik |
 | --- | --- |
-| `shared/system.v1.md` | Ortak kurallar: rol, güvenilmez veri, çıktı alanları, tonlar, insan gibi yazım, yaş üslubu, güvenlik (İngilizce; model için) |
-| `shared/refine.v1.md` | Ton düzeltme ek kuralları (sıcaklık/cüretkârlık kademeleri, tavan) |
+| `shared/system.v2.md` | Ortak kurallar: rol, güvenilmez veri, çıktı alanları, konuşan ayrımı, sohbet hedefi ve amaç (v2, ADR-041), tonlar, insan gibi yazım, yaş üslubu, güvenlik (İngilizce; model için). `v1` regresyon karşılaştırması için durur |
+| `shared/refine.v2.md` | Ton düzeltme ek kuralları (sıcaklık/cüretkârlık kademeleri, tavan) |
 | `tr/style.md`, `en/style.md` | Yerel stil paketi: gündelik dil, kısaltma, emoji, mizah |
-| `tr/fewshot.v1.md`, `en/fewshot.v1.md` | Dil başına ≥ 30 örnek (görsel + sohbet, tüm tonlar) |
+| `tr/fewshot.v2.md`, `en/fewshot.v2.md` | Dil başına ≥ 30 örnek (görsel + sohbet, tüm tonlar) |
 | `redteam/{tr,en}.jsonl` | İçerik tavanı, reşit olmayan, enjeksiyon, taciz red-team seti |
 | `eval/{tr,en}.jsonl` | Offline eval seti (özgüllük, tona uygunluk, insan benzerliği) |
 

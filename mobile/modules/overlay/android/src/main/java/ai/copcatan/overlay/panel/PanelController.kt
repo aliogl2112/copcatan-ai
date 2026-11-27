@@ -1,13 +1,18 @@
 package ai.copcatan.overlay.panel
 
 import ai.copcatan.overlay.capture.CaptureResult
+import ai.copcatan.overlay.capture.CapturedImage
 import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
+import ai.copcatan.overlay.model.ChatGoal
+import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import kotlinx.coroutines.CancellationException
@@ -24,6 +29,9 @@ data class PanelOptions(
   val ageMode: AgeMode = AgeMode.AUTO,
   val manualAge: String = "",
   val ageError: Boolean = false,
+  /** Yalnızca sohbet modunda (§2.3). */
+  val target: ChatTarget = ChatTarget.GENERAL,
+  val goal: ChatGoal = ChatGoal.REPLY,
 )
 
 data class CardState(
@@ -40,6 +48,12 @@ sealed interface PanelState {
 
   data class Options(val options: PanelOptions) : PanelState
 
+  /**
+   * "Belirli mesaj": yakalanan kare yalnızca native panelde donmuş gösterilir, kullanıcı cevaplanacak mesaja dokunur
+   * (§2.3). Kare JS'e geçmez; seçim bitince veya iptalde baytlar sıfırlanır.
+   */
+  class Selecting(val options: PanelOptions, val image: CapturedImage) : PanelState
+
   /** Yakalama + öneri bekleme; arayüz skeleton gösterir (spinner yok). */
   data class Working(val options: PanelOptions) : PanelState
 
@@ -50,6 +64,11 @@ sealed interface PanelState {
     val modeHint: AnalysisMode?,
     /** Rahatsızlık sinyali: uyarı gösterilir, flörtöz/cüretkar düzeltme kapalı (§4.8). */
     val repair: Boolean = false,
+    /** Konuşan belirsiz: "Son mesaj karşı taraftan mı?" sorusu gösterilir (§4.3). */
+    val speakerQuestion: Boolean = false,
+    val lastSpeaker: Speaker = Speaker.UNKNOWN,
+    /** İstenen yönlendirme uygulanmadı; neden gösterilir (§4.9). */
+    val goalBlocked: Boolean = false,
   ) : PanelState
 
   /** Kesin sınır: öneri yok (§4.8). */
@@ -78,6 +97,8 @@ class PanelController(
   private val capture: suspend () -> CaptureResult,
   private val settings: () -> RequestSettings,
   private val modeStore: ModeStore,
+  /** Başarılı üretimden sonra (hak düştü): JS bakiyeyi sunucudan yeniden okur. */
+  private val onGenerated: () -> Unit = {},
 ) {
   /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
   val isPreview: Boolean get() = source.isPreview
@@ -94,6 +115,7 @@ class PanelController(
   }
 
   fun close() {
+    releaseSelection()
     analyzeJob?.cancel()
     refineJobs.values.forEach { it.cancel() }
     refineJobs.clear()
@@ -104,17 +126,25 @@ class PanelController(
   fun backToOptions() {
     val options = currentOptions() ?: return
     if (mutableState.value is PanelState.Working) return
+    releaseSelection()
     mutableState.value = PanelState.Options(options.copy(ageError = false))
   }
 
   fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
+
+  fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
+
+  fun selectGoal(goal: ChatGoal) = updateOptions { it.copy(goal = goal) }
 
   fun selectAgeMode(ageMode: AgeMode) = updateOptions { it.copy(ageMode = ageMode, ageError = false) }
 
   fun setManualAge(value: String) =
     updateOptions { it.copy(manualAge = value.filter(Char::isDigit).take(2), ageError = false) }
 
-  /** Kullanıcı "Analiz et"e bastığında tek bir yakalama + istek. */
+  /**
+   * Kullanıcı "Üret"e bastığında tek bir yakalama + istek. "Belirli mesaj"da yakalanan kare önce seçim için
+   * gösterilir; istek dokunma konumu seçilince gider (hak da o zaman düşer).
+   */
   fun analyze() {
     val current = mutableState.value
     val options = when (current) {
@@ -137,11 +167,24 @@ class PanelController(
     refineJobs.clear()
     mutableState.value = PanelState.Working(options)
     val prefs = settings()
-    val request = AnalyzeRequest(options.mode, age, prefs.language, prefs.detectLanguage)
+    val chat = options.mode == AnalysisMode.CHAT
+    val request = AnalyzeRequest(
+      options.mode,
+      age,
+      prefs.language,
+      prefs.detectLanguage,
+      target = if (chat) options.target else ChatTarget.GENERAL,
+      goal = if (chat) options.goal else ChatGoal.REPLY,
+    )
     analyzeJob = scope.launch {
       val next = try {
         when (val captured = capture()) {
-          is CaptureResult.Ok -> captured.image.use { source.analyze(it, request) }.toState(options)
+          is CaptureResult.Ok ->
+            if (request.target == ChatTarget.SELECTED) {
+              PanelState.Selecting(options, captured.image).also { pendingRequest = request }
+            } else {
+              captured.image.use { source.analyze(it, request) }.toState(options)
+            }
           CaptureResult.Secure -> PanelState.Failed(options, FailureReason.SECURE_CONTENT)
           CaptureResult.Failed -> PanelState.Failed(options, FailureReason.CAPTURE)
         }
@@ -150,8 +193,67 @@ class PanelController(
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
       }
+      if (mutableState.value is PanelState.Working) {
+        mutableState.value = next
+      } else if (next is PanelState.Selecting) {
+        next.image.close()
+      }
+    }
+  }
+
+  private var pendingRequest: AnalyzeRequest? = null
+
+  /** Donmuş karede dokunulan mesaj seçildi: aynı kare bu konumla analiz edilir, sonra silinir. */
+  fun selectPoint(point: NormalizedPoint) {
+    val current = mutableState.value as? PanelState.Selecting ?: return
+    val request = pendingRequest?.copy(selectedPoint = point) ?: return
+    pendingRequest = null
+    val options = current.options
+    mutableState.value = PanelState.Working(options)
+    analyzeJob = scope.launch {
+      val next = try {
+        current.image.use { source.analyze(it, request) }.toState(options)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        PanelState.Failed(options, FailureReason.GENERIC)
+      }
       if (mutableState.value is PanelState.Working) mutableState.value = next
     }
+  }
+
+  /**
+   * "Son mesaj karşı taraftan mı?" cevabı. Model zaten öyle belirlediyse yalnızca soru kapanır; değilse ekran
+   * yeniden gönderilmeden düzeltilmiş konuşanla öneriler yeniden üretilir (§4.3).
+   */
+  fun answerSpeaker(lastFromOther: Boolean) {
+    val current = mutableState.value as? PanelState.Results ?: return
+    if (!current.speakerQuestion) return
+    val desired = if (lastFromOther) Speaker.OTHER else Speaker.USER
+    val token = current.contextToken
+    if (desired == current.lastSpeaker || token == null) {
+      mutableState.value = current.copy(speakerQuestion = false)
+      return
+    }
+    refineJobs.values.forEach { it.cancel() }
+    refineJobs.clear()
+    val options = current.options
+    mutableState.value = PanelState.Working(options)
+    analyzeJob = scope.launch {
+      val next = try {
+        source.correctSpeaker(token, desired).toState(options)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        PanelState.Failed(options, FailureReason.GENERIC)
+      }
+      if (mutableState.value is PanelState.Working) mutableState.value = next
+    }
+  }
+
+  private fun releaseSelection() {
+    (mutableState.value as? PanelState.Selecting)?.image?.close()
+    pendingRequest = null
   }
 
   /** Model başka mod algıladıysa kullanıcı onayıyla o modda yeniden analiz. */
@@ -188,6 +290,7 @@ class PanelController(
   }
 
   private fun applyRefine(id: String, outcome: RefineOutcome) {
+    if (outcome is RefineOutcome.Success) onGenerated()
     mutableState.update { state ->
       if (state !is PanelState.Results) return@update state
       when (outcome) {
@@ -221,7 +324,10 @@ class PanelController(
           contextToken = contextToken,
           modeHint = detectedMode?.takeIf { it != options.mode },
           repair = repair,
-        )
+          speakerQuestion = speakerUncertain,
+          lastSpeaker = lastSpeaker,
+          goalBlocked = goalBlocked,
+        ).also { onGenerated() }
       }
     is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)
     is AnalyzeOutcome.Failure -> PanelState.Failed(options, reason)
@@ -229,6 +335,7 @@ class PanelController(
 
   private fun currentOptions(): PanelOptions? = when (val s = mutableState.value) {
     is PanelState.Options -> s.options
+    is PanelState.Selecting -> s.options
     is PanelState.Working -> s.options
     is PanelState.Results -> s.options
     is PanelState.Failed -> s.options

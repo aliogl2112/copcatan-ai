@@ -86,3 +86,73 @@ public static class AgeBands
         };
     }
 }
+
+/// <summary>Sohbet modunda neye cevap verileceği (§4.3, ADR-040).</summary>
+public enum ChatTarget
+{
+    /// <summary>Karşı tarafın son kesintisiz mesaj grubu.</summary>
+    General,
+
+    /// <summary>Kullanıcının donmuş karede dokunduğu mesaj (yalnızca normalize dokunma konumu gelir).</summary>
+    Selected,
+}
+
+/// <summary>Sohbetin yönü (§4.9). Kademeli; §4.6 tavanı ve §4.8 sinyali her zaman önce gelir.</summary>
+public enum ChatGoal
+{
+    Reply,
+    SteerFlirty,
+    SteerBold,
+    Revive,
+}
+
+/// <summary>İstenen amacın sunucudaki sonucu.</summary>
+public enum GoalStatus
+{
+    /// <summary>Normal cevap istendi veya ekran sohbet değil.</summary>
+    None,
+    Applied,
+
+    /// <summary>Karşı tarafın sinyali izin vermiyor; normal cevap üretildi (§4.9).</summary>
+    Blocked,
+}
+
+public enum Speaker
+{
+    Unknown,
+    User,
+    Other,
+}
+
+public enum SpeakerConfidence
+{
+    High,
+    Low,
+}
+
+public enum ReplyTarget
+{
+    None,
+    LastOtherTurn,
+    SelectedMessage,
+}
+
+/// <summary>Donmuş karede dokunulan nokta, sol üstten 0..1 oranı.</summary>
+public readonly record struct NormalizedPoint(double X, double Y)
+{
+    public static bool IsValid(double x, double y) => x is >= 0 and <= 1 && y is >= 0 and <= 1 && !double.IsNaN(x) && !double.IsNaN(y);
+}
+
+/// <summary>Görünür sohbetin bir sırası: konuşan ve kısaltılmış metin (isim/kullanıcı adı yok).</summary>
+public sealed record ChatTurn(Speaker Speaker, string TextShort);
+
+/// <summary>Amaç kuralı (§4.9): rahatsızlık/sınırda yönlendirme yok, ilgisizlikte yalnızca canlandırma. Karar sunucudadır.</summary>
+public static class GoalPolicy
+{
+    public static bool IsAllowed(ChatGoal goal, OtherPartySignal signal) => goal switch
+    {
+        ChatGoal.Reply => true,
+        ChatGoal.Revive => signal is not (OtherPartySignal.Uncomfortable or OtherPartySignal.Boundary),
+        _ => signal is not (OtherPartySignal.Uncomfortable or OtherPartySignal.Boundary or OtherPartySignal.Disinterested),
+    };
+}

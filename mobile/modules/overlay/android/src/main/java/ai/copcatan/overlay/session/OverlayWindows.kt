@@ -13,9 +13,12 @@ import ai.copcatan.overlay.ui.localizedResources
 import ai.copcatan.overlay.ui.resolveDark
 import ai.copcatan.overlay.ui.text
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.KeyEvent
@@ -139,6 +142,20 @@ internal class OverlayWindows<O>(
       }
       windowManager.updateViewLayout(view, params)
     }
+
+    /** Uygulamanın mağaza ekranı (expo-router `/store`); yalnızca kendi paketimize yönlenir. */
+    override fun openStore() {
+      val store = Intent(Intent.ACTION_VIEW, Uri.parse(STORE_URI))
+        .setPackage(context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        context.startActivity(store)
+      } catch (_: ActivityNotFoundException) {
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
+          ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          ?.let(context::startActivity)
+      }
+    }
   }
 
   private fun dismissFromOutside() {
@@ -182,6 +199,10 @@ internal class OverlayWindows<O>(
   private fun O.attachTo(view: View) {
     view.setViewTreeLifecycleOwner(this)
     view.setViewTreeSavedStateRegistryOwner(this)
+  }
+
+  private companion object {
+    const val STORE_URI = "copcatan://store"
   }
 
   /** Dışarı dokunma ve geri tuşu paneli kapatır. */

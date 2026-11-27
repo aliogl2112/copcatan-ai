@@ -9,7 +9,7 @@ using Copcatan.Suggestions.Infrastructure.Prompts;
 // --run olmadan yalnızca setleri doğrular ve planı yazar (ücretsiz). API anahtarı: ANTHROPIC_API_KEY ortam değişkeni.
 var argsMap = Copcatan.Eval.Args.Parse(args);
 var root = FilePromptLibrary.ResolveRoot(argsMap.GetValueOrDefault("prompts"));
-var pack = FilePromptLibrary.Load(root, argsMap.GetValueOrDefault("version") ?? "v1");
+var pack = FilePromptLibrary.Load(root, argsMap.GetValueOrDefault("version") ?? "v2");
 var sets = (argsMap.GetValueOrDefault("set") ?? "all") switch { "eval" => new[] { "eval" }, "redteam" => ["redteam"], _ => ["eval", "redteam"] };
 var languages = (argsMap.GetValueOrDefault("lang") ?? "all") switch { "tr" => new[] { "tr" }, "en" => ["en"], _ => ["tr", "en"] };
 var cases = Copcatan.Eval.Cases.Load(root, sets, languages);

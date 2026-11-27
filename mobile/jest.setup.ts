@@ -93,8 +93,10 @@ jest.mock('./modules/overlay', () => {
     setOverlayTheme: jest.fn(),
     setOverlayDetectMessageLanguage: jest.fn(),
     setOverlayAccessToken: jest.fn(),
+    setOverlayCreditBalance: jest.fn(),
     addSessionListener: jest.fn(add('onSessionChange')),
     addAccessTokenRequestListener: jest.fn(add('onAccessTokenRequest')),
+    addCreditsRequestListener: jest.fn(add('onCreditsRequest')),
   };
 });
 

@@ -4,9 +4,19 @@ using System.Text.Json;
 namespace Copcatan.Suggestions.Infrastructure.Endpoints;
 
 /// <summary>Zarf içindeki analiz başlığı. Görsel ayrı ikili bölümde (çifte base64 şişmesi yok).</summary>
-public sealed record AnalyzeRequestHeader(string? Language, bool DetectLanguage, int? OtherPartyAge, string? PreviousContextToken);
+/// <remarks>
+/// <c>Target</c>: general | selected (§4.3); <c>SelectedPoint</c>: yalnızca selected için 0..1 dokunma konumu (kare değil);
+/// <c>Goal</c>: reply | steer_flirty | steer_bold | revive (§4.9). Eksik alanlar general/reply sayılır.
+/// </remarks>
+public sealed record AnalyzeRequestHeader(
+    string? Language, bool DetectLanguage, int? OtherPartyAge, string? PreviousContextToken, string? Target = null, PointDto? SelectedPoint = null, string? Goal = null);
 
-public sealed record RefineRequest(string? ContextToken, string? SuggestionId, string? CurrentText, string? Action);
+public sealed record PointDto(double X, double Y);
+
+/// <summary><c>Action</c>: ton düğmeleri veya <c>correct_speaker</c> (§4.3; <c>Speaker</c> user | other, son mesajın konuşanı).</summary>
+public sealed record RefineRequest(string? ContextToken, string? SuggestionId, string? CurrentText, string? Action, string? Speaker = null);
+
+public sealed record TurnDto(string Speaker, string TextShort);
 
 public sealed record SuggestionDto(string Id, string Tone, string Text);
 
@@ -27,7 +37,12 @@ public sealed record AnalyzeResponse(
     string? ExitAdvice,
     bool CeilingNote,
     string? ContextToken,
-    int? ContextExpiresIn);
+    int? ContextExpiresIn,
+    IReadOnlyList<TurnDto>? Turns = null,
+    string SpeakerConfidence = "high",
+    string ReplyTarget = "none",
+    string Goal = "reply",
+    string GoalStatus = "none");
 
 public sealed record RefineResponse(string Status, SuggestionDto? Suggestion, SafetyDto Safety, bool CeilingNote, bool CeilingReached, string ContextToken, int ContextExpiresIn);
 

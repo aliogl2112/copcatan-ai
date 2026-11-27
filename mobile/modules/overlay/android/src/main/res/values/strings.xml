@@ -22,7 +22,7 @@
   <string name="overlay_age_manual">Enter</string>
   <string name="overlay_age_hint">Age</string>
   <string name="overlay_age_invalid">Enter an age between 18 and 99.</string>
-  <string name="overlay_analyze">Analyse</string>
+  <string name="overlay_analyze">Generate</string>
   <string name="overlay_loading">Preparing suggestions</string>
   <string name="overlay_tone_distant">Reserved</string>
   <string name="overlay_tone_bold">Bold</string>
@@ -47,6 +47,7 @@
   <string name="overlay_errors_capture">Couldn’t read the screen. Try again.</string>
   <string name="overlay_errors_unavailable">Suggestions aren’t available right now.</string>
   <string name="overlay_errors_generic">Something went wrong. Try again.</string>
+  <string name="overlay_errors_insufficient_credits">You\'re out of credits. Buy more to continue.</string>
   <string name="overlay_age_info_label">Why do we ask this?</string>
   <string name="overlay_age_info_title">Why do we ask this?</string>
   <string name="overlay_age_info_body">Replies are written to suit the other person\'s age.</string>
@@ -56,4 +57,23 @@
   <string name="overlay_boundary_title">Best to stop here</string>
   <string name="overlay_boundary_body">They clearly said they don\'t want to talk. Respect that and don\'t keep messaging.</string>
   <string name="overlay_boundary_closing">If you want, a short respectful goodbye:</string>
+  <string name="overlay_target_title">What should I reply to?</string>
+  <string name="overlay_target_general">Whole chat</string>
+  <string name="overlay_target_selected">A specific message</string>
+  <string name="overlay_goal_title">Goal</string>
+  <string name="overlay_goal_reply">Reply</string>
+  <string name="overlay_goal_steer_flirty">Turn it flirty</string>
+  <string name="overlay_goal_steer_bold">Bolder</string>
+  <string name="overlay_goal_revive">Revive the chat</string>
+  <string name="overlay_goal_hint">The direction changes step by step. No steering if they seem uncomfortable.</string>
+  <string name="overlay_credits_left">Credits left: %1$s</string>
+  <string name="overlay_select_title">Tap the message to reply to</string>
+  <string name="overlay_select_body">This image stays in this panel only and is deleted after you choose. Only the spot you tap is sent.</string>
+  <string name="overlay_select_image_label">Captured screen, tap the message to reply to</string>
+  <string name="overlay_cancel">Cancel</string>
+  <string name="overlay_speaker_question">Is the last message from them?</string>
+  <string name="overlay_speaker_yes">Yes</string>
+  <string name="overlay_speaker_no">No, it\'s mine</string>
+  <string name="overlay_goal_blocked">Their recent replies don\'t fit a change of direction, so these are normal replies.</string>
+  <string name="overlay_buy_credits">Buy credits</string>
 </resources>
