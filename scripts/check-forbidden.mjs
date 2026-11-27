@@ -9,7 +9,8 @@ export const RULES = [
   {
     id: 'spinner',
     message: 'Spinner yasak. API beklerken Skeleton kullan (CLAUDE.md §3, ADR-003).',
-    pattern: /\b(ActivityIndicator|ProgressBar(?:Android)?|CircularProgressIndicator)\b/,
+    pattern:
+      /\b(ActivityIndicator|ProgressBar(?:Android)?|CircularProgressIndicator|LinearProgressIndicator|ProgressDialog)\b/,
     appliesTo: (file) => file.startsWith('mobile/') && /\.(tsx?|jsx?|mjs|cjs|kt|kts|java|xml)$/.test(file),
     allow: ['mobile/eslint.config.js', 'mobile/__tests__/spinner-lint.test.ts'],
   },

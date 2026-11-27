@@ -63,6 +63,41 @@ jest.mock('./modules/google-credential', () => ({
   clearGoogleCredentialStateAsync: jest.fn(async () => undefined),
 }));
 
+// Overlay native modülü: durum bellekte; testler `__overlay` ile ayarlar ve çağrıları denetler.
+jest.mock('./modules/overlay', () => {
+  const state = { canDraw: true, active: false, startResult: 'started' as string };
+  const listeners: Record<string, ((event: unknown) => void)[]> = {};
+  const add = (name: string) => (listener: (event: unknown) => void) => {
+    (listeners[name] ??= []).push(listener);
+    return { remove: jest.fn() };
+  };
+  return {
+    __overlay: { state, listeners },
+    OverlayErrors: {
+      overlayPermission: 'ERR_OVERLAY_PERMISSION',
+      unavailable: 'ERR_OVERLAY_UNAVAILABLE',
+      busy: 'ERR_OVERLAY_BUSY',
+    },
+    isOverlayAvailable: jest.fn(() => true),
+    canDrawOverlays: jest.fn(() => state.canDraw),
+    isSessionActive: jest.fn(() => state.active),
+    openOverlaySettings: jest.fn(),
+    startSessionAsync: jest.fn(async () => {
+      if (state.startResult === 'started') state.active = true;
+      return state.startResult;
+    }),
+    stopSession: jest.fn(() => {
+      state.active = false;
+    }),
+    setOverlayLanguage: jest.fn(),
+    setOverlayTheme: jest.fn(),
+    setOverlayDetectMessageLanguage: jest.fn(),
+    setOverlayAccessToken: jest.fn(),
+    addSessionListener: jest.fn(add('onSessionChange')),
+    addAccessTokenRequestListener: jest.fn(add('onAccessTokenRequest')),
+  };
+});
+
 // Test yapılandırması: Play Integrity açık, sahte proje numarası.
 process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test';
 process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client.apps.googleusercontent.com';

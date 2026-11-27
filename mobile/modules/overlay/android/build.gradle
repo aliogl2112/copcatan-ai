@@ -1,0 +1,84 @@
+// Overlay + MediaProjection yerel Expo modülü (ADR-027). Compose derleyici eklentisi Kotlin derleyicisiyle aynı
+// sürüm olmalıdır; sürüm kök projenin Kotlin Gradle eklentisinden okunur (Expo SDK güncellemesinde elle değişmez).
+buildscript {
+  def kotlinPlugin = rootProject.buildscript.configurations.classpath.resolvedConfiguration.resolvedArtifacts.find {
+    it.moduleVersion.id.group == 'org.jetbrains.kotlin' && it.moduleVersion.id.name == 'kotlin-gradle-plugin'
+  }
+  if (kotlinPlugin == null) {
+    throw new GradleException('Kotlin Gradle eklentisi kök sınıf yolunda bulunamadı')
+  }
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinPlugin.moduleVersion.id.version}"
+  }
+}
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+group = 'ai.copcatan.overlay'
+version = '0.1.0'
+
+android {
+  namespace 'ai.copcatan.overlay'
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+  buildFeatures {
+    compose true
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+    unitTests.all {
+      testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
+    }
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+// Sürümler Google Maven / Maven Central maven-metadata.xml ile doğrulandı (docs/versions.md, ADR-028).
+dependencies {
+  implementation platform('androidx.compose:compose-bom:2026.11.01')
+  implementation 'androidx.compose.ui:ui'
+  implementation 'androidx.compose.foundation:foundation'
+  implementation 'androidx.compose.animation:animation'
+  implementation 'androidx.lifecycle:lifecycle-service:2.11.1'
+  implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
+  implementation 'androidx.savedstate:savedstate-ktx:1.5.0'
+  implementation 'androidx.core:core-ktx:1.19.1'
+
+  testImplementation 'junit:junit:4.13.2'
+}
+
+// Kotlin/XML spinner yasağı (CLAUDE.md §3, ADR-003, ADR-028): derleme öncesi doğrulama; ihlalde derleme kırılır.
+def spinnerCheck = tasks.register('verifyNoSpinner') {
+  group = 'verification'
+  description = 'Yükleme göstergesi olarak yalnızca skeleton kullanılır.'
+  def sources = fileTree('src') { include '**/*.kt', '**/*.java', '**/*.xml' }
+  inputs.files(sources)
+  def marker = layout.buildDirectory.file('verifyNoSpinner.ok')
+  outputs.file(marker)
+  doLast {
+    def banned = ~/\b(CircularProgressIndicator|LinearProgressIndicator|ProgressBar|ProgressDialog|ContentLoadingProgressBar|SwipeRefreshLayout|PullToRefreshBox)\b/
+    def violations = []
+    sources.each { file ->
+      file.readLines('UTF-8').eachWithIndex { line, index ->
+        if (line =~ banned) violations << "${file}:${index + 1}: ${line.trim()}"
+      }
+    }
+    if (!violations.isEmpty()) {
+      throw new GradleException("Spinner yasak, Skeleton kullan (ADR-003):\n" + violations.join('\n'))
+    }
+    marker.get().asFile.text = 'ok'
+  }
+}
+tasks.named('preBuild').configure { dependsOn spinnerCheck }

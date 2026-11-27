@@ -128,6 +128,7 @@ describe('ana ekran (§10 skeleton)', () => {
         adultConfirmedAt: null,
         termsVersion: null,
         createdAt: '2026-11-27T00:00:00Z',
+        preferences: { language: null, theme: null, detectMessageLanguage: false },
       });
     });
     // TanStack Query bildirimleri zamanlayıcıyla toplanır; sahte saatte ilerletilir.

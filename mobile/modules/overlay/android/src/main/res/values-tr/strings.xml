@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ÜRETİLDİ: elle düzenleme. Kaynak: mobile/src/i18n/locales ve mobile/src/theme/tokens.ts; komut: npm run generate:native -->
+<resources>
+  <string name="common_continue">Devam et</string>
+  <string name="common_retry">Tekrar dene</string>
+  <string name="common_preparing">Hazırlanıyor…</string>
+  <string name="common_loading">Yükleniyor</string>
+  <string name="common_error_title">Bir şeyler ters gitti</string>
+  <string name="common_error_body">Bağlantını kontrol edip tekrar dene.</string>
+  <string name="overlay_notification_channel">Ekran okuma oturumu</string>
+  <string name="overlay_notification_title">çöpçatan.ai hazır</string>
+  <string name="overlay_notification_body">Baloncuğa dokunduğunda ekranı bir kez okur. Kayıt yapılmaz.</string>
+  <string name="overlay_notification_stop">Durdur</string>
+  <string name="overlay_bubble_label">Cevap önerisi al</string>
+  <string name="overlay_close">Kapat</string>
+  <string name="overlay_mode_title">Ne analiz edilsin?</string>
+  <string name="overlay_mode_image">Görsel</string>
+  <string name="overlay_mode_chat">Sohbet</string>
+  <string name="overlay_age_title">Karşı tarafın yaşı</string>
+  <string name="overlay_age_auto">Otomatik</string>
+  <string name="overlay_age_manual">Elle gir</string>
+  <string name="overlay_age_hint">Yaş</string>
+  <string name="overlay_age_invalid">18 ile 99 arasında bir yaş gir.</string>
+  <string name="overlay_analyze">Analiz et</string>
+  <string name="overlay_loading">Öneriler hazırlanıyor</string>
+  <string name="overlay_tone_distant">Mesafeli</string>
+  <string name="overlay_tone_bold">Cüretkar</string>
+  <string name="overlay_tone_flirty">Flörtöz</string>
+  <string name="overlay_edit">Düzenle</string>
+  <string name="overlay_edit_done">Bitti</string>
+  <string name="overlay_copy">Kopyala</string>
+  <string name="overlay_copied">Kopyalandı</string>
+  <string name="overlay_regenerate">Tekrar üret</string>
+  <string name="overlay_more_flirty">Daha flörtöz</string>
+  <string name="overlay_more_distant">Daha mesafeli</string>
+  <string name="overlay_more_friendly">Daha arkadaşça</string>
+  <string name="overlay_more_bold">Daha cüretkar</string>
+  <string name="overlay_send_hint">Beğendiğin cevabı kopyala ve kendin gönder.</string>
+  <string name="overlay_ceiling_reached">Bu ton bu kadar; daha ileri gitmiyoruz.</string>
+  <string name="overlay_detected_chat">Bu bir sohbete benziyor. Sohbet analizine geçelim mi?</string>
+  <string name="overlay_detected_image">Bu bir fotoğrafa benziyor. Görsel analizine geçelim mi?</string>
+  <string name="overlay_switch_mode">Geç</string>
+  <string name="overlay_errors_secure">Bu uygulama ekran görüntüsüne izin vermiyor.</string>
+  <string name="overlay_errors_unsupported">Ekranda cevaplanacak bir fotoğraf ya da sohbet bulamadım.</string>
+  <string name="overlay_errors_restricted">Bu sohbet için öneri üretemiyorum.</string>
+  <string name="overlay_errors_capture">Ekran okunamadı. Tekrar dene.</string>
+  <string name="overlay_errors_unavailable">Öneri servisi şu an kullanılamıyor.</string>
+  <string name="overlay_errors_generic">Bir şeyler ters gitti. Tekrar dene.</string>
+</resources>

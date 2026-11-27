@@ -1,0 +1,107 @@
+package ai.copcatan.overlay.ui
+
+import ai.copcatan.overlay.generated.OverlayRadius
+import ai.copcatan.overlay.generated.OverlaySpacing
+import ai.copcatan.overlay.generated.OverlayTiming
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+enum class ButtonKind { PRIMARY, SECONDARY, GHOST }
+
+/**
+ * Overlay düğmesi: en az 48 dp. Bekleyen düğme spinner almaz; pasifleşir ve etiketi değişir (§10).
+ */
+@Composable
+fun OverlayButton(
+  label: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  kind: ButtonKind = ButtonKind.SECONDARY,
+  enabled: Boolean = true,
+) {
+  val colors = LocalOverlayColors.current
+  val (bg, fg) = when (kind) {
+    ButtonKind.PRIMARY -> colors.primary to colors.onPrimary
+    ButtonKind.SECONDARY -> colors.surface2 to colors.text
+    ButtonKind.GHOST -> Color.Transparent to colors.primaryText
+  }
+  val shape = RoundedCornerShape(OverlayRadius.md)
+  Box(
+    modifier
+      .defaultMinSize(minWidth = OverlayTiming.MIN_TOUCH_DP.dp, minHeight = OverlayTiming.MIN_TOUCH_DP.dp)
+      .background(if (enabled) bg else bg.copy(alpha = 0.5f), shape)
+      .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+      .semantics { if (!enabled) disabled() }
+      .padding(horizontal = OverlaySpacing.md, vertical = OverlaySpacing.sm),
+    contentAlignment = Alignment.Center,
+  ) {
+    BasicText(label, style = OverlayText.label.copy(color = if (enabled) fg else fg.copy(alpha = 0.6f), textAlign = TextAlign.Center))
+  }
+}
+
+/** İki/üç seçenekli seçim (JS `SegmentedControl` karşılığı). */
+@Composable
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+  val colors = LocalOverlayColors.current
+  Row(
+    modifier
+      .fillMaxWidth()
+      .background(colors.surface2, RoundedCornerShape(OverlayRadius.md))
+      .padding(OverlaySpacing.xs),
+    horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.xs),
+  ) {
+    options.forEach { (value, label) ->
+      val isSelected = value == selected
+      Box(
+        Modifier
+          .weight(1f)
+          .defaultMinSize(minHeight = OverlayTiming.MIN_TOUCH_DP.dp)
+          .background(if (isSelected) colors.surface else Color.Transparent, RoundedCornerShape(OverlayRadius.sm))
+          .then(if (isSelected) Modifier.border(1.dp, colors.border, RoundedCornerShape(OverlayRadius.sm)) else Modifier)
+          .clickable(role = Role.RadioButton) { onSelect(value) }
+          .semantics { this.selected = isSelected },
+        contentAlignment = Alignment.Center,
+      ) {
+        BasicText(
+          label,
+          style = OverlayText.label.copy(color = if (isSelected) colors.text else colors.textMuted, textAlign = TextAlign.Center),
+        )
+      }
+    }
+  }
+}
+
+/** Ton düzeltme çipleri (§4.7). */
+@Composable
+fun Chip(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+  val colors = LocalOverlayColors.current
+  Box(
+    Modifier
+      .defaultMinSize(minHeight = OverlayTiming.MIN_TOUCH_DP.dp)
+      .border(1.dp, colors.border, RoundedCornerShape(OverlayRadius.md))
+      .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+      .padding(horizontal = OverlaySpacing.md - OverlaySpacing.xs, vertical = OverlaySpacing.sm),
+    contentAlignment = Alignment.Center,
+  ) {
+    BasicText(label, style = OverlayText.caption.copy(color = if (enabled) colors.text else colors.textMuted))
+  }
+}

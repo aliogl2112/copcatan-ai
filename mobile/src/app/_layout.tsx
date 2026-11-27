@@ -12,14 +12,33 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+
+import {
+  setOverlayDetectMessageLanguage,
+  setOverlayLanguage,
+  setOverlayTheme,
+} from '../../modules/overlay';
 
 import { warmUpIntegrity } from '../auth/integrity';
 import { useSession } from '../auth/session';
 import { i18n } from '../i18n';
-import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
+import { initOverlaySession } from '../overlay/overlaySession';
+import { readDetectMessageLanguage, syncPreferences } from '../preferences/preferences';
+import { ThemeProvider, useTheme, useThemeContext } from '../theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync();
+
+/**
+ * Dil/tema değişince native overlay anında güncellenir; açık panel yeniden çizilir (§10, §13). Ağ isteği yok.
+ */
+function useOverlayPreferenceBridge() {
+  const { i18n } = useTranslation();
+  const { preference } = useThemeContext();
+  useEffect(() => setOverlayLanguage(i18n.language), [i18n.language]);
+  useEffect(() => setOverlayTheme(preference), [preference]);
+  useEffect(() => setOverlayDetectMessageLanguage(readDetectMessageLanguage()), []);
+}
 
 function RootStack() {
   const theme = useTheme();
@@ -33,9 +52,11 @@ function RootStack() {
     PlusJakartaSans_800ExtraBold,
   });
   const ready = (fontsLoaded || fontError !== null) && status !== 'booting';
+  useOverlayPreferenceBridge();
 
   useEffect(() => {
     warmUpIntegrity();
+    initOverlaySession();
     bootstrap().catch(() => useSession.setState({ status: 'ageGate' }));
   }, [bootstrap]);
 
@@ -43,6 +64,11 @@ function RootStack() {
     // Kök pencere zemini temayla aynı: geçişlerde ve klavyede beyaz parlama olmaz.
     void SystemUI.setBackgroundColorAsync(theme.colors.background);
   }, [theme.colors.background]);
+
+  useEffect(() => {
+    // Bekleyen tercih yazımı (önceki oturumda ağ yoksa) girişli açılışta tamamlanır.
+    if (status === 'signedIn') void syncPreferences();
+  }, [status]);
 
   useEffect(() => {
     if (ready) {
@@ -67,6 +93,7 @@ function RootStack() {
         <Stack.Protected guard={status === 'signedIn'}>
           <Stack.Screen name="index" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="capture-consent" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" />

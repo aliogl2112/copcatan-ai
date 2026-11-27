@@ -1,0 +1,6 @@
+# ADR-028: Overlay Compose bağımlılıkları ve Kotlin spinner yasağının Gradle denetimi
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §10: native overlay'de Compose skeleton; Kotlin'de `CircularProgressIndicator`/`ProgressBar` lint/detekt kuralıyla yasak, CI kırılmalı. Expo SDK 58 Kotlin 2.2.10 kullanır; Compose derleyici eklentisi Kotlin ile birebir aynı sürüm olmalı.
+**Karar:** Compose BOM 2026.11.01 (`ui`, `foundation`, `animation`; material3 yok, böylece hazır gösterge bileşenleri bile sınıf yolunda değil), lifecycle-service 2.11.1, savedstate 1.5.0, core-ktx 1.19.1. Eklenti `compose-compiler-gradle-plugin` sürümü modülün `buildscript` bloğunda kök projenin çözülmüş `kotlin-gradle-plugin` sürümünden okunur (Expo yükseltmesinde elle değişmez). Spinner yasağı: modülde `verifyNoSpinner` Gradle görevi (Circular/LinearProgressIndicator, ProgressBar, ProgressDialog, ContentLoadingProgressBar, SwipeRefreshLayout, PullToRefreshBox) `preBuild`'e bağlı, ihlalde derleme kırılır; CI Android işi çalıştırır. `scripts/check-forbidden.mjs` aynı adları tüm mobil kaynakta tarar (ADR-003).
+**Alternatif:** detekt 1.23.x (Kotlin 2.0 ile derlenmiş, 2.2 projesinde sürüm çakışması), detekt 2.0 alfa (kararsız); özel Android Lint modülü (ayrı lint-checks projesi, bakım yükü, aynı sonuç).

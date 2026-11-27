@@ -34,6 +34,10 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | Play Billing Library | **9.1.0** (en az 8 zorunlu) | 9.0.0'da Play Store engelliyken yanıt kodu `BILLING_UNAVAILABLE` oldu | [Billing sürüm notları](https://developer.android.com/google/play/billing/release-notes), [PBL 9 geçiş](https://developer.android.com/google/play/billing/migrate-gpblv9) |
 | AGP / Gradle / Kotlin | Expo SDK 58 prebuild şablonu | Expo'nun sabitlediği sürümler kullanılır, elle yükseltilmez | `npx expo prebuild` çıktısı (F5) |
 | androidx.credentials (credentials, credentials-play-services-auth) / googleid | 1.6.0 / **1.2.0** | Google girişi yerel modülü (ADR-025); credentials 1.7.0 alfa, kullanılmaz; googleid 1.2.1 Kotlin 2.4 metadata'lı, Expo SDK 58 Kotlin 2.2 ile derlenmiyor (`compileDebugKotlin` hatası) | [Google Maven metadata](https://dl.google.com/android/maven2/androidx/credentials/credentials/maven-metadata.xml), 2026-11-27 |
+| Kotlin (Expo SDK 58 prebuild) / compose-compiler-gradle-plugin | **2.2.10** / Kotlin ile aynı | Overlay modülü Compose derleyici eklentisini kök sınıf yolundaki kotlin-gradle-plugin sürümünden çözer (ADR-028); `./gradlew buildEnvironment` | Gradle çıktısı, 2026-11-27 |
+| androidx.compose:compose-bom | **2026.11.01** | Overlay paneli (ui, foundation, animation; material3 kullanılmaz) (ADR-028) | [Google Maven metadata](https://dl.google.com/android/maven2/androidx/compose/compose-bom/maven-metadata.xml), 2026-11-27 |
+| androidx.lifecycle (lifecycle-service, lifecycle-runtime-ktx) / androidx.savedstate (savedstate-ktx) / androidx.core (core-ktx) | **2.11.1** / **1.5.0** / **1.19.1** | Overlay servisinde ComposeView sahipleri, bildirim (ADR-028) | [lifecycle](https://dl.google.com/android/maven2/androidx/lifecycle/lifecycle-service/maven-metadata.xml), [savedstate](https://dl.google.com/android/maven2/androidx/savedstate/savedstate/maven-metadata.xml), [core](https://dl.google.com/android/maven2/androidx/core/core-ktx/maven-metadata.xml), 2026-11-27 |
+| junit (Kotlin birim testleri) | **4.13.2** | Yalnızca test | [Maven Central metadata](https://repo1.maven.org/maven2/junit/junit/maven-metadata.xml), 2026-11-27 |
 
 ## Backend
 
@@ -114,5 +118,7 @@ Kaynak: `npm view <paket>@<sürüm> license`, Google Maven POM.
 | @expo-google-fonts/plus-jakarta-sans | MIT AND OFL-1.1 (yazı tipi) | Uygun; OFL yazı tipinin uygulamayla paketlenmesine izin verir |
 | androidx.credentials 1.6.0 | Apache-2.0 (AOSP) | Uygun |
 | com.google.android.libraries.identity.googleid 1.2.0 | Android Software Development Kit License | Uygun (Google Play Services ile aynı SDK lisansı) |
+| F5: androidx.compose (BOM 2026.11.01), lifecycle 2.11.1, savedstate 1.5.0, core 1.19.1 | Apache-2.0 (AOSP) | Uygun |
+| F5: junit 4.13.2 (yalnızca test) | EPL-1.0 | Uygun (pakete girmez) |
 
 npm audit (F4 sonrası): 22 orta (minimatch GHSA-g3hv-75wg-m249, glob GHSA-3g3m-2fjr-6pw4; jest ve Expo CLI zinciri, çalışma zamanına girmez), yüksek/kritik yok; CI `--audit-level=high` geçer.

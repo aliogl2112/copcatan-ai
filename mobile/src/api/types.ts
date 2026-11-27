@@ -19,4 +19,12 @@ export type MeResponse = {
   adultConfirmedAt: string | null;
   termsVersion: string | null;
   createdAt: string;
+  preferences: Preferences;
+};
+
+/** `PATCH /v1/me/preferences` yanıtı; sunucu yalnızca saklar, kaynak istemcidir (§10). */
+export type Preferences = {
+  language: string | null;
+  theme: string | null;
+  detectMessageLanguage: boolean;
 };
