@@ -4,4 +4,14 @@
     <ProjectReference Include="..\Copcatan.Suggestions.Domain\Copcatan.Suggestions.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Copcatan.BuildingBlocks\Copcatan.BuildingBlocks.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Resmi Anthropic C# SDK ve dayanıklılık (ADR-017). -->
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="Polly.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Copcatan.UnitTests" />
+    <InternalsVisibleTo Include="Copcatan.IntegrationTests" />
+    <InternalsVisibleTo Include="Copcatan.Eval" />
+  </ItemGroup>
 </Project>

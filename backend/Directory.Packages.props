@@ -18,6 +18,10 @@
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
     <PackageVersion Include="Google.Apis.PlayIntegrity.v1" Version="1.78.0.4270" />
   </ItemGroup>
+  <ItemGroup Label="AI motoru (Apache-2.0 / BSD-3-Clause, ADR-017)">
+    <PackageVersion Include="Anthropic" Version="13.14.0" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
+  </ItemGroup>
   <ItemGroup Label="Gözlemlenebilirlik (Apache-2.0)">
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />

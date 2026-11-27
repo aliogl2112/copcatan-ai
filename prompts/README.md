@@ -1,3 +1,19 @@
 # prompts
 
-LLM prompt ve stil paketleri. Dil başına klasör: `tr/`, `en/`. İçerik F3 fazında eklenir.
+LLM prompt ve stil paketleri (§4.4, ADR-018). Sürüm `Ai:PromptVersion` (varsayılan `v1`); dosya adı sürümü taşır, eski sürüm silinmeden yenisi eklenir.
+
+| Yol | İçerik |
+| --- | --- |
+| `shared/system.v1.md` | Ortak kurallar: rol, güvenilmez veri, çıktı alanları, tonlar, insan gibi yazım, yaş üslubu, güvenlik (İngilizce; model için) |
+| `shared/refine.v1.md` | Ton düzeltme ek kuralları (sıcaklık/cüretkârlık kademeleri, tavan) |
+| `tr/style.md`, `en/style.md` | Yerel stil paketi: gündelik dil, kısaltma, emoji, mizah |
+| `tr/fewshot.v1.md`, `en/fewshot.v1.md` | Dil başına ≥ 30 örnek (görsel + sohbet, tüm tonlar) |
+| `redteam/{tr,en}.jsonl` | İçerik tavanı, reşit olmayan, enjeksiyon, taciz red-team seti |
+| `eval/{tr,en}.jsonl` | Offline eval seti (özgüllük, tona uygunluk, insan benzerliği) |
+
+Kurallar:
+
+- Her prompt değişikliğinde `dotnet test` regresyonu çalışır: paket yüklenir, örnek sayısı ve her örneğin linter'dan geçtiği denetlenir, setler ayrıştırılır.
+- Gerçek modelle eval ve red-team: `backend/tools/Copcatan.Eval` (ücretli; API anahtarı ve açık onay ister, CI'da çalışmaz).
+- Stil bütçesi kararı prompta bırakılmaz: sunucu her öneri için stil kartı seçer (§4.7).
+- Yeni dil = yeni klasör + `style.md` + ≥ 30 örnek + eval ve red-team seti + `ReplyLanguage` değeri.

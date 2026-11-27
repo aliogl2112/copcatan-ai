@@ -1,0 +1,6 @@
+# ADR-017: LLM sağlayıcısı, model seçimi ve dayanıklılık
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §4.1: `IVisionLlmClient` soyutlaması, görsel destekli LLM, model adı uzaktan config, timeout + jitter'lı retry + circuit breaker, yedek model, tek çağrıda yapılandırılmış JSON; §5 bulkhead, backpressure, kill-switch.
+**Karar:** Resmi `Anthropic` C# SDK 13.14.0 (Apache-2.0), `ILlmModelClient` arkasında. Birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5` (claude-api skill model tablosu); AppConfig `ai.model.primary|fallback` ezer, `ai.enabled=false` kill-switch (503). `output_config.format` JSON şeması + `effort: low` (p95 < 8 sn hedefi); sabit sistem kısmında prompt caching. SDK yeniden denemesi kapalı; `Polly.Core` 8.9.1 (BSD-3-Clause) model başına timeout → circuit breaker → jitter'lı retry, sonra yedek model. Bulkhead: BCL `ConcurrencyLimiter`, kuyruk yok, dolunca 429 + Retry-After. Sağlayıcı güvenlik reddi (`refusal`) yedek modele/sunucu tarafı `fallbacks`'e gönderilmez: bu üründe red bir güvenlik sinyalidir, kullanıcıya "kendi sözlerinle yaz" notu döner.
+**Alternatif:** `Microsoft.Extensions.AI` soyutlaması (yapılandırılmış çıktı ve önbellek kontrolü sınırlı); ham HTTP (SDK varken yasak); sunucu tarafı fallbacks (açık içerik reddini başka modelle aşma riski); Polly v7 / `Microsoft.Extensions.Http.Resilience` (SDK kendi HttpClient'ını yönetiyor).

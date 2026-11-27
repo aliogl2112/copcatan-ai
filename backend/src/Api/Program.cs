@@ -1,8 +1,11 @@
 using Copcatan.Api.Hosting;
 using Copcatan.Api.Observability;
 using Copcatan.BuildingBlocks.Caching;
+using Copcatan.BuildingBlocks.Entitlements;
+using Copcatan.BuildingBlocks.Http;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.BuildingBlocks.Security.Cryptography;
+using Copcatan.BuildingBlocks.Security.Envelope;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
 using Copcatan.BuildingBlocks.Security.Tokens;
@@ -12,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
     kestrel.AddServerHeader = false;
-    // Varsayılan gövde limiti küçük; görsel ucu (F3) kendi limitini (≤ 2 MB, §8) uç bazında açar.
+    // Varsayılan gövde limiti küçük; görsel ucu kendi limitini (görsel ≤ 2 MB, zarfla ≤ 3 MB, §8) uç metadata'sıyla açar.
     kestrel.Limits.MaxRequestBodySize = 256 * 1024;
 });
 
@@ -27,6 +30,8 @@ builder.Services.AddCopcatanFieldEncryption(builder.Configuration, builder.Envir
 builder.Services.AddCopcatanAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddCopcatanRateLimiting(builder.Configuration);
 builder.Services.AddCopcatanPlayIntegrity(builder.Configuration, builder.Environment);
+builder.Services.AddCopcatanEnvelope(builder.Configuration, builder.Environment);
+builder.Services.AddCopcatanEntitlements(builder.Configuration, builder.Environment);
 foreach (var module in ModuleCatalog.All)
 {
     module.Register(builder.Services, builder.Configuration);
@@ -52,8 +57,9 @@ app.UseStatusCodePages();
 app.UseSecurityHeaders();
 app.UseCopcatanRequestLogging();
 
-// Sıra: kimlik → rate limit (kullanıcı boyutu için kimlik gerekir) → Play Integrity (dış çağrı, sınırdan sonra) → yetki.
+// Sıra: uç gövde limiti → kimlik → rate limit (kullanıcı boyutu için kimlik gerekir) → Play Integrity (dış çağrı, sınırdan sonra) → yetki.
 app.UseRouting();
+app.UseCopcatanRequestSizeLimits();
 app.UseAuthentication();
 app.UseCopcatanRateLimiting();
 app.UseCopcatanPlayIntegrity();

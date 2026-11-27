@@ -1,12 +1,15 @@
 # İlerleme
 ## Şu an
-Faz: F2 Kimlik, yaş kapısı ve veri koruma TAMAMLANDI (PR #5 main'e merge, etiket v0.2.0) | Dal: main | Sonraki dal: feat/f3-ai-engine
-Üzerinde çalışılan: yok; F3 yeni oturumda başlar
+Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: 874aeb9 feat: F3 AI motoru | PR #6
+Üzerinde çalışılan: PR #6 açıldı (feat/f3-ai-engine → main), CI sonucu bekleniyor
 ## Sıradaki (öncelik sırasıyla)
-1. F3 AI motoru (yeni oturum, main'den dal `feat/f3-ai-engine`): `Suggestions` uçlarına `RequirePlayIntegrity()` + `RequireRateLimit(user/device)` + entitlement kontrolü; `context_token` için `IFieldEncryptor` yerine ayrı imzalı/şifreli token servisi
-2. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256 sırları, wrapped DEK'ler, Play Integrity servis hesabı), Azure Managed Redis, `GoogleAuth:ClientIds` (Web client ID; boşken Google girişi her token'ı reddeder), `Network:TrustForwardedHeaders=true`
-3. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama
+1. F3 PR'ı (feat/f3-ai-engine → main): CI + Güvenlik yeşil, sonra kullanıcı onayıyla merge ve `v0.3.0` etiketi
+2. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
+3. F4 Mobil iskelet (yeni oturum)
+4. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
+5. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F3: AI motoru. `IVisionLlmClient` + Anthropic SDK 13.14.0 (birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5`, AppConfig ile değişir, kill-switch), Polly.Core 8.9.1 (timeout, jitter'lı retry, circuit breaker, yedek model), bulkhead; yapılandırılmış JSON şeması + sunucu doğrulaması; `prompts/` (ortak sistem/refine, TR/EN stil paketi, dil başına 33 örnek, red-team ve eval setleri); linter + stil bütçesi (sunucu stil kartı, 1.000 üretim testi) + en fazla 2 yeniden deneme; yaş bandı ve reşit olmama kuralı; `/v1/suggestions/analyze|refine|envelope-key` (Play Integrity, rate limit kullanıcı/cihaz, entitlement, günlük kota ağırlıklı, uygulama katmanı zarf şifrelemesi ECDH P-256 + HKDF + AES-256-GCM); `context_token` (AES-256-GCM, kullanıcı + cihaz AAD, 15 dk); görsel başlık doğrulama (decode yok); ekran görüntüsünün DB/Redis/disk/logda kalmadığını kanıtlayan test; `tools/Copcatan.Eval`; ADR-017..022; 260 test geçti (874aeb9), PR #6
 - 2026-11-27 F2 kapandı: PR #5 main'e merge commit ile birleştirildi (9a00c7a), `v0.2.0` etiketi merge commit'ine atıldı
 - 2026-11-27 F2: PR #5 açıldı (feat/f2-identity → main), CI + Güvenlik 16/16 yeşil
 - 2026-11-26 F2: Google girişi (`/v1/auth/nonce|google|refresh|logout|age-gate/deny`, `/v1/me`, `/v1/me/devices`), ES256 access JWT + dönen refresh (aile iptali), 18+ kaydı + koşul sürümü + yaş kilidi (cihaz/Google hesabı blind index), Play Integrity (standard, istek özeti, replay), varsayılan-reddet + sahiplik, kolon şifreleme (AES-256-GCM, DEK/KEK, blind index), Redis rate limit, Platform modülü (AuditLogs, AppConfig), migration'lar; ADR-013..016; 151 test (unit + Testcontainers MSSQL/Redis) geçti (df09722)
@@ -25,6 +28,9 @@ Faz: F2 Kimlik, yaş kapısı ve veri koruma TAMAMLANDI (PR #5 main'e merge, eti
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
+- F3 gerçek model eval/red-team koşusu ücretli: kullanıcı onayı ve `ANTHROPIC_API_KEY` bekleniyor (CI'da çalışmaz).
+- Yüz görüntüsünden kaba yaş aralığı tahmininin KVKK değerlendirmesi hukukçuyla yapılmalı (§4.6).
+- Sağlayıcı güvenlik reddinde yedek model bilerek kullanılmıyor (ADR-017); farklı karar istenirse değiştirilebilir.
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
@@ -50,3 +56,9 @@ Faz: F2 Kimlik, yaş kapısı ve veri koruma TAMAMLANDI (PR #5 main'e merge, eti
 - Middleware sırası: Routing → Authentication → RateLimit → PlayIntegrity → Authorization. Play Integrity gövdeyi bellekte tamponlar (diske değil); istek özeti istemciyle aynı formülle hesaplanmalı (ADR-016).
 - Testing ortamında JWT ve kolon anahtarları süreç ömürlü; `ApiFactory` başına farklı. Bir factory'nin token'ı diğerinde geçmez.
 - Test çıktısını `grep failed` ile süzme: EF beklenen hata logları da eşleşir; yalnızca `toplam:` / `başarısız oldu:` satırlarına bak.
+- Kilit dosyaları (`packages.lock.json`) okunmaz (`.claude/settings.json` yasağı); geçişli paket sürümü/lisansı NuGet nuspec'ten doğrulanır.
+- Docker imajı prompts'u adlandırılmış bağlamdan alır: `--build-context prompts=prompts` (CI'da `../prompts`). Bayrak unutulursa derleme `prompts` imajını çekmeye çalışıp başarısız olur.
+- Sahte LLM (`FakeModelClient`) davranışı görsel baytlarındaki işaretle seçilir (`MODE=down`, `MODE=minor`); paralel testler global durumla birbirini bozmasın diye.
+- Linter art arda üretimlerde aynı açılışı (ilk iki kelime) reddeder; sahte modeller açılışı çeşitlendirmeli, yoksa motor 3 denemede 502 döner.
+- Yeni öneri rate limit politikaları (`suggest-analyze`, `suggest-refine`) `ApiFactory`'de yüksek tutulur; sınır testi kendi factory ayarını verir.
+- Play Integrity ara katmanı kimliksiz isteği (anonim olmayan uçta) Google'a göndermeden geçirir; yetkilendirme 401 döner.

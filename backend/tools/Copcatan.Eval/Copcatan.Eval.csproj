@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline eval ve red-team koşucusu (§4.4, ADR-018). Gerçek modeli çağırır: ücretli, yalnızca "run" bayrağıyla; CI'da çalışmaz. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Suggestions\Copcatan.Suggestions.Infrastructure\Copcatan.Suggestions.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

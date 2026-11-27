@@ -6,6 +6,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.PlayIntegrity.v1;
 using Google.Apis.PlayIntegrity.v1.Data;
 using Google.Apis.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
@@ -73,7 +74,15 @@ internal sealed partial class PlayIntegrityMiddleware(
     public async Task InvokeAsync(HttpContext context)
     {
         var o = options.CurrentValue;
-        if (context.GetEndpoint()?.Metadata.GetMetadata<RequirePlayIntegrityMetadata>() is null || o.Mode == PlayIntegrityMode.Disabled)
+        var endpoint = context.GetEndpoint();
+        if (endpoint?.Metadata.GetMetadata<RequirePlayIntegrityMetadata>() is null || o.Mode == PlayIntegrityMode.Disabled)
+        {
+            await next(context).ConfigureAwait(false);
+            return;
+        }
+
+        // Girişli kullanıcı isteyen uçta kimliksiz istek Google'a gitmeden yetkilendirmede 401 alır (Integrity kotası korunur).
+        if (context.User.Identity?.IsAuthenticated != true && endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
         {
             await next(context).ConfigureAwait(false);
             return;

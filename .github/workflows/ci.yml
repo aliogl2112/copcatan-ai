@@ -80,6 +80,6 @@ jobs:
         run: dotnet test --solution Copcatan.slnx -c Release --no-build
       - name: API imajı derlenir (ADR-011)
         if: steps.detect.outputs.has == 'true'
-        run: docker build --pull -t copcatan-api:ci .
+        run: docker build --pull --build-context prompts=../prompts -t copcatan-api:ci .
       - if: steps.detect.outputs.has == 'false'
         run: echo "Henüz backend projesi yok (F1'de eklenecek)."
