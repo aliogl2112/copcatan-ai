@@ -1,0 +1,6 @@
+# ADR-024: Mobil yerel depolama: MMKV tercihler, Keystore destekli SecureStore sırlar
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §7 token'lar Android Keystore destekli depoda; §10 dil seçimi MMKV'de, açılışta titremesiz; §4.6 yerel yaş kilidi; `X-Device-Id` ilk açılışta üretilen kurulum kimliği.
+**Karar:** `react-native-mmkv` 4.3.2 (Nitro, `react-native-nitro-modules`) yalnızca hassas olmayan tercihler (dil, tema) için, senkron okuma. `expo-secure-store` (Keystore anahtarıyla şifreli SharedPreferences, yedeğe girmez: `configureAndroidBackup: true`) refresh + access token, access bitişi, kurulum kimliği (32 bayt base64url), yaş kilidi (`pending`/`reported`) ve 18+ beyanı için. Doğum tarihi hiçbir yerde saklanmaz. Access token ayrıca bellekte tutulur; yenileme tek uçuş (eşzamanlı refresh aile iptali tetiklerdi). Kaldır-yükle SecureStore'u siler; sunucu tarafı kilit (ADR-014) bunu karşılar.
+**Alternatif:** AsyncStorage (şifresiz); MMKV şifreleme anahtarıyla token (anahtarın kendisi yine Keystore'da durmalı); F5 overlay'in token okuması için özel Keystore modülü: F5'te overlay modülü expo-secure-store biçimini okuyamazsa token deposu o modüle taşınır (`src/auth/tokenStore.ts` tek arayüz).

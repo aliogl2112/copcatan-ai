@@ -1,6 +1,6 @@
 # Sürümler
 
-Kontrol tarihi: **2026-11-27** (F3 satırları; diğerleri 2026-11-26). Sürüm numarası hafızadan yazılmaz; her satır resmi kaynak veya paket kayıt defteri (npm, NuGet, PyPI, GitHub) sorgusuyla doğrulandı. Güncellerken tarihi ve kaynağı da güncelle.
+Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). Sürüm numarası hafızadan yazılmaz; her satır resmi kaynak veya paket kayıt defteri (npm, NuGet, PyPI, GitHub) sorgusuyla doğrulandı. Güncellerken tarihi ve kaynağı da güncelle.
 
 ## Mobil
 
@@ -13,6 +13,18 @@ Kontrol tarihi: **2026-11-27** (F3 satırları; diğerleri 2026-11-26). Sürüm 
 | TypeScript | **~6.0.3** | npm `latest` 7.0.2; Expo SDK 58 6.0 sabitler, şablon sürümü kullanılır | `mobile/package.json` |
 | Node.js | 24.x (yerel ve CI, `.nvmrc`) | Aktif LTS 26.x (Lithium); 24 bakım LTS. F4 sonrası 26'ya geçiş değerlendirilir | [nodejs.org/dist/index.json](https://nodejs.org/dist/index.json) |
 | ESLint / Jest / Prettier | eslint ^9.39.5, jest ~30.5.2 (jest-expo ~58.0.16), prettier ^3.10.1 | `npx expo install` ile SDK uyumlu sürümler; `expo install` eslint 9 seçiyor (npm latest 10.15.0) | `mobile/package.json` |
+| expo-router (+ react-native-screens ~4.30.1, react-native-safe-area-context ~5.11.1, expo-linking ~58.0.17, expo-constants ~58.0.16) | ~58.0.33 | Kök `src/app`, giriş `expo-router/entry` (ADR-023) | `npx expo install`, `npm view <pkt> time`, [Expo Router kurulum](https://docs.expo.dev/router/installation/) |
+| react-native-reanimated / react-native-worklets | 4.7.1 / 0.13.0 | Skeleton parıltısı; worklets yalnızca New Arch | [Expo SDK 58 reanimated](https://docs.expo.dev/versions/v58.0.0/sdk/reanimated/), React Native Directory |
+| react-native-mmkv / react-native-nitro-modules | ^4.3.2 / ^0.37.2 | Tercihler (dil, tema), ADR-024 | npm, React Native Directory `newArchitecture=true` |
+| expo-secure-store | ~58.0.3 | Keystore destekli token/kurulum kimliği/yaş kilidi deposu (ADR-024) | [Expo SDK 58 SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/) |
+| @expo/app-integrity | ^58.0.2 | Play Integrity standard request (ADR-025) | [Expo SDK 58 AppIntegrity](https://docs.expo.dev/versions/v58.0.0/sdk/app-integrity/) |
+| expo-crypto / expo-localization / expo-font / expo-splash-screen / expo-system-ui | ~58.0.9 / ~58.0.5 / ~58.0.12 / ~58.0.15 / ~58.0.7 | SHA-256 istek özeti, cihaz dili, yazı tipi, statik splash, Android'de sistem koyu tema + kök zemin | `npx expo install`, npm |
+| i18next / react-i18next | ^27.2.9 / ^18.0.3 | Paketli JSON, yeniden başlatmasız dil (ADR-026) | npm |
+| @tanstack/react-query / zustand | ^5.108.4 / ^5.1.0 | Sunucu verisi / oturum durumu | npm |
+| react-hook-form / zod / @hookform/resolvers | ^7.92.0 / ^4.6.7 / ^7.0.9 | Doğum tarihi formu | npm |
+| @expo-google-fonts/plus-jakarta-sans | ^0.4.2 | Plus Jakarta Sans 400–800 (OFL-1.1) | npm |
+| @testing-library/react-native / test-renderer | ^14.1.0 / ^1.3.1 | RNTL 14: `render`, `fireEvent`, `act` asenkron | [RNTL v14 geçiş](https://oss.callstack.com/react-native-testing-library/docs/start/migration-v14) |
+| react-dom (dev) | 19.3.0 | Yalnızca expo-router web bağımlılıklarının peer çözümü; paketlenmez | `npx expo install` |
 
 ## Android / Google Play
 
@@ -21,6 +33,7 @@ Kontrol tarihi: **2026-11-27** (F3 satırları; diğerleri 2026-11-26). Sürüm 
 | targetSdk | **36** (Android 16) | 31.08.2026'dan beri yeni uygulama ve güncellemeler için zorunlu. Ağustos 2027'de 37 bekleniyor | [Play Console: hedef API seviyesi](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), [Android Developers Blog](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) |
 | Play Billing Library | **9.1.0** (en az 8 zorunlu) | 9.0.0'da Play Store engelliyken yanıt kodu `BILLING_UNAVAILABLE` oldu | [Billing sürüm notları](https://developer.android.com/google/play/billing/release-notes), [PBL 9 geçiş](https://developer.android.com/google/play/billing/migrate-gpblv9) |
 | AGP / Gradle / Kotlin | Expo SDK 58 prebuild şablonu | Expo'nun sabitlediği sürümler kullanılır, elle yükseltilmez | `npx expo prebuild` çıktısı (F5) |
+| androidx.credentials (credentials, credentials-play-services-auth) / googleid | 1.6.0 / **1.2.0** | Google girişi yerel modülü (ADR-025); credentials 1.7.0 alfa, kullanılmaz; googleid 1.2.1 Kotlin 2.4 metadata'lı, Expo SDK 58 Kotlin 2.2 ile derlenmiyor (`compileDebugKotlin` hatası) | [Google Maven metadata](https://dl.google.com/android/maven2/androidx/credentials/credentials/maven-metadata.xml), 2026-11-27 |
 
 ## Backend
 
@@ -90,3 +103,16 @@ Kaynak: NuGet paket içi lisans dosyası / `nuspec` lisans ifadesi.
 | Microsoft.Extensions.AI.Abstractions (geçişli) | 10.5.1 | MIT | Uygun |
 | System.Net.ServerSentEvents (geçişli) | 10.0.1 | MIT | Uygun |
 | SixLabors.ImageSharp | 4.1.4 | Six Labors Split License 1.0 (paket içi LICENSE, 2026-11-27; Apache/MIT değil, ADR-008 kapsamında ticari koşul riski) | Kullanılmaz (ADR-008, ADR-021: sunucuda görsel çözülmez) |
+
+## Lisans denetimi (F4 mobil, 2026-11-27)
+
+Kaynak: `npm view <paket>@<sürüm> license`, Google Maven POM.
+
+| Paket | Lisans | Karar |
+| --- | --- | --- |
+| F4'te eklenen tüm npm paketleri (yukarıdaki Mobil tablosu) | MIT | Uygun |
+| @expo-google-fonts/plus-jakarta-sans | MIT AND OFL-1.1 (yazı tipi) | Uygun; OFL yazı tipinin uygulamayla paketlenmesine izin verir |
+| androidx.credentials 1.6.0 | Apache-2.0 (AOSP) | Uygun |
+| com.google.android.libraries.identity.googleid 1.2.0 | Android Software Development Kit License | Uygun (Google Play Services ile aynı SDK lisansı) |
+
+npm audit (F4 sonrası): 22 orta (minimatch GHSA-g3hv-75wg-m249, glob GHSA-3g3m-2fjr-6pw4; jest ve Expo CLI zinciri, çalışma zamanına girmez), yüksek/kritik yok; CI `--audit-level=high` geçer.

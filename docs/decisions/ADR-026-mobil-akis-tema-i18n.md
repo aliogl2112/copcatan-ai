@@ -1,0 +1,6 @@
+# ADR-026: Mobil akış durumu, tema token'ları, i18n ve Skeleton
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §2 ilk açılış akışı (yaş kapısı → giriş → ana ekran), §10 tema/i18n/skeleton kuralları, §13 dil değişiminde yeniden başlatma ve ağ isteği yok.
+**Karar:** Oturum `zustand` durum makinesi (`booting | ageGate | ageLocked | signedOut | signedIn`); Expo Router `Stack.Protected` ekranları bu durumdan türetir, `booting` süresince native splash kalır. 18 altı: yerel kilit (`pending`) + `POST /v1/auth/age-gate/deny`; başarısızsa her açılışta tekrar; sunucu `age_restricted` dönerse yerel kilit. Tema token'ları tek dosyada (`src/theme/tokens.ts`), Sistem/Açık/Koyu tercihi MMKV; açık temada metin olarak `primaryText #C2185B` (tintli yüzeyde `#D81B60` AA'yı geçmiyordu, §10 "koyulaştır"); tüm metin/zemin çiftleri testte AA. i18next ayrı örnek, kaynak JSON paketli, tipli anahtar (`i18next.d.ts`), eksik/fazla anahtar ve tr↔en eşleşmesi testte. `Skeleton` tek bileşen: 150 ms gecikme süresince aynı boyutta boş yer, Reanimated renk parıltısı, reduce-motion'da statik; bekleyen düğme "Hazırlanıyor…".
+**Alternatif:** Elle `router.replace` yönlendirmeleri (yarış ve geri tuşu açıkları); tema için `@react-navigation` teması (SDK 56+ yasak); sunucudan çeviri (§10 yasak).

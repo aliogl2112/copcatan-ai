@@ -1,0 +1,59 @@
+{
+  "common": {
+    "continue": "Devam et",
+    "retry": "Tekrar dene",
+    "preparing": "Hazırlanıyor…",
+    "loading": "Yükleniyor",
+    "errorTitle": "Bir şeyler ters gitti",
+    "errorBody": "Bağlantını kontrol edip tekrar dene."
+  },
+  "ageGate": {
+    "title": "Doğum tarihin",
+    "subtitle": "Devam etmek için doğum tarihini gir. Bu bilgi cihazından çıkmaz ve saklanmaz.",
+    "day": "Gün",
+    "month": "Ay",
+    "year": "Yıl",
+    "dayPlaceholder": "GG",
+    "monthPlaceholder": "AA",
+    "yearPlaceholder": "YYYY",
+    "invalidDate": "Geçerli bir tarih gir.",
+    "futureDate": "Doğum tarihi gelecekte olamaz."
+  },
+  "ageLocked": {
+    "title": "Bu uygulama kullanılamıyor",
+    "body": "çöpçatan.ai yalnızca 18 yaş ve üzeri kişiler içindir. Bu cihazda tekrar deneme kapatıldı."
+  },
+  "signIn": {
+    "title": "Hoş geldin",
+    "subtitle": "Google hesabınla devam et. Mesajlarını sen gönderirsin, uygulama hiçbir şey göndermez.",
+    "acceptTerms": "Kullanım koşullarını ve gizlilik politikasını okudum, kabul ediyorum.",
+    "confirmAdult": "18 yaşından büyük olduğumu beyan ederim.",
+    "button": "Google ile devam et",
+    "errors": {
+      "canceled": "Giriş iptal edildi.",
+      "noCredential": "Bu cihazda Google hesabı bulunamadı. Ayarlardan bir hesap ekleyip tekrar dene.",
+      "network": "Sunucuya ulaşılamadı. Bağlantını kontrol et.",
+      "integrity": "Cihaz doğrulaması başarısız oldu. Uygulamayı Google Play'den yüklediğinden emin ol.",
+      "deletionPending": "Bu hesap için silme talebi var, giriş yapılamaz.",
+      "notConfigured": "Giriş bu sürümde yapılandırılmamış.",
+      "generic": "Giriş yapılamadı. Tekrar dene."
+    }
+  },
+  "home": {
+    "title": "Ana ekran",
+    "memberSince": "Üyelik başlangıcı: {{date}}",
+    "comingSoon": "Yüzen baloncuk bir sonraki sürümde geliyor.",
+    "settings": "Ayarlar"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "languageTr": "Türkçe",
+    "languageEn": "English",
+    "theme": "Tema",
+    "themeSystem": "Sistem",
+    "themeLight": "Açık",
+    "themeDark": "Koyu",
+    "signOut": "Çıkış yap"
+  }
+}

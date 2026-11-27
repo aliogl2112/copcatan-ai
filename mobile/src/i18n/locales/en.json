@@ -1,0 +1,59 @@
+{
+  "common": {
+    "continue": "Continue",
+    "retry": "Try again",
+    "preparing": "Preparing…",
+    "loading": "Loading",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Check your connection and try again."
+  },
+  "ageGate": {
+    "title": "Your date of birth",
+    "subtitle": "Enter your date of birth to continue. It stays on your device and is not stored.",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "dayPlaceholder": "DD",
+    "monthPlaceholder": "MM",
+    "yearPlaceholder": "YYYY",
+    "invalidDate": "Enter a valid date.",
+    "futureDate": "Date of birth can't be in the future."
+  },
+  "ageLocked": {
+    "title": "This app isn't available",
+    "body": "çöpçatan.ai is only for people aged 18 and over. Trying again is disabled on this device."
+  },
+  "signIn": {
+    "title": "Welcome",
+    "subtitle": "Continue with your Google account. You send your messages; the app never sends anything.",
+    "acceptTerms": "I have read and accept the terms of use and privacy policy.",
+    "confirmAdult": "I confirm that I am 18 or older.",
+    "button": "Continue with Google",
+    "errors": {
+      "canceled": "Sign-in was cancelled.",
+      "noCredential": "No Google account found on this device. Add one in settings and try again.",
+      "network": "Couldn't reach the server. Check your connection.",
+      "integrity": "Device check failed. Make sure you installed the app from Google Play.",
+      "deletionPending": "This account has a pending deletion request and can't sign in.",
+      "notConfigured": "Sign-in isn't configured in this build.",
+      "generic": "Couldn't sign in. Try again."
+    }
+  },
+  "home": {
+    "title": "Home",
+    "memberSince": "Member since {{date}}",
+    "comingSoon": "The floating bubble arrives in the next release.",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languageTr": "Türkçe",
+    "languageEn": "English",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "signOut": "Sign out"
+  }
+}

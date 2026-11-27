@@ -1,13 +1,16 @@
 # İlerleme
 ## Şu an
-Faz: F3 AI motoru TAMAMLANDI (PR #6 main'e merge, etiket v0.3.0) | Dal: main | Sonraki dal: feat/f4-mobile-skeleton
-Üzerinde çalışılan: yok; F4 yeni oturumda başlar
+Faz: F4 Mobil iskelet | Dal: feat/f4-mobile-skeleton | Son commit: 71f1528 feat: F4 mobil iskelet
+Üzerinde çalışılan: PR #7 (https://github.com/aliogl2112/copcatan-ai/pull/7) CI ve Güvenlik kontrolü; merge ve `v0.4.0` kullanıcı onayıyla
 ## Sıradaki (öncelik sırasıyla)
 1. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
-2. F4 Mobil iskelet (yeni oturum, main'den dal `feat/f4-mobile-skeleton`)
-3. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
-4. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
+2. F4 kapanışı: PR CI + Güvenlik yeşil → kullanıcı onayıyla merge + `v0.4.0`. Cihazda uçtan uca deneme: `.env` (`EXPO_PUBLIC_*`, `mobile/.env.example`), Google Cloud'da Android OAuth client (paket + SHA-1) ve Web client ID, Play Integrity için Cloud proje numarası; `cd mobile && npm run android`
+3. F5 Android native (yeni oturum): overlay, MediaProjection, TurboModule, sonuç paneli; Kotlin spinner yasağı (lint/detekt), `strings.xml` JSON'dan üretim, overlay'in token okuması (ADR-024), tercihlerin `PATCH /v1/me/preferences` ile yazımı, Maestro E2E
+4. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
+5. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F4: PR #7 açıldı (feat/f4-mobile-skeleton → main); Semgrep detect-non-literal-regexp bulgusu (yaş kapısı şeması) sabit regex ile düzeltildi
+- 2026-11-27 F4: mobil iskelet. Expo Router (`src/app`, `Stack.Protected` ile yaş kapısı → giriş → ana ekran/ayarlar), tema token'ları tek dosyada (açık/koyu/sistem, MMKV, AA kontrast testi, `primaryText`), tek `Skeleton` (150 ms gecikme, Reanimated parıltı, reduce-motion statik) + "Hazırlanıyor…" düğmesi + "Tekrar dene" hata görünümü, i18n tr/en (paketli JSON, tipli anahtar, eksik/fazla anahtar testi, yeniden başlatmasız), nötr doğum tarihi ekranı (react-hook-form + zod, tarih saklanmaz), 18 altı yerel kilit + `/v1/auth/age-gate/deny` (pending yeniden deneme), giriş: yerel Expo modülü Credential Manager + `GetSignInWithGoogleOption` nonce → `/v1/auth/google` (Play Integrity `@expo/app-integrity`, istek özeti backend ile birebir), dönen refresh tek uçuş, Keystore destekli SecureStore token/kurulum kimliği; ADR-023..026; 82 mobil test; `expo prebuild` + `:app:compileDebugKotlin` ve `:google-credential:compileDebugKotlin` yerelde derlendi (tam `assembleDebug` worktree yolunda MAX_PATH yüzünden C++ adımında kırıldı, kodla ilgisiz)
 - 2026-11-27 F3 kapandı: Semgrep unsafe-path-combine bulgusu düzeltildi (be8cdfa), CI + Güvenlik 16/16 yeşil, PR #6 main'e merge commit ile birleştirildi (51b21f8), `v0.3.0` etiketi merge commit'ine atıldı
 - 2026-11-27 F3: AI motoru. `IVisionLlmClient` + Anthropic SDK 13.14.0 (birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5`, AppConfig ile değişir, kill-switch), Polly.Core 8.9.1 (timeout, jitter'lı retry, circuit breaker, yedek model), bulkhead; yapılandırılmış JSON şeması + sunucu doğrulaması; `prompts/` (ortak sistem/refine, TR/EN stil paketi, dil başına 33 örnek, red-team ve eval setleri); linter + stil bütçesi (sunucu stil kartı, 1.000 üretim testi) + en fazla 2 yeniden deneme; yaş bandı ve reşit olmama kuralı; `/v1/suggestions/analyze|refine|envelope-key` (Play Integrity, rate limit kullanıcı/cihaz, entitlement, günlük kota ağırlıklı, uygulama katmanı zarf şifrelemesi ECDH P-256 + HKDF + AES-256-GCM); `context_token` (AES-256-GCM, kullanıcı + cihaz AAD, 15 dk); görsel başlık doğrulama (decode yok); ekran görüntüsünün DB/Redis/disk/logda kalmadığını kanıtlayan test; `tools/Copcatan.Eval`; ADR-017..022; 260 test geçti (874aeb9), PR #6
 - 2026-11-27 F2 kapandı: PR #5 main'e merge commit ile birleştirildi (9a00c7a), `v0.2.0` etiketi merge commit'ine atıldı
@@ -34,6 +37,14 @@ Faz: F3 AI motoru TAMAMLANDI (PR #6 main'e merge, etiket v0.3.0) | Dal: main | S
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
+- Semgrep `detect-non-literal-regexp`: `new RegExp()` bloklar; mobilde yalnızca sabit regex literal kullan.
+- Windows'ta uzun worktree yolunda (`.claude/worktrees/...`) `assembleDebug` ninja/CMake MAX_PATH hatası verir (NitroModules, rnscreens, worklets). Tam derlemeyi ana checkout'ta veya `subst` ile kısa yolda yap.
+- Google'ın yeni Android kütüphaneleri Kotlin metadata sürümünü yükseltebilir: `googleid` 1.2.1 (Kotlin 2.4) Expo SDK 58 (Kotlin 2.2) ile derlenmez. Yeni native bağımlılıkta `./gradlew :<modül>:compileDebugKotlin` ile dene.
+- RNTL 14: `render`, `fireEvent`, `act` asenkron; hepsi `await`. Sahte zamanlayıcıda TanStack Query güncellemesi için `await act(() => jest.runOnlyPendingTimers())`.
+- Reanimated 4.7 kendi jest mock'u (`react-native-reanimated/mock`) JSReanimated başlatırken kırılıyor; `mobile/jest.setup.ts` kullanılan yüzeyi taklit eder. Yeni Reanimated API'si kullanırsan oraya ekle.
+- `npx expo install` RNTL eklerken expo-router'ın radix bağımlılıkları yüzünden react-dom peer çakışması (ERESOLVE) verir; `react-dom` SDK sürümüyle devDependency olarak eklendi.
+- `EXPO_PUBLIC_*` yalnızca statik `process.env.EXPO_PUBLIC_X` erişimiyle gömülür (`src/config.ts`); `process.env` nesnesini dolaştırma.
+- `npx -y <paket>@latest` (ör. create-expo-module) otomatik izin sınıflandırıcısında reddedildi; yerel Expo modülü elle yazıldı.
 - Backend testleri Microsoft Testing Platform ile: `dotnet test --solution Copcatan.slnx` (pozisyonel `dotnet test Copcatan.slnx` MTP modunda çalışmaz). Entegrasyon testleri ve pre-commit Docker ister.
 - xunit.v3 global `using Xunit` eklemiyor: test csproj içinde `<Using Include="Xunit" />`.
 - Chiseled .NET imajı globalization-invariant; Microsoft.Data.SqlClient bağlantı açmaz. `-chiseled-extra` (ICU) kullan.
