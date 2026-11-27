@@ -82,6 +82,9 @@ Komutlar (F0, F1 ve F3.te doğrulandı, 2026-11-27):
 ```
 kök:     npm install (husky hook'ları) | npm test (betik testleri) | npm run check:forbidden
 mobile:  cd mobile && npm run android | npm run lint | npm run typecheck | npm test | npx expo install <pkt>
+         npm run generate:native (overlay strings.xml + OverlayTokens.kt, ADR-029) | npm run check:manifest (önce gradlew :app:processReleaseMainManifest)
+native:  cd mobile/android && ./gradlew :overlay:testDebugUnitTest :overlay:verifyNoSpinner (prebuild sonrası; worktree yolunda Kotlin derlemesi çalışır)
+e2e:     cd mobile && maestro test .maestro (README: girişli akışlar --include-tags requires-auth)
 backend: cd backend && dotnet build Copcatan.slnx | dotnet test --solution Copcatan.slnx (Docker açık olmalı) | dotnet run --project src/Api
 db:      cd backend && dotnet tool restore && dotnet ef migrations add <Ad> -p src/Modules/<M>/Copcatan.<M>.Infrastructure -s src/Api -c <M>DbContext -o Persistence/Migrations
          uygula: dotnet run --project src/Api -- migrate (ADR-009; açılışta otomatik uygulanmaz)
