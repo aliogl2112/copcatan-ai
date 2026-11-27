@@ -1,0 +1,6 @@
+# ADR-031: Release izin minimumu ve Android CI işi
+Tarih: 2026-11-27 | Durum: Kabul
+
+**Bağlam:** §11 izin minimumu (`QUERY_ALL_PACKAGES`, `READ_MEDIA_*`, erişilebilirlik yok). `react-android` debug manifesti Android 17'de Metro için `ACCESS_LOCAL_NETWORK` ekler; release'te olmamalı. Expo şablonu `READ/WRITE_EXTERNAL_STORAGE` ekliyordu (release birleşik manifestinde doğrulandı).
+**Karar:** `app.json` `android.blockedPermissions`: depolama, konum, mikrofon (`tools:node="remove"`). `ACCESS_LOCAL_NETWORK` engellenmez (debug'da Metro kırılır), yalnızca release'te bulunmadığı denetlenir. `mobile/scripts/check-release-manifest.mjs` birleşik release manifestinde yasak izinleri (yerel ağ, konum, yakındaki cihaz/Bluetooth, tüm paketler, medya/depolama, erişilebilirlik, kamera/mikrofon) ve gerekli olanları (`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, `mediaProjection` servis tipi) denetler. CI `android` işi: prebuild → `:overlay:verifyNoSpinner :overlay:testDebugUnitTest :overlay:compileReleaseKotlin :app:processReleaseMainManifest` → betik. Tam APK derlemesi CI'da yapılmaz (süre); cihaz doğrulaması yerelde ve Maestro ile.
+**Alternatif:** Config plugin ile manifest düzenleme (blockedPermissions yerleşik); tam `assembleRelease` CI'da (≈30+ dk, imzalama anahtarı gerekir).

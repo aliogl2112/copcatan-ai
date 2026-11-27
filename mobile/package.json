@@ -14,7 +14,8 @@
     "test": "jest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "generate:native": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-native-resources.mjs"
+    "generate:native": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-native-resources.mjs",
+    "check:manifest": "node scripts/check-release-manifest.mjs"
   },
   "jest": {
     "preset": "jest-expo",

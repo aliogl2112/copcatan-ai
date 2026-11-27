@@ -19,7 +19,8 @@ export const RULES = [
     message: 'AccessibilityService kullanılamaz (CLAUDE.md §3, Google Play politikası).',
     pattern: /AccessibilityService|BIND_ACCESSIBILITY_SERVICE|android\.accessibilityservice/,
     appliesTo: (file) => !file.endsWith('.md') && !file.startsWith('docs/'),
-    allow: [],
+    // Release manifest denetimi bu izni YASAKLAMAK için adını içerir (ADR-031).
+    allow: ['mobile/scripts/check-release-manifest.mjs'],
   },
 ];
 

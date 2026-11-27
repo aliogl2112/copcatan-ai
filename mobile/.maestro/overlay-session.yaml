@@ -1,0 +1,48 @@
+# Baloncuk oturumu uçtan uca (§2, §3): rıza → MediaProjection onayı → baloncuk → panel → 3 kart (debug önizleme
+# kaynağı) → kopyala / ton düzeltme → kapat → Durdur. Girişli oturum ve overlay izni ister (README).
+appId: ai.copcatan.app
+tags:
+  - requires-auth
+---
+- launchApp
+- tapOn:
+    id: overlay-start
+- assertVisible:
+    id: consent-accept
+- tapOn:
+    id: consent-accept
+# Sistem ekran paylaşımı onayı (Android sürümüne göre metin değişir).
+- runFlow:
+    when:
+      visible: "Entire screen|Tüm ekran"
+    commands:
+      - tapOn: "Entire screen|Tüm ekran"
+- tapOn: "Start|Start now|Share screen|Şimdi başlat|Başlat|Ekranı paylaş"
+- assertVisible:
+    id: overlay-stop
+# Baloncuk (TalkBack etiketi) → seçenekler → analiz.
+- pressKey: Home
+- tapOn: "Get reply suggestions|Cevap önerisi al"
+- tapOn: "Analyse|Analiz et"
+- extendedWaitUntil:
+    visible: "Reserved|Mesafeli"
+    timeout: 5000
+- assertVisible: "Bold|Cüretkar"
+- assertVisible: "Flirty|Flörtöz"
+- tapOn:
+    text: "Copy|Kopyala"
+    index: 0
+- assertVisible: "Copied|Kopyalandı"
+- tapOn:
+    text: "More flirty|Daha flörtöz"
+    index: 0
+- extendedWaitUntil:
+    visible: "Reserved|Mesafeli"
+    timeout: 5000
+- tapOn: "Close|Kapat"
+- assertNotVisible: "Analyse|Analiz et"
+- launchApp
+- tapOn:
+    id: overlay-stop
+- assertVisible:
+    id: overlay-start

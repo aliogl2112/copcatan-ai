@@ -1,0 +1,5 @@
+# Maestro E2E (ADR-032). Çalıştırma: mobile/.maestro/README.md
+flows:
+  - "*.yaml"
+excludeTags:
+  - requires-auth

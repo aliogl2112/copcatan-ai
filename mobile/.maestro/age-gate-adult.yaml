@@ -1,0 +1,23 @@
+# Yetişkin doğum tarihi → giriş ekranı (§2, §4.6). Girişsiz çalışır.
+appId: ai.copcatan.app
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: age-gate-day
+- inputText: "15"
+- tapOn:
+    id: age-gate-month
+- inputText: "06"
+- tapOn:
+    id: age-gate-year
+- inputText: "1995"
+- hideKeyboard
+- tapOn:
+    id: age-gate-submit
+- assertVisible:
+    id: sign-in-google
+- assertNotVisible:
+    id: overlay-start

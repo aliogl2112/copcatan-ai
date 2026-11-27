@@ -52,6 +52,35 @@ jobs:
       - run: npm run typecheck
       - run: npx jest --ci
 
+  android:
+    name: Android native (Kotlin test, spinner denetimi, release manifest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - name: Expo prebuild (CNG, ADR-002)
+        run: npx expo prebuild --platform android --no-install
+      - name: Overlay Kotlin birim testleri, spinner denetimi (ADR-028), release manifest birleştirme
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon --console=plain :overlay:verifyNoSpinner :overlay:testDebugUnitTest :overlay:compileReleaseKotlin :app:processReleaseMainManifest
+      - name: Release izin minimumu (§11, ADR-031)
+        run: node scripts/check-release-manifest.mjs
+
   backend:
     name: Backend (build, test)
     runs-on: ubuntu-latest
