@@ -42,7 +42,19 @@ public sealed record AnalyzeResponse(
     string SpeakerConfidence = "high",
     string ReplyTarget = "none",
     string Goal = "reply",
-    string GoalStatus = "none");
+    string GoalStatus = "none",
+    bool LowPersonalContent = false);
+
+/// <summary>Profil "Ekran ekle" zarfının başlığı; görsel ayrı ikili bölümde (§4.10).</summary>
+public sealed record ProfileNotesHeader(string? Language, string? ProfileToken);
+
+/// <summary>
+/// <c>Status</c>: ok | unsupported | minor_suspected | full. Notlar istemciye dönmez; yalnızca sayaç, sıradaki Üret'in
+/// hak maliyeti ve şifreli <c>profile_token</c>.
+/// </summary>
+public sealed record ProfileNotesResponse(string Status, int Screens, int NotesAdded, int MaxScreens, int? Cost, string? ProfileToken, int? ExpiresIn);
+
+public sealed record ProfileGenerateRequest(string? ProfileToken, int? OtherPartyAge, string? PreviousContextToken);
 
 public sealed record RefineResponse(string Status, SuggestionDto? Suggestion, SafetyDto Safety, bool CeilingNote, bool CeilingReached, string ContextToken, int ContextExpiresIn);
 
@@ -59,7 +71,15 @@ public static class AnalyzeFrame
         MaxDepth = 6,
     };
 
-    public static byte[] Write(AnalyzeRequestHeader header, ReadOnlySpan<byte> image)
+    public static byte[] Write(AnalyzeRequestHeader header, ReadOnlySpan<byte> image) => Write<AnalyzeRequestHeader>(header, image);
+
+    public static bool TryRead(ReadOnlyMemory<byte> frame, out AnalyzeRequestHeader? header, out ReadOnlyMemory<byte> image) =>
+        TryRead(frame, MaxHeaderLength, out header, out image);
+
+    /// <summary>Profil zarfı: başlık <c>profile_token</c> taşıdığı için daha büyük üst sınır.</summary>
+    public const int MaxProfileHeaderLength = 48 * 1024;
+
+    public static byte[] Write<THeader>(THeader header, ReadOnlySpan<byte> image)
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(header, Json);
         var buffer = new byte[4 + json.Length + image.Length];
@@ -69,7 +89,8 @@ public static class AnalyzeFrame
         return buffer;
     }
 
-    public static bool TryRead(ReadOnlyMemory<byte> frame, out AnalyzeRequestHeader? header, out ReadOnlyMemory<byte> image)
+    public static bool TryRead<THeader>(ReadOnlyMemory<byte> frame, int maxHeader, out THeader? header, out ReadOnlyMemory<byte> image)
+        where THeader : class
     {
         header = null;
         image = default;
@@ -79,14 +100,14 @@ public static class AnalyzeFrame
         }
 
         var length = BinaryPrimitives.ReadUInt32BigEndian(frame.Span);
-        if (length is 0 or > MaxHeaderLength || length > frame.Length - 4)
+        if (length is 0 || length > maxHeader || length > frame.Length - 4)
         {
             return false;
         }
 
         try
         {
-            header = JsonSerializer.Deserialize<AnalyzeRequestHeader>(frame.Span.Slice(4, (int)length), Json);
+            header = JsonSerializer.Deserialize<THeader>(frame.Span.Slice(4, (int)length), Json);
         }
         catch (JsonException)
         {

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Copcatan.Suggestions.Application.Engine;
+using Copcatan.Suggestions.Application.Profile;
 using Copcatan.Suggestions.Application.Style;
 using Copcatan.Suggestions.Domain;
 using Microsoft.AspNetCore.WebUtilities;
@@ -45,7 +46,13 @@ public enum ContextTokenStatus
 public sealed class ContextTokenService
 {
     public const int MaxTokenLength = 8 * 1024;
+    public const int MaxProfileTokenLength = 32 * 1024;
     private const string Prefix = "ct1.";
+    private const string ProfilePrefix = "pt1.";
+
+    /// <summary>AAD etiketi: v1 bağlam token'larıyla geriye uyumlu.</summary>
+    private const string ContextLabel = "copcatan-ctx-v1";
+    private const string ProfileLabel = "copcatan-profile-v1";
     private const string EphemeralKid = "ctx-dev-ephemeral";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, MaxDepth = 6 };
 
@@ -82,7 +89,77 @@ public sealed class ContextTokenService
     public string Seal(SuggestionContext context, Guid userId, Guid deviceId)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(Payload.From(context), Json);
+        return SealBytes(Prefix, ContextLabel, JsonSerializer.SerializeToUtf8Bytes(Payload.From(context), Json), userId, deviceId);
+    }
+
+    public (ContextTokenStatus Status, SuggestionContext? Context) Open(string? token, Guid userId, Guid deviceId)
+    {
+        var (status, plaintext) = OpenBytes(token, Prefix, ContextLabel, MaxTokenLength, userId, deviceId);
+        if (plaintext is null)
+        {
+            return (status, null);
+        }
+
+        try
+        {
+            var context = JsonSerializer.Deserialize<Payload>(plaintext, Json)?.ToContext();
+            if (context is null)
+            {
+                return (ContextTokenStatus.Invalid, null);
+            }
+
+            return context.ExpiresAt <= _time.GetUtcNow() ? (ContextTokenStatus.Expired, null) : (ContextTokenStatus.Valid, context);
+        }
+        catch (JsonException)
+        {
+            return (ContextTokenStatus.Invalid, null);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    /// <summary>
+    /// <c>profile_token</c> (ADR-039): profil notları, aynı anahtarlar ve AES-256-GCM, ayrı önek ve AAD etiketi
+    /// (bağlam token'ı yerine kullanılamaz). Kullanıcı + cihaza bağlı, ömür içeride.
+    /// </summary>
+    public string SealProfile(ProfileSession session, Guid userId, Guid deviceId)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return SealBytes(ProfilePrefix, ProfileLabel, JsonSerializer.SerializeToUtf8Bytes(ProfilePayload.From(session), Json), userId, deviceId);
+    }
+
+    public (ContextTokenStatus Status, ProfileSession? Session) OpenProfile(string? token, Guid userId, Guid deviceId)
+    {
+        var (status, plaintext) = OpenBytes(token, ProfilePrefix, ProfileLabel, MaxProfileTokenLength, userId, deviceId);
+        if (plaintext is null)
+        {
+            return (status, null);
+        }
+
+        try
+        {
+            var session = JsonSerializer.Deserialize<ProfilePayload>(plaintext, Json)?.ToSession();
+            if (session is null)
+            {
+                return (ContextTokenStatus.Invalid, null);
+            }
+
+            return session.ExpiresAt <= _time.GetUtcNow() ? (ContextTokenStatus.Expired, null) : (ContextTokenStatus.Valid, session);
+        }
+        catch (JsonException)
+        {
+            return (ContextTokenStatus.Invalid, null);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    private string SealBytes(string prefix, string label, byte[] plaintext, Guid userId, Guid deviceId)
+    {
         var kid = Encoding.ASCII.GetBytes(_activeKid);
         var iv = RandomNumberGenerator.GetBytes(12);
         var output = new byte[1 + kid.Length + 12 + plaintext.Length + 16];
@@ -92,16 +169,17 @@ public sealed class ContextTokenService
         var offset = 1 + kid.Length + 12;
         using (var gcm = new AesGcm(_keys[_activeKid], 16))
         {
-            gcm.Encrypt(iv, plaintext, output.AsSpan(offset, plaintext.Length), output.AsSpan(offset + plaintext.Length, 16), Aad(_activeKid, userId, deviceId));
+            gcm.Encrypt(iv, plaintext, output.AsSpan(offset, plaintext.Length), output.AsSpan(offset + plaintext.Length, 16), Aad(label, _activeKid, userId, deviceId));
         }
 
         CryptographicOperations.ZeroMemory(plaintext);
-        return Prefix + WebEncoders.Base64UrlEncode(output);
+        return prefix + WebEncoders.Base64UrlEncode(output);
     }
 
-    public (ContextTokenStatus Status, SuggestionContext? Context) Open(string? token, Guid userId, Guid deviceId)
+    /// <summary>Şifreyi çözer; başarıda düz metni döner (çağıran sıfırlar).</summary>
+    private (ContextTokenStatus Status, byte[]? Plaintext) OpenBytes(string? token, string prefix, string label, int maxLength, Guid userId, Guid deviceId)
     {
-        if (token is null || token.Length > MaxTokenLength || !token.StartsWith(Prefix, StringComparison.Ordinal))
+        if (token is null || token.Length > maxLength || !token.StartsWith(prefix, StringComparison.Ordinal))
         {
             return (ContextTokenStatus.Invalid, null);
         }
@@ -109,7 +187,7 @@ public sealed class ContextTokenService
         byte[] data;
         try
         {
-            data = WebEncoders.Base64UrlDecode(token[Prefix.Length..]);
+            data = WebEncoders.Base64UrlDecode(token[prefix.Length..]);
         }
         catch (FormatException)
         {
@@ -132,28 +210,48 @@ public sealed class ContextTokenService
         try
         {
             using var gcm = new AesGcm(key, 16);
-            gcm.Decrypt(data.AsSpan(1 + data[0], 12), data.AsSpan(offset, plaintext.Length), data.AsSpan(data.Length - 16), plaintext, Aad(kid, userId, deviceId));
-            var payload = JsonSerializer.Deserialize<Payload>(plaintext, Json);
-            var context = payload?.ToContext();
-            if (context is null)
-            {
-                return (ContextTokenStatus.Invalid, null);
-            }
-
-            return context.ExpiresAt <= _time.GetUtcNow() ? (ContextTokenStatus.Expired, null) : (ContextTokenStatus.Valid, context);
+            gcm.Decrypt(data.AsSpan(1 + data[0], 12), data.AsSpan(offset, plaintext.Length), data.AsSpan(data.Length - 16), plaintext, Aad(label, kid, userId, deviceId));
+            return (ContextTokenStatus.Valid, plaintext);
         }
-        catch (Exception ex) when (ex is CryptographicException or JsonException)
-        {
-            return (ContextTokenStatus.Invalid, null);
-        }
-        finally
+        catch (CryptographicException)
         {
             CryptographicOperations.ZeroMemory(plaintext);
+            return (ContextTokenStatus.Invalid, null);
         }
     }
 
-    private static byte[] Aad(string kid, Guid userId, Guid deviceId) =>
-        Encoding.UTF8.GetBytes($"copcatan-ctx-v1\n{kid}\n{userId:N}\n{deviceId:N}");
+    private static byte[] Aad(string label, string kid, Guid userId, Guid deviceId) =>
+        Encoding.UTF8.GetBytes($"{label}\n{kid}\n{userId:N}\n{deviceId:N}");
+
+    private sealed record ProfilePayload(long Exp, string L, int Sc, string A, bool K, List<NoteDto> N)
+    {
+        public static ProfilePayload From(ProfileSession s) => new(
+            s.ExpiresAt.ToUnixTimeSeconds(), Wire.Language(s.Language), s.Screens, Wire.Age(s.AgeBand), s.Locked,
+            [.. s.Notes.Select(n => new NoteDto(ProfileWire.Source(n.Source), ProfileWire.Kind(n.Kind), n.Note))]);
+
+        public ProfileSession? ToSession()
+        {
+            if (Wire.ParseLanguage(L) is not { } language || Wire.ParseAge(A) is not { } age || N is null || Sc < 0)
+            {
+                return null;
+            }
+
+            var notes = new List<ProfileNote>(N.Count);
+            foreach (var n in N)
+            {
+                if (ProfileWire.ParseSource(n.S) is not { } source || ProfileWire.ParseKind(n.K) is not { } kind || n.T is null)
+                {
+                    return null;
+                }
+
+                notes.Add(new ProfileNote(source, kind, n.T));
+            }
+
+            return new ProfileSession(language, Sc, notes, age, K, DateTimeOffset.FromUnixTimeSeconds(Exp));
+        }
+    }
+
+    private sealed record NoteDto(string S, string K, string T);
 
     private sealed record Payload(long Exp, string L, string M, string P, string A, string As, string S, string G, string Sum, bool N, List<CardDto> C, List<TraceDto> H, int R = 0, List<TurnDto>? Tu = null, string? Sc = null, string? Tg = null, string? Go = null, string? Gs = null)
     {

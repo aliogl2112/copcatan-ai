@@ -6,6 +6,7 @@ import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.Speaker
@@ -59,6 +60,34 @@ private class PreviewSuggestionSource : SuggestionSource {
     )
   }
 
+  private var profileScreens = 0
+
+  /** Sunucu davranışı: her ekran sayılır, hak kademesi 1–5/6–20/21–50 = 1/2/3 (önizlemede sabit). */
+  override suspend fun addProfileScreen(image: CapturedImage, profileToken: String?, language: String): ProfileScreenOutcome {
+    delay(LATENCY_MS / 3)
+    profileScreens = if (profileToken == null) 1 else (profileScreens + 1).coerceAtMost(MAX_PROFILE_SCREENS)
+    val cost = when {
+      profileScreens <= 5 -> 1
+      profileScreens <= 20 -> 2
+      else -> 3
+    }
+    return ProfileScreenOutcome.Progress("preview-profile", profileScreens, cost, MAX_PROFILE_SCREENS, counted = true)
+  }
+
+  override suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome {
+    delay(LATENCY_MS)
+    if ((OverlaySettings.credits.value ?: 1) <= 0) return AnalyzeOutcome.Failure(FailureReason.INSUFFICIENT_CREDITS)
+    round++
+    return AnalyzeOutcome.Success(
+      suggestions = listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { tone ->
+        Suggestion("preview-$round-${tone.wire}", tone, next("profile_${tone.wire}", language))
+      },
+      contextToken = "preview-context-$round",
+      detectedMode = null,
+      lowPersonalContent = profileScreens == 1,
+    )
+  }
+
   private fun threeTones(chat: Boolean, language: String): List<Suggestion> =
     listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { tone ->
       Suggestion("preview-$round-${tone.wire}", tone, next(if (chat) "chat_${tone.wire}" else tone.wire, language))
@@ -99,6 +128,7 @@ private class PreviewSuggestionSource : SuggestionSource {
   companion object {
     private const val LATENCY_MS = 900L
     private const val FRIENDLY = "friendly"
+    private const val MAX_PROFILE_SCREENS = 50
     private val TR = mapOf(
       "distant" to listOf(
         "bu fotoğraftaki ışık çok iyi, nerede çekildi?",
@@ -122,6 +152,9 @@ private class PreviewSuggestionSource : SuggestionSource {
       "chat_distant" to listOf("ilk kampta çadır kurmak cesaret ister, nereye gittiniz", "kamp nasıl geçti, uyuyabildin mi bari"),
       "chat_bold" to listOf("ilk seferde çadır kurduysan bence gizli yeteneğin var, kanıt fotoğraf lazım", "kampı sen planladıysan bir dahakine rehberliği bana bırak"),
       "chat_flirty" to listOf("bir dahaki kampa ateşi yakacak biri lazımsa aday hazır", "yıldızları anlatacak biri olsa kamp daha mı güzel olurdu"),
+      "profile_distant" to listOf("tırmanışa ne zaman başladın, salonda mı yoksa kayada mı daha rahatsın", "kahveyi filtre mi seversin yoksa demlik mi"),
+      "profile_bold" to listOf("bence duvarda benden hızlısın ama bunu bir gün kanıtlaman lazım", "en iyi kahveciyi bildiğini iddia ediyorum, itiraz eden kaybeder"),
+      "profile_flirty" to listOf("bir gün beraber tırmanırsak ipi sana emanet ederim, kahveler benden", "kedin onay verirse bir kahveye ne dersin"),
     )
     private val EN = mapOf(
       "distant" to listOf(
@@ -146,6 +179,9 @@ private class PreviewSuggestionSource : SuggestionSource {
       "chat_distant" to listOf("first time camping and you built the tent yourself? where did you go", "how was the trip, did you get any sleep"),
       "chat_bold" to listOf("tent on the first try means hidden talent, i need photo proof", "if you planned it, next time i'm taking over as guide"),
       "chat_flirty" to listOf("if the next trip needs someone to light the fire, i'm volunteering", "would the stars be better with someone naming them for you"),
+      "profile_distant" to listOf("how long have you been climbing, gym or real rock", "filter coffee or espresso, important question"),
+      "profile_bold" to listOf("i bet you're faster on the wall than me, prove it someday", "i claim i know the best coffee spot in town, fight me"),
+      "profile_flirty" to listOf("if we ever climb together i'll trust you with the rope, coffee's on me", "if your cat approves, how about a coffee"),
     )
   }
 }

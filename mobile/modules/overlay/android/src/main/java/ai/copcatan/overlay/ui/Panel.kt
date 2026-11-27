@@ -128,11 +128,13 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     options = listOf(
       AnalysisMode.CHAT to text(R.string.overlay_mode_chat),
       AnalysisMode.IMAGE to text(R.string.overlay_mode_image),
+      AnalysisMode.PROFILE to text(R.string.overlay_mode_profile),
     ),
     selected = options.mode,
     onSelect = controller::selectMode,
   )
   if (options.mode == AnalysisMode.CHAT) ChatOptions(options, controller)
+  if (options.mode == AnalysisMode.PROFILE) ProfileOptions(options.profile, controller)
   var showAgeInfo by remember { mutableStateOf(false) }
   Row(verticalAlignment = Alignment.CenterVertically) {
     BasicText(text(R.string.overlay_age_title), style = OverlayText.label.copy(color = colors.text))
@@ -199,7 +201,44 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     onClick = controller::analyze,
     kind = ButtonKind.PRIMARY,
     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    enabled = options.mode != AnalysisMode.PROFILE || (options.profile.screens > 0 && !options.profile.adding),
   )
+}
+
+/**
+ * Profil modu (§4.10): kullanıcı profilde gezip "Ekran ekle" ile ekran toplar; uygulama kendisi kaydırmaz. Her ekran
+ * hemen gönderilip silinir; sayaç ve Üret'in hak maliyeti sunucudan gelir.
+ */
+@Composable
+private fun ProfileOptions(progress: ai.copcatan.overlay.panel.ProfileProgress, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  BasicText(text(R.string.overlay_profile_hint), style = OverlayText.caption.copy(color = colors.textMuted))
+  Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    OverlayButton(
+      text(if (progress.adding) R.string.overlay_profile_adding else R.string.overlay_profile_add),
+      onClick = controller::addProfileScreen,
+      enabled = !progress.adding && !progress.full,
+    )
+    if (progress.screens > 0 && !progress.adding) {
+      OverlayButton(text(R.string.overlay_profile_reset), onClick = controller::resetProfile, kind = ButtonKind.GHOST)
+    }
+  }
+  BasicText(
+    if (progress.screens > 0) {
+      text(R.string.overlay_profile_count, progress.screens, progress.cost ?: 0)
+    } else {
+      text(R.string.overlay_profile_empty)
+    },
+    style = OverlayText.label.copy(color = colors.text),
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+  )
+  if (progress.full) {
+    BasicText(text(R.string.overlay_profile_full), style = OverlayText.caption.copy(color = colors.textMuted))
+  }
+  progress.notice?.let {
+    val message = if (it == FailureReason.UNSUPPORTED) R.string.overlay_profile_unsupported else failureText(it)
+    BasicText(text(message), style = OverlayText.caption.copy(color = colors.danger))
+  }
 }
 
 /** Sohbet hedefi ve amacı (§4.3, §4.9). */
@@ -289,6 +328,9 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
   }
   if (state.repair) {
     Notice(text(R.string.overlay_uncomfortable_warning), colors.toneBold)
+  }
+  if (state.lowPersonalContent) {
+    Notice(text(R.string.overlay_low_personal_content), colors.border)
   }
   if (state.goalBlocked) {
     Notice(text(R.string.overlay_goal_blocked), colors.border)

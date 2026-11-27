@@ -4,6 +4,7 @@ import ai.copcatan.overlay.capture.CapturedImage
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.Speaker
@@ -31,5 +32,11 @@ private object UnavailableSource : SuggestionSource {
   ): RefineOutcome = RefineOutcome.Failure(FailureReason.UNAVAILABLE)
 
   override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome =
+    AnalyzeOutcome.Failure(FailureReason.UNAVAILABLE)
+
+  override suspend fun addProfileScreen(image: CapturedImage, profileToken: String?, language: String): ProfileScreenOutcome =
+    ProfileScreenOutcome.Failure(FailureReason.UNAVAILABLE)
+
+  override suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome =
     AnalyzeOutcome.Failure(FailureReason.UNAVAILABLE)
 }

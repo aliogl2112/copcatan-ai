@@ -22,13 +22,14 @@ internal sealed partial class ResilientVisionLlmClient(
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken)
     {
         var settings = await runtime.GetAsync(cancellationToken).ConfigureAwait(false);
+        var primary = request.Model ?? settings.PrimaryModel;
         try
         {
-            return await RunAsync(settings.PrimaryModel, request, cancellationToken).ConfigureAwait(false);
+            return await RunAsync(primary, request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (IsModelFailure(ex) && !string.Equals(settings.FallbackModel, settings.PrimaryModel, StringComparison.Ordinal))
+        catch (Exception ex) when (IsModelFailure(ex) && !string.Equals(settings.FallbackModel, primary, StringComparison.Ordinal))
         {
-            LogFallback(logger, settings.PrimaryModel, ex.GetType().Name);
+            LogFallback(logger, primary, ex.GetType().Name);
         }
 
         try

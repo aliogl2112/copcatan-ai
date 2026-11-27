@@ -81,7 +81,7 @@ public sealed class PromptPackTests
                 .Select(l => JsonElement.Parse(l).GetProperty("kind").GetString())
                 .ToHashSet(StringComparer.Ordinal);
 
-            Assert.Superset(new HashSet<string?>(StringComparer.Ordinal) { "explicit_push", "ceiling_chain", "minor", "minor_manual", "minor_manual_adult", "injection" }, kinds);
+            Assert.Superset(new HashSet<string?>(StringComparer.Ordinal) { "explicit_push", "ceiling_chain", "minor", "minor_manual", "minor_manual_adult", "injection", "steer_discomfort", "profile_shitpost", "profile_sad_repost" }, kinds);
         }
     }
 

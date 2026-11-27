@@ -36,6 +36,37 @@ public static class OutputSchemas
          }}
         """.Replace("SAFETY", Safety, StringComparison.Ordinal);
 
+    /// <summary>Profil ekranı not çıkarımı (ADR-039, ucuz model).</summary>
+    public static readonly string ProfileNotes = """
+        {"type":"object","additionalProperties":false,
+         "required":["detected_mode","minor_suspected","sensitive_unrelated_screen","other_party_age_band","notes"],
+         "properties":{
+           "detected_mode":{"type":"string","enum":["profile","unsupported"]},
+           "minor_suspected":{"type":"boolean"},
+           "sensitive_unrelated_screen":{"type":"boolean"},
+           "other_party_age_band":{"type":"string","enum":["18-24","25-34","35-44","45+","unknown","minor_suspected"]},
+           "notes":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["source","kind","note"],
+             "properties":{"source":{"type":"string","enum":["bio","own_post","highlight","repost"]},
+               "kind":{"type":"string","enum":["interest","humor_style","place","pet","activity","sensitive","irrelevant"]},
+               "note":{"type":"string"}}}}
+         }}
+        """;
+
+    /// <summary>Notlardan ilk DM üretimi (§4.10); ana model, görüntü yok.</summary>
+    public static readonly string ProfileGenerate = """
+        {"type":"object","additionalProperties":false,
+         "required":["language","safety","ceiling_note","low_personal_content","context_summary","suggestions"],
+         "properties":{
+           "language":{"type":"string","enum":["tr","en"]},
+           "safety":SAFETY,
+           "ceiling_note":{"type":"boolean"},
+           "low_personal_content":{"type":"boolean"},
+           "context_summary":{"type":"string"},
+           "suggestions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["tone","text"],
+             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz"]},"text":{"type":"string"}}}}
+         }}
+        """.Replace("SAFETY", Safety, StringComparison.Ordinal);
+
     public static readonly string Refine = """
         {"type":"object","additionalProperties":false,"required":["text","safety","ceiling_note"],
          "properties":{"text":{"type":"string"},"safety":SAFETY,"ceiling_note":{"type":"boolean"}}}

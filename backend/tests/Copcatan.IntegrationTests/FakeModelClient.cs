@@ -26,6 +26,31 @@ public sealed class FakeModelClient : ILlmModelClient
         var opener = Openers[n % Openers.Length];
         var chat = image.Contains("MODE=chat", StringComparison.Ordinal) || request.UserText.Contains("corrected who sent", StringComparison.Ordinal);
         var selected = request.UserText.Contains("target: selected", StringComparison.Ordinal);
+        if (request.Purpose == "profile_notes")
+        {
+            var minor = image.Contains("MODE=minor", StringComparison.Ordinal);
+            var notes = new { detected_mode = image.Contains("MODE=blank", StringComparison.Ordinal) ? "unsupported" : "profile", minor_suspected = minor,
+                sensitive_unrelated_screen = false, other_party_age_band = "25-34",
+                notes = new object[] { new { source = "own_post", kind = "activity", note = "kaya tırmanışı " + n }, new { source = "repost", kind = "sensitive", note = "sensitive" } } };
+            return Task.FromResult(new LlmResponse(LlmStopKind.Completed, JsonSerializer.Serialize(notes), model));
+        }
+
+        if (request.Purpose == "profile_generate")
+        {
+            var generated = new
+            {
+                language = "tr", safety = Safety(false), ceiling_note = false, low_personal_content = false,
+                context_summary = "Kaya tırmanışı yapıyor.",
+                suggestions = new object[]
+                {
+                    new { tone = "mesafeli", text = $"{opener} tırmanışa yeni mi başladın?" },
+                    new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} bence duvarda benden hızlısın ama bunu kanıtlaman lazım" },
+                    new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} bir gün beraber tırmanırsak ipi gözüm kapalı sana emanet ederim, ama inişte kahveler senden" },
+                },
+            };
+            return Task.FromResult(new LlmResponse(LlmStopKind.Completed, JsonSerializer.Serialize(generated), model));
+        }
+
         object output = request.Purpose == "refine"
             ? new { text = $"{opener} o zaman kahveyi ben ısmarlarım, manzarayı sen anlatırsın", safety = Safety(false), ceiling_note = false }
             : new

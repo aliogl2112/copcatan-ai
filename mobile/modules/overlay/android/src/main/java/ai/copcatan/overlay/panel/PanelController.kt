@@ -9,6 +9,7 @@ import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
+import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
@@ -24,6 +25,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Profil oturumunun panelde görünen durumu; notlar ve token istemciye açılmaz (§4.10). */
+data class ProfileProgress(
+  val screens: Int = 0,
+  /** Şimdi Üret'e basılırsa düşecek hak (ekran kademesi). */
+  val cost: Int? = null,
+  val maxScreens: Int? = null,
+  val adding: Boolean = false,
+  val full: Boolean = false,
+  /** Son "Ekran ekle"nin sorunu (sayılmadı, FLAG_SECURE, hata). */
+  val notice: FailureReason? = null,
+)
+
 data class PanelOptions(
   val mode: AnalysisMode = AnalysisMode.CHAT,
   val ageMode: AgeMode = AgeMode.AUTO,
@@ -32,6 +45,7 @@ data class PanelOptions(
   /** Yalnızca sohbet modunda (§2.3). */
   val target: ChatTarget = ChatTarget.GENERAL,
   val goal: ChatGoal = ChatGoal.REPLY,
+  val profile: ProfileProgress = ProfileProgress(),
 )
 
 data class CardState(
@@ -69,6 +83,7 @@ sealed interface PanelState {
     val lastSpeaker: Speaker = Speaker.UNKNOWN,
     /** İstenen yönlendirme uygulanmadı; neden gösterilir (§4.9). */
     val goalBlocked: Boolean = false,
+    val lowPersonalContent: Boolean = false,
   ) : PanelState
 
   /** Kesin sınır: öneri yok (§4.8). */
@@ -109,9 +124,68 @@ class PanelController(
   private var analyzeJob: Job? = null
   private val refineJobs = mutableMapOf<String, Job>()
 
+  /** Profil oturumu panel kapanıp açılınca korunur: kullanıcı profilde kaydırıp yeni ekran ekleyebilir. */
+  private var profileToken: String? = null
+  private var profileProgress = ProfileProgress()
+
   fun open() {
     if (mutableState.value !is PanelState.Hidden) return
-    mutableState.value = PanelState.Options(PanelOptions(mode = modeStore.load()))
+    mutableState.value = PanelState.Options(PanelOptions(mode = modeStore.load(), profile = profileProgress))
+  }
+
+  /**
+   * Profil "Ekran ekle": tek yakalama, kare native bellekten doğrudan şifreli gönderilir ve silinir (§3). Hak düşmez;
+   * hak yalnızca Üret'te düşer.
+   */
+  fun addProfileScreen() {
+    val current = mutableState.value as? PanelState.Options ?: return
+    if (current.options.mode != AnalysisMode.PROFILE || profileProgress.adding || profileProgress.full) return
+    setProfile(profileProgress.copy(adding = true, notice = null))
+    val prefs = settings()
+    analyzeJob = scope.launch {
+      val outcome = try {
+        when (val captured = capture()) {
+          is CaptureResult.Ok -> captured.image.use { source.addProfileScreen(it, profileToken, prefs.language) }
+          CaptureResult.Secure -> ProfileScreenOutcome.Failure(FailureReason.SECURE_CONTENT)
+          CaptureResult.Failed -> ProfileScreenOutcome.Failure(FailureReason.CAPTURE)
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        ProfileScreenOutcome.Failure(FailureReason.GENERIC)
+      }
+      when (outcome) {
+        is ProfileScreenOutcome.Progress -> {
+          if (outcome.profileToken != null) profileToken = outcome.profileToken
+          setProfile(
+            ProfileProgress(
+              screens = outcome.screens,
+              cost = outcome.cost,
+              maxScreens = outcome.maxScreens,
+              full = outcome.full || outcome.screens >= outcome.maxScreens,
+              notice = if (outcome.counted) null else FailureReason.UNSUPPORTED,
+            ),
+          )
+        }
+        ProfileScreenOutcome.Locked -> {
+          resetProfile()
+          val options = currentOptions() ?: return@launch
+          mutableState.value = PanelState.Failed(options, FailureReason.RESTRICTED)
+        }
+        is ProfileScreenOutcome.Failure -> setProfile(profileProgress.copy(adding = false, notice = outcome.reason))
+      }
+    }
+  }
+
+  /** "Yeni profil": toplanan notlar bellekten atılır. */
+  fun resetProfile() {
+    profileToken = null
+    setProfile(ProfileProgress())
+  }
+
+  private fun setProfile(progress: ProfileProgress) {
+    profileProgress = progress
+    mutableState.update { if (it is PanelState.Options) it.copy(options = it.options.copy(profile = progress)) else it }
   }
 
   fun close() {
@@ -127,7 +201,7 @@ class PanelController(
     val options = currentOptions() ?: return
     if (mutableState.value is PanelState.Working) return
     releaseSelection()
-    mutableState.value = PanelState.Options(options.copy(ageError = false))
+    mutableState.value = PanelState.Options(options.copy(ageError = false, profile = profileProgress))
   }
 
   fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
@@ -165,8 +239,25 @@ class PanelController(
     modeStore.save(options.mode)
     refineJobs.values.forEach { it.cancel() }
     refineJobs.clear()
-    mutableState.value = PanelState.Working(options)
     val prefs = settings()
+    if (options.mode == AnalysisMode.PROFILE) {
+      // Profilde Üret ekranı yeniden okumaz: yalnızca toplanan notlardan üretir (ADR-039).
+      val token = profileToken
+      if (token == null || profileProgress.screens == 0 || profileProgress.adding) return
+      mutableState.value = PanelState.Working(options)
+      analyzeJob = scope.launch {
+        val next = try {
+          source.generateProfile(token, age, prefs.language).toState(options)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Exception) {
+          PanelState.Failed(options, FailureReason.GENERIC)
+        }
+        if (mutableState.value is PanelState.Working) mutableState.value = next
+      }
+      return
+    }
+    mutableState.value = PanelState.Working(options)
     val chat = options.mode == AnalysisMode.CHAT
     val request = AnalyzeRequest(
       options.mode,
@@ -327,6 +418,7 @@ class PanelController(
           speakerQuestion = speakerUncertain,
           lastSpeaker = lastSpeaker,
           goalBlocked = goalBlocked,
+          lowPersonalContent = lowPersonalContent,
         ).also { onGenerated() }
       }
     is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)

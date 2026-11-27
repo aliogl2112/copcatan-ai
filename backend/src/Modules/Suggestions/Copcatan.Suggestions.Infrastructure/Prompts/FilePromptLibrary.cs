@@ -41,7 +41,9 @@ public sealed class FilePromptLibrary : IPromptLibrary
             version,
             Read(Path.Combine(root, "shared", $"system.{version}.md")),
             Read(Path.Combine(root, "shared", $"refine.{version}.md")),
-            languages);
+            languages,
+            ReadOptional(Path.Combine(root, "shared", $"profile-notes.{version}.md")),
+            ReadOptional(Path.Combine(root, "shared", $"profile.{version}.md")));
     }
 
     /// <summary>Açık yol → <c>{uygulama}/prompts</c> → çalışma dizininden ve uygulama dizininden yukarı doğru <c>prompts/shared</c>.</summary>
@@ -66,6 +68,9 @@ public sealed class FilePromptLibrary : IPromptLibrary
 
         throw new DirectoryNotFoundException("prompts/ klasörü bulunamadı; Ai:PromptsPath ayarlayın.");
     }
+
+    /// <summary>Profil promptları v2 ile geldi; eski sürüm paketlerinde yoktur (profil ucu o sürümle çalışmaz).</summary>
+    private static string ReadOptional(string path) => File.Exists(path) ? File.ReadAllText(path) : string.Empty;
 
     private static string Read(string path) =>
         File.Exists(path) ? File.ReadAllText(path) : throw new FileNotFoundException("Prompt dosyası yok.", path);

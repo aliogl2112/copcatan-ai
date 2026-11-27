@@ -391,15 +391,15 @@ public sealed partial class SuggestionEngine(
     private static IReadOnlyList<StyleCard> RepairCards(IReadOnlyList<StyleCard> cards) =>
         [.. cards.Where(c => c.Tone != SuggestionStyle.Flirty).Select(c => c.Tone == SuggestionStyle.Bold ? c with { Tone = SuggestionStyle.Friendly } : c)];
 
-    private static AnalysisResult Minor(ReplyLanguage language, AgeSource source) => new(
+    internal static AnalysisResult Minor(ReplyLanguage language, AgeSource source) => new(
         AnalysisStatus.MinorSuspected, DetectedMode.Unsupported, "other", language, AgeBand.MinorSuspected, source, ConversationStage.None,
         OtherPartySignal.Unknown, [], new SafetyFlags(true, false, false), null, false, null);
 
-    private static AnalysisResult Declined(ReplyLanguage language) => new(
+    internal static AnalysisResult Declined(ReplyLanguage language) => new(
         AnalysisStatus.Declined, DetectedMode.Unsupported, "other", language, AgeBand.Unknown, AgeSource.Estimated, ConversationStage.None,
         OtherPartySignal.Unknown, [], new SafetyFlags(false, true, false), null, true, null);
 
-    private static IReadOnlyList<string> RecentOpeners(IReadOnlyList<StyleTrace> history) =>
+    internal static IReadOnlyList<string> RecentOpeners(IReadOnlyList<StyleTrace> history) =>
         [.. history.Select(h => h.Opener).Where(o => o.Length > 0).Distinct(StringComparer.Ordinal)];
 
     /// <summary>Platform etiketi yalnızca üslup ipucudur; serbest metin allow-list ile sınırlanır.</summary>
@@ -409,13 +409,13 @@ public sealed partial class SuggestionEngine(
         return PlatformPattern().IsMatch(value) ? value : "other";
     }
 
-    private static string Sanitize(string text, int maxLength)
+    internal static string Sanitize(string text, int maxLength)
     {
         var normalized = TextFeatures.Normalize(text).Replace('\r', ' ').Replace('\n', ' ');
         return normalized.Length <= maxLength ? normalized : normalized[..maxLength];
     }
 
-    private static string NewId() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
+    internal static string NewId() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
 
     [GeneratedRegex("^[a-z0-9_-]{1,32}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 50)]
     private static partial Regex PlatformPattern();

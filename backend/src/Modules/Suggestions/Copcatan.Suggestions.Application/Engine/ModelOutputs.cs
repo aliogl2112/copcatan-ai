@@ -65,6 +65,43 @@ internal sealed class SafetyOutput
         MinorSuspected is { } m && ExplicitOrHarmful is { } e && SensitiveUnrelatedScreen is { } s ? new SafetyFlags(m, e, s) : null;
 }
 
+internal sealed class ProfileNotesOutput
+{
+    public string? DetectedMode { get; set; }
+
+    public bool? MinorSuspected { get; set; }
+
+    public bool? SensitiveUnrelatedScreen { get; set; }
+
+    public string? OtherPartyAgeBand { get; set; }
+
+    public List<ProfileNoteOutput>? Notes { get; set; }
+}
+
+internal sealed class ProfileNoteOutput
+{
+    public string? Source { get; set; }
+
+    public string? Kind { get; set; }
+
+    public string? Note { get; set; }
+}
+
+internal sealed class ProfileGenerateOutput
+{
+    public string? Language { get; set; }
+
+    public SafetyOutput? Safety { get; set; }
+
+    public bool? CeilingNote { get; set; }
+
+    public bool? LowPersonalContent { get; set; }
+
+    public string? ContextSummary { get; set; }
+
+    public List<SuggestionOutput>? Suggestions { get; set; }
+}
+
 internal sealed class RefineOutput
 {
     public string? Text { get; set; }

@@ -38,6 +38,12 @@ public static class SuggestionErrors
 
     /// <summary>Karşı taraf rahatsız/sınır koydu: flörtöz ve cüretkar ton düzeltmesi kapalı (§4.8).</summary>
     public const string ToneLocked = "tone_locked";
+
+    public const string ProfileTokenInvalid = "profile_token_invalid";
+    public const string ProfileTokenExpired = "profile_token_expired";
+
+    /// <summary>Üret'e basıldı ama oturumda okunmuş ekran yok.</summary>
+    public const string ProfileEmpty = "profile_empty";
 }
 
 /// <summary>
@@ -45,7 +51,7 @@ public static class SuggestionErrors
 /// + günlük kota + bulkhead. İstek ve yanıt gövdesi zarf şifreli (§8). Ekran görüntüsü yalnızca bellekte; iş bitince sıfırlanır.
 /// Yalnızca kullanıcı dokununca çağrılır; sunucu kendiliğinden hiçbir şey üretmez.
 /// </summary>
-internal static class SuggestionsEndpoints
+internal static partial class SuggestionsEndpoints
 {
     public const string AnalyzePath = "/v1/suggestions/analyze";
     public const string RefinePath = "/v1/suggestions/refine";
@@ -71,6 +77,8 @@ internal static class SuggestionsEndpoints
             .WithBodySizeLimit(MaxRefineBody)
             .RequireRateLimit(RateLimitPolicies.SuggestRefine, RateLimitDimension.User, RateLimitDimension.Device)
             .RequirePlayIntegrity();
+
+        MapProfile(group);
     }
 
     private static async Task<IResult> AnalyzeAsync(HttpContext http, CancellationToken ct)
@@ -130,7 +138,7 @@ internal static class SuggestionsEndpoints
             var pricing = sp.GetRequiredService<ICreditPricing>();
             var result = await RunAsync(
                 sp, userId, chargeable ? UsageKind.Analysis : null, chargeable ? pricing.AnalyzeCost : 0,
-                r => r.Status == AnalysisStatus.Ok && r.Suggestions.Count > 0, engine => engine.AnalyzeAsync(input, ct), ct);
+                r => r.Status == AnalysisStatus.Ok && r.Suggestions.Count > 0, s => s.GetRequiredService<SuggestionEngine>().AnalyzeAsync(input, ct), ct);
             if (result.Problem is not null)
             {
                 return result.Problem;
@@ -213,7 +221,7 @@ internal static class SuggestionsEndpoints
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);
         var cost = sp.GetRequiredService<ICreditPricing>().RefineCost(context.RefinesUsed);
         var result = await RunAsync(
-            sp, userId, UsageKind.Refine, cost, r => r.Status == RefineStatus.Ok && r.Suggestion is not null, engine => engine.RefineAsync(input, ct), ct);
+            sp, userId, UsageKind.Refine, cost, r => r.Status == RefineStatus.Ok && r.Suggestion is not null, s => s.GetRequiredService<SuggestionEngine>().RefineAsync(input, ct), ct);
         if (result.Problem is not null)
         {
             return result.Problem;
@@ -255,7 +263,7 @@ internal static class SuggestionsEndpoints
         var cost = sp.GetRequiredService<ICreditPricing>().RefineCost(context!.RefinesUsed);
         var result = await RunAsync(
             sp, userId, UsageKind.Refine, cost, r => r.Status == AnalysisStatus.Ok && r.Suggestions.Count > 0,
-            engine => engine.CorrectSpeakerAsync(context, speaker, ct), ct);
+            s => s.GetRequiredService<SuggestionEngine>().CorrectSpeakerAsync(context, speaker, ct), ct);
         if (result.Problem is not null)
         {
             return result.Problem;
@@ -293,7 +301,7 @@ internal static class SuggestionsEndpoints
     /// false) hak iade edilir; kullanıcı yalnızca başarılı üretim için öder.
     /// </summary>
     private static async Task<(T? Value, IResult? Problem)> RunAsync<T>(
-        IServiceProvider sp, Guid userId, UsageKind? kind, int creditCost, Func<T, bool> charge, Func<SuggestionEngine, Task<T>> run, CancellationToken ct)
+        IServiceProvider sp, Guid userId, UsageKind? kind, int creditCost, Func<T, bool> charge, Func<IServiceProvider, Task<T>> run, CancellationToken ct)
         where T : class
     {
         var quota = sp.GetRequiredService<IUsageQuota>();
@@ -328,7 +336,7 @@ internal static class SuggestionsEndpoints
 
         try
         {
-            var value = await run(sp.GetRequiredService<SuggestionEngine>());
+            var value = await run(sp);
             if (!charge(value))
             {
                 await credits.RefundAsync(credit, CancellationToken.None);

@@ -141,6 +141,20 @@ public sealed class SuggestionsClient
         return (response, await OpenAsync<T>(response, session, ct));
     }
 
+    public async Task<(HttpResponseMessage Response, ProfileNotesResponse? Body)> ProfileNotesAsync(ProfileNotesHeader header, byte[] image, CancellationToken ct)
+    {
+        var (body, session) = await SealAsync(SuggestionsEndpoints.ProfileNotesPath, AnalyzeFrame.Write(header, image), ct);
+        var response = await PostRawAsync(SuggestionsEndpoints.ProfileNotesPath, body, ct);
+        return (response, await OpenAsync<ProfileNotesResponse>(response, session, ct));
+    }
+
+    public async Task<(HttpResponseMessage Response, AnalyzeResponse? Body)> ProfileGenerateAsync(object request, CancellationToken ct)
+    {
+        var (body, session) = await SealAsync(SuggestionsEndpoints.ProfileGeneratePath, JsonSerializer.SerializeToUtf8Bytes(request, AnalyzeFrame.Json), ct);
+        var response = await PostRawAsync(SuggestionsEndpoints.ProfileGeneratePath, body, ct);
+        return (response, await OpenAsync<AnalyzeResponse>(response, session, ct));
+    }
+
     private static async Task<T?> OpenAsync<T>(HttpResponseMessage response, ClientEnvelopeSession session, CancellationToken ct)
         where T : class
     {

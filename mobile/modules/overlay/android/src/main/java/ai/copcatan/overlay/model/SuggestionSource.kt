@@ -26,4 +26,13 @@ interface SuggestionSource {
    * 3 öneriyi yeniden üretir (ton düzeltme gibi ücretlendirilir).
    */
   suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome
+
+  /**
+   * Profil "Ekran ekle" (§4.10): kare native bellekten doğrudan şifreli gönderilir, sunucuda not çıkarılır, hak düşmez.
+   * [image] çağıran tarafından kapatılır; kare cihazda biriktirilmez.
+   */
+  suspend fun addProfileScreen(image: CapturedImage, profileToken: String?, language: String): ProfileScreenOutcome
+
+  /** Notlardan 3 ilk DM; hak ekran kademesine göre düşer. Ekran gönderilmez. */
+  suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome
 }

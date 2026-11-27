@@ -96,4 +96,7 @@ public interface ICreditPricing
 
     /// <summary>Ekran sayısına göre profil analizi hakkı; izin verilen üst sınırı aşarsa <c>null</c>.</summary>
     int? ProfileCost(int screens);
+
+    /// <summary>Hak kademelerinin izin verdiği en fazla profil ekranı.</summary>
+    int MaxProfileScreens { get; }
 }

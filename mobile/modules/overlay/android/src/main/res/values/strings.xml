@@ -76,4 +76,14 @@
   <string name="overlay_speaker_no">No, it\'s mine</string>
   <string name="overlay_goal_blocked">Their recent replies don\'t fit a change of direction, so these are normal replies.</string>
   <string name="overlay_buy_credits">Buy credits</string>
+  <string name="overlay_mode_profile">Profile</string>
+  <string name="overlay_profile_hint">Go to any profile screen, then tap Add screen. Bio, posts and highlights work best. Credits are used only when you tap Generate.</string>
+  <string name="overlay_profile_add">Add screen</string>
+  <string name="overlay_profile_adding">Adding…</string>
+  <string name="overlay_profile_count">%1$s screens added · Generate costs %2$s</string>
+  <string name="overlay_profile_empty">Add at least one screen first.</string>
+  <string name="overlay_profile_reset">New profile</string>
+  <string name="overlay_profile_unsupported">No profile on this screen; it wasn\'t counted.</string>
+  <string name="overlay_profile_full">You reached the screen limit. Tap Generate.</string>
+  <string name="overlay_low_personal_content">Little personal content on this profile; the messages are more general.</string>
 </resources>
