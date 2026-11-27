@@ -1,7 +1,7 @@
 # İlerleme
 ## Şu an
-Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: f344c04 feat: release izin denetimi, Android CI işi ve Maestro akışları
-Üzerinde çalışılan: emülatörde cihaz denemesi (kullanıcı), PR #8 açılacak
+Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: 77f6977 feat: karşı taraf rahatsızsa toparlama, kesin sınırda öneri yok
+Üzerinde çalışılan: emülatörde cihaz denemesi (kullanıcı), PR #8 açık
 ## Sıradaki (öncelik sırasıyla)
 1. F5 cihaz denemesi (emülatör API 37, debug): Başlat → rıza → overlay izni → ekran paylaşım onayı → baloncuk → "Analiz et" → 3 kart (debug önizleme verisi) → kopyala / ton düzeltme / düzenle → Kapat → Durdur; koyu tema ve dil değişiminin açık panele anında yansıması; FLAG_SECURE uygulamada "izin vermiyor" mesajı; bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
 2. F5 PR'ı (feat/f5-android-native → main): CI (yeni `android` işi dahil) + Güvenlik yeşil; merge ve `v0.5.0` kullanıcı onayıyla
@@ -11,6 +11,7 @@ Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: f344c04 feat:
 6. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
 7. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 Karar: yaş kapısı elle doğum tarihi beyanıyla kalır, Google hesabı yaşı kullanılmaz (ADR-034)
 - 2026-11-27 F5 cihaz denemesi geri bildirimi: overlay elle yaş alanı klavye alır + "Bu bilgiyi neden istiyoruz?" ikonu, debug önizleme gerçek örnek metinler ve "önizleme" uyarısı; §4.8 rahatsızlık/sınır kuralı (backend motor, şema, prompt, red-team, eval, panel uyarısı, tone_locked) ADR-033; Development DI captive dependency düzeltmesi ve yerel launch profili; 276 backend, 95 Jest, 19 Kotlin testi
 - 2026-11-27 F5: release izin denetimi (`app.json` blockedPermissions: depolama/konum/mikrofon; `npm run check:manifest`: release'te ACCESS_LOCAL_NETWORK, konum, yakındaki cihaz, erişilebilirlik yok, doğrulandı), CI `android` işi (prebuild, overlay Kotlin testleri, spinner denetimi, release manifest), Maestro akışları (`mobile/.maestro`), ADR-031, ADR-032 (f344c04)
 - 2026-11-27 F5: `mobile/modules/overlay` yerel Expo modülü (Kotlin + Compose BOM 2026.09.00): mediaProjection foreground servis oturumu (yüzeysiz VirtualDisplay, dokununca tek kare, ≤1280 px, çubuk kırpma, EXIF yok, FLAG_SECURE siyah kare algılama, bayt sıfırlama, 15 dk boşta bitiş), Compose baloncuk + sonuç paneli (3 ton, düzenle/kopyala, tekrar üret + 4 ton, mod uyuşmazlık önerisi, skeleton, tapjacking koruması), debug önizleme / release "kullanılamıyor" kaynağı, `verifyNoSpinner` Gradle görevi; `npm run generate:native` ile strings.xml (tr/en) ve OverlayTokens.kt; JS: Başlat/Durdur, rıza ekranı, POST_NOTIFICATIONS, tercih senkronu, bellek içi access token köprüsü; ADR-027..030; 95 mobil + 17 Kotlin testi (56f63ce)
@@ -39,7 +40,6 @@ Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: f344c04 feat:
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
-- Yaş kapısı: kullanıcı doğum tarihi yerine Google hesabı yaşını istiyor. Google ID token yaş/doğum tarihi içermez; seçenekler Play Age Signals API ve/veya People API `user.birthday.read` (hassas kapsam, doğrulama, gizlenebilir). Karar bekleniyor.
 - Maestro kurulu değil (resmî kurulum betiği indirip çalıştırır): kurulum için kullanıcı onayı. Girişli akışlar gerçek Google girişi ister.
 - Overlay yazı tipi sistem varsayılanı (Plus Jakarta Sans native'e paketlenmedi); "Bildir" ve 👍/👎 gerçek uçla birlikte gelecek.
 - F3 gerçek model eval/red-team koşusu ücretli: kullanıcı onayı ve `ANTHROPIC_API_KEY` bekleniyor (CI'da çalışmaz).
