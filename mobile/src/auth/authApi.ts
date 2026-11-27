@@ -1,5 +1,6 @@
 import {
   clearGoogleCredentialStateAsync,
+  GoogleCredentialErrors,
   signInWithGoogleAsync,
 } from '../../modules/google-credential';
 import { ApiError, request } from '../api/http';
@@ -16,6 +17,12 @@ export class SessionExpiredError extends Error {
 
 /** `/v1/auth/nonce` → Credential Manager (nonce'lu ID token) → `/v1/auth/google` (Play Integrity). */
 export async function signInWithGoogle(): Promise<Tokens> {
+  if (!config.googleWebClientId) {
+    // `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` derlemeye gömülmemiş: genel hata yerine "yapılandırılmamış" gösterilir.
+    throw Object.assign(new Error('Google Web client ID yok'), {
+      code: GoogleCredentialErrors.unavailable,
+    });
+  }
   const { nonce } = await request<NonceResponse>('/v1/auth/nonce', { method: 'POST' });
   const idToken = await signInWithGoogleAsync(config.googleWebClientId, nonce);
   const body: GoogleSignInBody = { idToken, adultConfirmed: true, termsVersion: TERMS_VERSION };

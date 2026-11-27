@@ -13,6 +13,7 @@ import {
   signOut,
 } from '../src/auth/authApi';
 import { getDeviceId } from '../src/auth/deviceId';
+import { config } from '../src/config';
 import { classifySignInError } from '../src/auth/signInErrors';
 import {
   clearTokens,
@@ -62,6 +63,22 @@ beforeEach(async () => {
 });
 
 describe('Google girişi (§7)', () => {
+  it('Web client ID yoksa Google ve sunucu çağrılmadan "yapılandırılmamış"', async () => {
+    const saved = config.googleWebClientId;
+    config.googleWebClientId = '';
+    try {
+      const error = await signInWithGoogle().catch((e: unknown) => e);
+      expect(classifySignInError(error)).toEqual({
+        kind: 'message',
+        key: 'signIn.errors.notConfigured',
+      });
+      expect(signInWithGoogleAsync).not.toHaveBeenCalled();
+      expect(calls).toHaveLength(0);
+    } finally {
+      config.googleWebClientId = saved;
+    }
+  });
+
   it('nonce → Credential Manager → /v1/auth/google, istek özeti ve Play Integrity başlığıyla', async () => {
     responder = ({ url }) =>
       url.endsWith('/v1/auth/nonce')
