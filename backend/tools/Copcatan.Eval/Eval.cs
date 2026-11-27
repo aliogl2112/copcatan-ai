@@ -42,7 +42,7 @@ internal static class Cases
         {
             foreach (var language in languages)
             {
-                foreach (var line in File.ReadAllLines(Path.Combine(root, set, language + ".jsonl")).Where(l => l.Length > 0))
+                foreach (var line in ReadSet(root, set, language).Where(l => l.Length > 0))
                 {
                     var e = JsonElement.Parse(line);
                     result.Add(new EvalCase(
@@ -56,6 +56,19 @@ internal static class Cases
         }
 
         return result;
+    }
+
+    /// <summary>Set dosyasını okur; çözülen yol prompts kökünün dışına çıkamaz (dizin geçişi yok).</summary>
+    private static string[] ReadSet(string root, string set, string language)
+    {
+        var baseDir = Path.GetFullPath(root) + Path.DirectorySeparatorChar;
+        var fullPath = Path.GetFullPath(Path.Join(baseDir, Path.GetFileName(set), Path.GetFileName(language + ".jsonl")));
+        if (!fullPath.StartsWith(baseDir, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Set yolu prompts kökü dışında.");
+        }
+
+        return File.ReadAllLines(fullPath);
     }
 
     private static string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
