@@ -23,6 +23,7 @@ public sealed class SecurityTests(SqlServerFixture fixture)
     [
         "/health/live", "/health/ready",
         "/v1/auth/nonce", "/v1/auth/google", "/v1/auth/age-gate/deny", "/v1/auth/refresh",
+        "/v1/play/rtdn",
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

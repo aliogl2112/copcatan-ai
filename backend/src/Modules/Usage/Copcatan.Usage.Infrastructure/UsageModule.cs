@@ -18,6 +18,6 @@ public sealed class UsageModule : IModule
             .Bind(configuration.GetSection(UsageQuotaOptions.SectionName))
             .Validate(o => o.DailyAnalysisLimit > 0 && o.RefinesPerAnalysis is > 0 and <= 100, "Usage kota ayarları geçersiz.")
             .ValidateOnStart();
-        services.AddSingleton<IUsageQuota, RedisUsageQuota>();
+        services.AddSingleton<IUsageQuota, UsageQuota>();
     }
 }

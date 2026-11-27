@@ -34,4 +34,8 @@ public static class AuditEventTypes
     public const string IntegrityFailed = "integrity.failed";
     public const string DeviceRevoked = "identity.device.revoked";
     public const string AccountDeletionRequested = "identity.account.deletion_requested";
+    public const string SubscriptionVerified = "subscriptions.verified";
+    public const string SubscriptionRejected = "subscriptions.rejected";
+    public const string SubscriptionStateChanged = "subscriptions.state_changed";
+    public const string RtdnRejected = "subscriptions.rtdn.rejected";
 }

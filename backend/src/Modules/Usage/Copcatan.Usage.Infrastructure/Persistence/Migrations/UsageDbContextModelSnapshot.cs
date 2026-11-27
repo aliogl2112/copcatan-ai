@@ -23,6 +23,34 @@ namespace Copcatan.Usage.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Copcatan.Usage.Domain.QuotaPool", b =>
+                {
+                    b.Property<string>("PoolId")
+                        .HasMaxLength(96)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(96)");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("UsedUnits")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("PoolId");
+
+                    b.HasIndex("EndsAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("QuotaPools", "usage");
+                });
+
             modelBuilder.Entity("Copcatan.Usage.Domain.UsageCounter", b =>
                 {
                     b.Property<Guid>("UserId")

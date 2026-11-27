@@ -69,7 +69,9 @@ public sealed class SuggestionsClient
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SubscriptionsDbContext>();
         var now = DateTimeOffset.UtcNow;
-        db.Subscriptions.Add(Subscription.Start(UserId, "cop_premium", "monthly", RandomNumberGenerator.GetBytes(32), SubscriptionState.InTrial, now.AddDays(-1), now.AddDays(6), true, now));
+        var subscription = Subscription.Start(UserId, "cop_premium", RandomNumberGenerator.GetBytes(32), RandomNumberGenerator.GetBytes(40), 1, now.AddDays(-1));
+        subscription.Apply(SubscriptionState.InTrial, "monthly", true, now.AddDays(6), true, e => e.AddMonths(-1), now);
+        db.Subscriptions.Add(subscription);
         await db.SaveChangesAsync(ct);
     }
 

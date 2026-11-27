@@ -25,8 +25,10 @@ public sealed class SubscriptionsDbContext(DbContextOptions<SubscriptionsDbConte
             b.Property(x => x.ProductId).HasMaxLength(Subscription.ProductIdMaxLength).IsUnicode(false);
             b.Property(x => x.BasePlanId).HasMaxLength(Subscription.ProductIdMaxLength).IsUnicode(false);
             b.Property(x => x.PurchaseTokenHash).HasMaxLength(Subscription.HashLength).IsFixedLength();
+            b.Property(x => x.PurchaseTokenCiphertext).HasMaxLength(Subscription.CiphertextMaxLength);
             b.HasIndex(x => x.PurchaseTokenHash).IsUnique();
             b.HasIndex(x => x.UserId);
+            b.HasIndex(x => new { x.AcknowledgedAt, x.StartedAt });
             b.Property(x => x.State).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
             b.Property(x => x.RowVersion).IsRowVersion();
         });

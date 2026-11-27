@@ -13,6 +13,13 @@ public sealed class DomainTests
 
     private static byte[] Bytes(int length) => Enumerable.Repeat((byte)7, length).ToArray();
 
+    private static Subscription Sub(SubscriptionState state, string plan, DateTimeOffset expires, bool autoRenewing = true, bool trial = false)
+    {
+        var subscription = Subscription.Start(UserId, "cop_premium", Bytes(32), Bytes(40), 1, Now);
+        subscription.Apply(state, plan, trial, expires, autoRenewing, e => e.AddMonths(-1), Now);
+        return subscription;
+    }
+
     [Fact]
     public void Yetiskin_onayi_ilk_zamani_korur()
     {
@@ -66,7 +73,7 @@ public sealed class DomainTests
     [InlineData(SubscriptionState.Revoked, false)]
     public void Abonelik_yetkisi_duruma_gore(SubscriptionState state, bool expected)
     {
-        var subscription = Subscription.Start(UserId, "cop_premium", "monthly", Bytes(32), state, Now, Now.AddDays(30), true, Now);
+        var subscription = Sub(state, "monthly", Now.AddDays(30));
 
         Assert.Equal(expected, subscription.GrantsEntitlement(Now.AddDays(1)));
     }
@@ -74,7 +81,7 @@ public sealed class DomainTests
     [Fact]
     public void Iptal_edilen_abonelik_sure_bitince_yetki_vermez()
     {
-        var subscription = Subscription.Start(UserId, "cop_premium", "weekly", Bytes(32), SubscriptionState.Canceled, Now, Now.AddDays(7), false, Now);
+        var subscription = Sub(SubscriptionState.Canceled, "weekly", Now.AddDays(7), autoRenewing: false);
 
         Assert.False(subscription.GrantsEntitlement(Now.AddDays(7)));
     }

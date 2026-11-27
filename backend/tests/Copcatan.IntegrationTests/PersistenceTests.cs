@@ -87,7 +87,9 @@ public sealed class PersistenceTests(SqlServerFixture fixture)
         var db = Context<SubscriptionsDbContext>(out var scope);
         using (scope)
         {
-            db.Subscriptions.Add(Subscription.Start(userId, "cop_premium", "yearly", tokenHash, SubscriptionState.InTrial, Now, Now.AddDays(7), true, Now));
+            var subscription = Subscription.Start(userId, "cop_premium", tokenHash, RandomBytes(40), 1, Now);
+            subscription.Apply(SubscriptionState.InTrial, "yearly", true, Now.AddDays(7), true, e => e.AddYears(-1), Now);
+            db.Subscriptions.Add(subscription);
             db.PurchaseEvents.Add(PurchaseEvent.Receive(messageId, tokenHash, 4, Now, Now));
             await db.SaveChangesAsync(Ct);
 

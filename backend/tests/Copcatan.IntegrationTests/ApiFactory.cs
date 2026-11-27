@@ -1,6 +1,8 @@
 using System.Globalization;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.Identity.Infrastructure.Auth;
+using Copcatan.Subscriptions.Application;
+using Copcatan.Subscriptions.Infrastructure.Billing;
 using Copcatan.Suggestions.Infrastructure.Ai;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -13,7 +15,7 @@ namespace Copcatan.IntegrationTests;
 
 /// <summary>
 /// Testing ortamı: geçici JWT ve kolon şifreleme anahtarları, sahte Google JWKS ve sahte Play Integrity
-/// ve sahte LLM (dış çağrı yok). Rate limit varsayılan olarak yüksek; sınır testleri kendi ayarını verir.
+/// sahte Play Developer API, test Pub/Sub imzası ve sahte LLM (dış çağrı yok). Rate limit varsayılan olarak yüksek; sınır testleri kendi ayarını verir.
 /// </summary>
 public sealed class ApiFactory(
     string connectionString,
@@ -40,7 +42,9 @@ public sealed class ApiFactory(
         builder.UseSetting("GoogleAuth:ClientIds:0", TestGoogle.ClientId);
         builder.UseSetting("PlayIntegrity:Mode", "Enforce");
         builder.UseSetting("PlayIntegrity:PackageName", FakePlayIntegrityClient.PackageName);
-        foreach (var policy in new[] { "auth", "auth-device", "user", "suggest-analyze", "suggest-refine" })
+        builder.UseSetting("Subscriptions:Rtdn:Audience", TestPubSubKeyProvider.Audience);
+        builder.UseSetting("Subscriptions:Rtdn:ServiceAccountEmail", TestPubSubKeyProvider.ServiceAccount);
+        foreach (var policy in new[] { "auth", "auth-device", "user", "suggest-analyze", "suggest-refine", "billing" })
         {
             builder.UseSetting($"RateLimiting:Policies:{policy}:PermitLimit", "100000");
         }
@@ -56,6 +60,11 @@ public sealed class ApiFactory(
             services.AddSingleton<IGoogleSigningKeyProvider>(new TestGoogle.KeyProvider());
             services.RemoveAll<IPlayIntegrityClient>();
             services.AddSingleton<IPlayIntegrityClient>(new FakePlayIntegrityClient());
+            services.RemoveAll<IPlayDeveloperApi>();
+            services.AddSingleton<FakePlayDeveloperApi>();
+            services.AddSingleton<IPlayDeveloperApi>(sp => sp.GetRequiredService<FakePlayDeveloperApi>());
+            services.RemoveAll<IPubSubSigningKeyProvider>();
+            services.AddSingleton<IPubSubSigningKeyProvider>(new TestPubSubKeyProvider());
             services.RemoveAll<ILlmModelClient>();
             services.AddSingleton<ILlmModelClient>(new FakeModelClient());
             configureServices?.Invoke(services);
