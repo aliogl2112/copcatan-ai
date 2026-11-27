@@ -1,14 +1,14 @@
 # İlerleme
 ## Şu an
-Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: 874aeb9 feat: F3 AI motoru | PR #6
-Üzerinde çalışılan: PR #6 açıldı (feat/f3-ai-engine → main), CI sonucu bekleniyor
+Faz: F3 AI motoru TAMAMLANDI (PR #6 main'e merge, etiket v0.3.0) | Dal: main | Sonraki dal: feat/f4-mobile-skeleton
+Üzerinde çalışılan: yok; F4 yeni oturumda başlar
 ## Sıradaki (öncelik sırasıyla)
-1. F3 PR'ı (feat/f3-ai-engine → main): CI + Güvenlik yeşil, sonra kullanıcı onayıyla merge ve `v0.3.0` etiketi
-2. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
-3. F4 Mobil iskelet (yeni oturum)
-4. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
-5. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
+1. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
+2. F4 Mobil iskelet (yeni oturum, main'den dal `feat/f4-mobile-skeleton`)
+3. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
+4. Sonra: kalıcı hesap silme job'ı (30 gün, F9), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; abonelikte Outbox + Service Bus (ADR-008), purchase token şifreli saklama; KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-27 F3 kapandı: Semgrep unsafe-path-combine bulgusu düzeltildi (be8cdfa), CI + Güvenlik 16/16 yeşil, PR #6 main'e merge commit ile birleştirildi (51b21f8), `v0.3.0` etiketi merge commit'ine atıldı
 - 2026-11-27 F3: AI motoru. `IVisionLlmClient` + Anthropic SDK 13.14.0 (birincil `claude-opus-5-5`, yedek `claude-sonnet-5-5`, AppConfig ile değişir, kill-switch), Polly.Core 8.9.1 (timeout, jitter'lı retry, circuit breaker, yedek model), bulkhead; yapılandırılmış JSON şeması + sunucu doğrulaması; `prompts/` (ortak sistem/refine, TR/EN stil paketi, dil başına 33 örnek, red-team ve eval setleri); linter + stil bütçesi (sunucu stil kartı, 1.000 üretim testi) + en fazla 2 yeniden deneme; yaş bandı ve reşit olmama kuralı; `/v1/suggestions/analyze|refine|envelope-key` (Play Integrity, rate limit kullanıcı/cihaz, entitlement, günlük kota ağırlıklı, uygulama katmanı zarf şifrelemesi ECDH P-256 + HKDF + AES-256-GCM); `context_token` (AES-256-GCM, kullanıcı + cihaz AAD, 15 dk); görsel başlık doğrulama (decode yok); ekran görüntüsünün DB/Redis/disk/logda kalmadığını kanıtlayan test; `tools/Copcatan.Eval`; ADR-017..022; 260 test geçti (874aeb9), PR #6
 - 2026-11-27 F2 kapandı: PR #5 main'e merge commit ile birleştirildi (9a00c7a), `v0.2.0` etiketi merge commit'ine atıldı
 - 2026-11-27 F2: PR #5 açıldı (feat/f2-identity → main), CI + Güvenlik 16/16 yeşil
@@ -62,3 +62,4 @@ Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: 874aeb9 feat: F3 AI mot
 - Linter art arda üretimlerde aynı açılışı (ilk iki kelime) reddeder; sahte modeller açılışı çeşitlendirmeli, yoksa motor 3 denemede 502 döner.
 - Yeni öneri rate limit politikaları (`suggest-analyze`, `suggest-refine`) `ApiFactory`'de yüksek tutulur; sınır testi kendi factory ayarını verir.
 - Play Integrity ara katmanı kimliksiz isteği (anonim olmayan uçta) Google'a göndermeden geçirir; yetkilendirme 401 döner.
+- Semgrep `unsafe-path-combine`: metot parametresinden gelen kök `Path.Combine` ile `File.*` çağrısına giderse bloklar; yolu `GetFullPath` ile çözüp köke bağlılığını denetleyen yardımcı kullan. Yerel tarama: `docker run semgrep/semgrep:1.187.0 semgrep scan --config p/default --no-git-ignore` (worktree'de git modu çalışmaz).
