@@ -34,7 +34,7 @@ param concurrentRequestsPerReplica int = 50
 @description('Kolon şifreleme KEK anahtar kimliği (Key Vault RSA anahtarı, ADR-013); ilk dağıtımdan sonra anahtar oluşturulunca girilir.')
 param fieldEncryptionKekId string = ''
 
-@description('Ek Key Vault sır eşlemeleri: { name, env, secret } (ör. Jwt, Envelope, ContextToken anahtarları). Değerler Key Vault'ta.')
+@description('Ek Key Vault sır eşlemeleri: { name, env, secret } (ör. Jwt, Envelope, ContextToken anahtarları). Değerler Key Vault içinde.')
 param additionalSecrets array = []
 
 @description('VNet adres alanı ve alt ağlar.')
@@ -284,7 +284,18 @@ var vaultSecrets = concat([
   { name: 'ai-api-key', env: 'Ai__ApiKey', secret: 'Ai--ApiKey' }
 ], additionalSecrets)
 
+// Döngü ifadeleri yalnızca değişken/özellik değeri olabilir; env listesi parçalardan birleştirilir.
+var secretEnv = [for s in vaultSecrets: { name: s.env, secretRef: s.name }]
+var kekEnv = empty(fieldEncryptionKekId) ? [] : [{ name: 'FieldEncryption__KeyVaultKeyId', value: fieldEncryptionKekId }]
+
 var sqlConnection = 'Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=${database.name};Authentication=Active Directory Managed Identity;User Id=${apiIdentity.properties.clientId};Encrypt=True;TrustServerCertificate=False'
+
+var baseEnv = [
+  { name: 'ASPNETCORE_ENVIRONMENT', value: environmentName == 'prod' ? 'Production' : 'Staging' }
+  { name: 'ConnectionStrings__Copcatan', value: sqlConnection }
+  { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
+  { name: 'Network__TrustForwardedHeaders', value: 'true' }
+]
 
 resource api 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'ca-copcatan-api-${environmentName}'
@@ -318,16 +329,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
           name: 'api'
           image: apiImage
           resources: { cpu: json('1.0'), memory: '2Gi' }
-          env: concat(
-            [
-              { name: 'ASPNETCORE_ENVIRONMENT', value: environmentName == 'prod' ? 'Production' : 'Staging' }
-              { name: 'ConnectionStrings__Copcatan', value: sqlConnection }
-              { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
-              { name: 'Network__TrustForwardedHeaders', value: 'true' }
-            ],
-            empty(fieldEncryptionKekId) ? [] : [{ name: 'FieldEncryption__KeyVaultKeyId', value: fieldEncryptionKekId }],
-            [for s in vaultSecrets: { name: s.env, secretRef: s.name }]
-          )
+          env: concat(baseEnv, kekEnv, secretEnv)
           probes: [
             {
               type: 'Liveness'
