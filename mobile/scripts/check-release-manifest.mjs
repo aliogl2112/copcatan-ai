@@ -51,6 +51,36 @@ export function checkManifest(xml) {
     problems.push('mediaProjection servisi yok');
   if (/android\.accessibilityservice|BIND_ACCESSIBILITY_SERVICE/.test(xml))
     problems.push('erişilebilirlik servisi var');
+  return [...problems, ...checkHardening(xml)];
+}
+
+/** Dışa açık (exported=true) olmasına izin verilen bileşenler (§8 Mobil, MASVS-PLATFORM); yeni giriş gerekçeyle eklenir. */
+export const EXPORTED_ALLOWED = [
+  // Başlatıcı; copcatan:// derin bağlantısı.
+  'ai.copcatan.app.MainActivity',
+  // Google Sign-In (play-services-auth): yalnızca REVOCATION_NOTIFICATION izinli Play hizmetleri çağırır.
+  'com.google.android.gms.auth.api.signin.RevocationBoundService',
+  // AndroidX Profile Installer: android.permission.DUMP ister (yalnızca sistem/adb).
+  'androidx.profileinstaller.ProfileInstallReceiver',
+];
+
+/** Uygulama etiketinin sertleştirme öznitelikleri ve dışa açık bileşenler (§8 Mobil, ADR-044). */
+export function checkHardening(xml) {
+  const problems = [];
+  const app = /<application\b[^>]*>/.exec(xml)?.[0] ?? '';
+  if (!/android:allowBackup="false"/.test(app)) problems.push('allowBackup=false değil');
+  if (/android:debuggable="true"/.test(app)) problems.push('debuggable=true');
+  if (!/android:usesCleartextTraffic="false"/.test(app))
+    problems.push('usesCleartextTraffic=false değil');
+  if (!/android:networkSecurityConfig="@xml\/network_security_config"/.test(app)) {
+    problems.push('networkSecurityConfig yok');
+  }
+  for (const m of xml.matchAll(/<(activity|activity-alias|service|receiver|provider)\b[^>]*>/g)) {
+    const tag = m[0];
+    if (!/android:exported="true"/.test(tag)) continue;
+    const name = /android:name="([^"]+)"/.exec(tag)?.[1] ?? '?';
+    if (!EXPORTED_ALLOWED.includes(name)) problems.push(`dışa açık bileşen: ${name}`);
+  }
   return problems;
 }
 
@@ -60,5 +90,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const p of problems) console.error(p);
     process.exit(1);
   }
-  process.stdout.write('Release manifest izinleri uygun.\n');
+  process.stdout.write('Release manifest izinleri ve sertleştirme uygun.\n');
 }
