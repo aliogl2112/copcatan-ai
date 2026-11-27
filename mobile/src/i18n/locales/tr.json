@@ -119,6 +119,10 @@
       "capture": "Ekran okunamadı. Tekrar dene.",
       "unavailable": "Öneri servisi şu an kullanılamıyor.",
       "generic": "Bir şeyler ters gitti. Tekrar dene."
-    }
+    },
+    "ageInfoLabel": "Bu bilgiyi neden istiyoruz?",
+    "ageInfoTitle": "Bu bilgiyi neden istiyoruz?",
+    "ageInfoBody": "Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.",
+    "previewNotice": "Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir."
   }
 }

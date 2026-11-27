@@ -74,6 +74,9 @@ class PanelController(
   private val settings: () -> RequestSettings,
   private val modeStore: ModeStore,
 ) {
+  /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
+  val isPreview: Boolean get() = source.isPreview
+
   private val mutableState = MutableStateFlow<PanelState>(PanelState.Hidden)
   val state: StateFlow<PanelState> = mutableState.asStateFlow()
 

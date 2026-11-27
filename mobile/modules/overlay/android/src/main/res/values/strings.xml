@@ -46,4 +46,8 @@
   <string name="overlay_errors_capture">Couldn’t read the screen. Try again.</string>
   <string name="overlay_errors_unavailable">Suggestions aren’t available right now.</string>
   <string name="overlay_errors_generic">Something went wrong. Try again.</string>
+  <string name="overlay_age_info_label">Why do we ask this?</string>
+  <string name="overlay_age_info_title">Why do we ask this?</string>
+  <string name="overlay_age_info_body">Replies are written to suit the other person\'s age.</string>
+  <string name="overlay_preview_notice">Preview: these are sample replies, the screen wasn\'t really analysed. Real analysis arrives once the suggestion service is connected.</string>
 </resources>

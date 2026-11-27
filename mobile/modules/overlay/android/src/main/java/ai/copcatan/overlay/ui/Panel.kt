@@ -60,8 +60,13 @@ interface PanelEffects {
 @Composable
 fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEffects, maxHeight: Dp) {
   val colors = LocalOverlayColors.current
-  val editing = (state as? PanelState.Results)?.cards?.any { it.editing } == true
-  LaunchedEffect(editing) { effects.setFocusable(editing) }
+  // Klavye gereken anlar: kart düzenleme veya elle yaş girişi. Overlay penceresi ancak o zaman odak alır.
+  val needsKeyboard = when (state) {
+    is PanelState.Results -> state.cards.any { it.editing }
+    is PanelState.Options -> state.options.ageMode == AgeMode.MANUAL
+    else -> false
+  }
+  LaunchedEffect(needsKeyboard) { effects.setFocusable(needsKeyboard) }
   Column(
     Modifier
       .fillMaxWidth()
@@ -108,7 +113,24 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     selected = options.mode,
     onSelect = controller::selectMode,
   )
-  BasicText(text(R.string.overlay_age_title), style = OverlayText.label.copy(color = colors.text))
+  var showAgeInfo by remember { mutableStateOf(false) }
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    BasicText(text(R.string.overlay_age_title), style = OverlayText.label.copy(color = colors.text))
+    InfoButton(text(R.string.overlay_age_info_label)) { showAgeInfo = !showAgeInfo }
+  }
+  if (showAgeInfo) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .background(colors.surface2, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.xs),
+    ) {
+      BasicText(text(R.string.overlay_age_info_title), style = OverlayText.label.copy(color = colors.text))
+      BasicText(text(R.string.overlay_age_info_body), style = OverlayText.caption.copy(color = colors.textMuted))
+    }
+  }
   Segmented(
     options = listOf(
       AgeMode.AUTO to text(R.string.overlay_age_auto),
@@ -161,6 +183,16 @@ private fun WorkingContent() {
 @Composable
 private fun ResultsContent(state: PanelState.Results, controller: PanelController, effects: PanelEffects) {
   val colors = LocalOverlayColors.current
+  if (controller.isPreview) {
+    BasicText(
+      text(R.string.overlay_preview_notice),
+      modifier = Modifier
+        .fillMaxWidth()
+        .border(1.dp, colors.accent, RoundedCornerShape(OverlayRadius.sm))
+        .padding(OverlaySpacing.sm),
+      style = OverlayText.caption.copy(color = colors.text),
+    )
+  }
   state.modeHint?.let { hint ->
     Row(
       Modifier

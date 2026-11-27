@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -103,5 +106,27 @@ fun Chip(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     contentAlignment = Alignment.Center,
   ) {
     BasicText(label, style = OverlayText.caption.copy(color = if (enabled) colors.text else colors.textMuted))
+  }
+}
+
+/** Küçük "?" bilgi düğmesi: 48 dp dokunma alanı, görünen daire 22 dp. */
+@Composable
+fun InfoButton(label: String, onClick: () -> Unit) {
+  val colors = LocalOverlayColors.current
+  Box(
+    Modifier
+      .size(OverlayTiming.MIN_TOUCH_DP.dp)
+      .clickable(role = Role.Button, onClick = onClick)
+      .semantics { contentDescription = label },
+    contentAlignment = Alignment.Center,
+  ) {
+    Box(
+      Modifier
+        .size(22.dp)
+        .border(1.5.dp, colors.textMuted, CircleShape),
+      contentAlignment = Alignment.Center,
+    ) {
+      BasicText("?", style = OverlayText.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center))
+    }
   }
 }

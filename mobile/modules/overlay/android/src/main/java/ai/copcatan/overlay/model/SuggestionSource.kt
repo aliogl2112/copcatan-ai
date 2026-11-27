@@ -7,6 +7,10 @@ import ai.copcatan.overlay.capture.CapturedImage
  * köprüsüne girmez, ADR-027); anahtarlar gelene kadar debug derlemede yerel önizleme kaynağı kullanılır (ADR-030).
  */
 interface SuggestionSource {
+  /** true: yerel örnek veri, ekran gerçekte analiz edilmez (yalnızca debug). Panel kullanıcıyı uyarır. */
+  val isPreview: Boolean
+    get() = false
+
   /** [image] çağıran tarafından kapatılır (baytlar sıfırlanır); kaynak kopyasını tutmaz. */
   suspend fun analyze(image: CapturedImage, request: AnalyzeRequest): AnalyzeOutcome
 

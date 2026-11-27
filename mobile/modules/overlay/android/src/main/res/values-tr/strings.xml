@@ -46,4 +46,8 @@
   <string name="overlay_errors_capture">Ekran okunamadı. Tekrar dene.</string>
   <string name="overlay_errors_unavailable">Öneri servisi şu an kullanılamıyor.</string>
   <string name="overlay_errors_generic">Bir şeyler ters gitti. Tekrar dene.</string>
+  <string name="overlay_age_info_label">Bu bilgiyi neden istiyoruz?</string>
+  <string name="overlay_age_info_title">Bu bilgiyi neden istiyoruz?</string>
+  <string name="overlay_age_info_body">Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.</string>
+  <string name="overlay_preview_notice">Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir.</string>
 </resources>
