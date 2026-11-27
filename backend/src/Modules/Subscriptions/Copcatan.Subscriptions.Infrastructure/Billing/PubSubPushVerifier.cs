@@ -38,7 +38,7 @@ internal sealed class GooglePubSubSigningKeyProvider(IHttpClientFactory httpClie
 /// RTDN push isteğinin imzası (ADR-037): <c>Authorization: Bearer</c> Google imzalı OIDC JWT; <c>aud</c> = push aboneliği
 /// audience'ı, <c>email</c> = yapılandırılmış servis hesabı ve doğrulanmış. Yapılandırma eksikse her istek reddedilir.
 /// </summary>
-public sealed class PubSubPushVerifier(IPubSubSigningKeyProvider keys, IOptionsMonitor<SubscriptionOptions> options)
+public sealed class PubSubPushVerifier(IPubSubSigningKeyProvider keys, IOptionsMonitor<CreditOptions> options)
 {
     private const int MaxTokenLength = 4096;
     private static readonly string[] Issuers = ["https://accounts.google.com", "accounts.google.com"];

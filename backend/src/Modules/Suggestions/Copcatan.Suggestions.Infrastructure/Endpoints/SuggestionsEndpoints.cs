@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Copcatan.BuildingBlocks.Entitlements;
+using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Http;
 using Copcatan.BuildingBlocks.Security;
 using Copcatan.BuildingBlocks.Security.Envelope;
@@ -33,8 +33,6 @@ public static class SuggestionErrors
     public const string GenerationFailed = "generation_failed";
     public const string QuotaExceeded = "quota_exceeded";
 
-    /// <summary>Planın dönem havuzu doldu (ADR-035); günlük limitten farklı olarak dönem sonuna kadar sürer.</summary>
-    public const string PlanQuotaExceeded = "plan_quota_exceeded";
     public const string ContextTokenInvalid = "context_token_invalid";
     public const string ContextTokenExpired = "context_token_expired";
 
@@ -80,8 +78,7 @@ internal static class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        var (entitlement, gated) = await GateAsync(sp, userId, ct);
-        if (gated is not null)
+        if (await GateAsync(sp, ct) is { } gated)
         {
             return gated;
         }
@@ -122,7 +119,10 @@ internal static class SuggestionsEndpoints
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).
             var chargeable = header.OtherPartyAge is not < AgeBands.AdultAge;
-            var result = await RunAsync(sp, userId, entitlement!, chargeable ? UsageKind.Analysis : null, engine => engine.AnalyzeAsync(input, ct), ct);
+            var pricing = sp.GetRequiredService<ICreditPricing>();
+            var result = await RunAsync(
+                sp, userId, chargeable ? UsageKind.Analysis : null, chargeable ? pricing.AnalyzeCost : 0,
+                r => r.Status == AnalysisStatus.Ok && r.Suggestions.Count > 0, engine => engine.AnalyzeAsync(input, ct), ct);
             if (result.Problem is not null)
             {
                 return result.Problem;
@@ -147,8 +147,7 @@ internal static class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        var (entitlement, gated) = await GateAsync(sp, userId, ct);
-        if (gated is not null)
+        if (await GateAsync(sp, ct) is { } gated)
         {
             return gated;
         }
@@ -205,7 +204,9 @@ internal static class SuggestionsEndpoints
         }
 
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);
-        var result = await RunAsync(sp, userId, entitlement!, UsageKind.Refine, engine => engine.RefineAsync(input, ct), ct);
+        var cost = sp.GetRequiredService<ICreditPricing>().RefineCost(context.RefinesUsed);
+        var result = await RunAsync(
+            sp, userId, UsageKind.Refine, cost, r => r.Status == RefineStatus.Ok && r.Suggestion is not null, engine => engine.RefineAsync(input, ct), ct);
         if (result.Problem is not null)
         {
             return result.Problem;
@@ -215,59 +216,78 @@ internal static class SuggestionsEndpoints
         var lifetime = (int)Math.Max(0, (r.Context.ExpiresAt - sp.GetRequiredService<TimeProvider>().GetUtcNow()).TotalSeconds);
         var response = new RefineResponse(
             r.Status == RefineStatus.Ok ? "ok" : "declined", r.Suggestion is null ? null : Dto(r.Suggestion), Dto(r.Safety), r.CeilingNote, r.CeilingReached,
-            tokens.Seal(r.Context, userId, deviceId), lifetime);
+            tokens.Seal(r.Context with { RefinesUsed = context.RefinesUsed + 1 }, userId, deviceId), lifetime);
         return Sealed(envelope, session, response);
     }
 
-    /// <summary>Kill-switch (uzaktan) ve premium yetkisi; gövde okunmadan önce.</summary>
-    private static async Task<(Entitlement? Entitlement, IResult? Problem)> GateAsync(IServiceProvider sp, Guid userId, CancellationToken ct)
+    /// <summary>Kill-switch (uzaktan); gövde okunmadan önce. Hak kontrolü üretimden hemen önce <see cref="RunAsync"/>'te yapılır.</summary>
+    private static async Task<IResult?> GateAsync(IServiceProvider sp, CancellationToken ct)
     {
         var settings = await sp.GetRequiredService<AiRuntime>().GetAsync(ct);
-        if (!settings.Enabled)
-        {
-            return (null, WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60)));
-        }
-
-        var entitlement = await sp.GetRequiredService<EntitlementGate>().GetAsync(userId, ct);
-        return entitlement.Granted ? (entitlement, null) : (null, ApiProblem.Result(StatusCodes.Status403Forbidden, EntitlementGate.ErrorCode));
+        return settings.Enabled ? null : WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60));
     }
 
-    /// <summary>Kota ayır → bulkhead → motor; başarısızlıkta kota iade edilir.</summary>
-    private static async Task<(T? Value, IResult? Problem)> RunAsync<T>(IServiceProvider sp, Guid userId, Entitlement entitlement, UsageKind? kind, Func<SuggestionEngine, Task<T>> run, CancellationToken ct)
+    /// <summary>
+    /// Günlük kota → mesaj hakkı → bulkhead → motor (ADR-038). Hata veya öneri çıkmayan sonuçta (<paramref name="charge"/>
+    /// false) hak iade edilir; kullanıcı yalnızca başarılı üretim için öder.
+    /// </summary>
+    private static async Task<(T? Value, IResult? Problem)> RunAsync<T>(
+        IServiceProvider sp, Guid userId, UsageKind? kind, int creditCost, Func<T, bool> charge, Func<SuggestionEngine, Task<T>> run, CancellationToken ct)
         where T : class
     {
         var quota = sp.GetRequiredService<IUsageQuota>();
-        var reservation = kind is { } k ? await quota.TryReserveAsync(userId, k, entitlement, ct) : QuotaReservation.Unlimited;
+        var credits = sp.GetRequiredService<CreditGate>();
+        var reservation = kind is { } k
+            ? await quota.TryReserveAsync(userId, k, await credits.DailyLimitAsync(userId, ct), ct)
+            : QuotaReservation.Unlimited;
         if (!reservation.Allowed)
         {
-            var code = reservation.Denial == QuotaDenial.Plan ? SuggestionErrors.PlanQuotaExceeded : SuggestionErrors.QuotaExceeded;
-            return (null, WithRetryAfter(StatusCodes.Status429TooManyRequests, code, reservation.RetryAfter));
+            return (null, WithRetryAfter(StatusCodes.Status429TooManyRequests, SuggestionErrors.QuotaExceeded, reservation.RetryAfter));
+        }
+
+        var credit = await credits.TryReserveAsync(userId, creditCost, $"gen:{Guid.NewGuid():N}", ct);
+        if (!credit.Allowed)
+        {
+            await quota.RefundAsync(reservation, CancellationToken.None);
+            return (null, ApiProblem.Result(StatusCodes.Status402PaymentRequired, CreditGate.InsufficientCode));
+        }
+
+        async Task RefundAllAsync()
+        {
+            await quota.RefundAsync(reservation, CancellationToken.None);
+            await credits.RefundAsync(credit, CancellationToken.None);
         }
 
         using var lease = sp.GetRequiredService<LlmBulkhead>().TryEnter();
         if (lease is null)
         {
-            await quota.RefundAsync(reservation, CancellationToken.None);
+            await RefundAllAsync();
             return (null, WithRetryAfter(StatusCodes.Status429TooManyRequests, SuggestionErrors.AiBusy, TimeSpan.FromSeconds(2)));
         }
 
         try
         {
-            return (await run(sp.GetRequiredService<SuggestionEngine>()), null);
+            var value = await run(sp.GetRequiredService<SuggestionEngine>());
+            if (!charge(value))
+            {
+                await credits.RefundAsync(credit, CancellationToken.None);
+            }
+
+            return (value, null);
         }
         catch (LlmUnavailableException)
         {
-            await quota.RefundAsync(reservation, CancellationToken.None);
+            await RefundAllAsync();
             return (null, WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiUnavailable, TimeSpan.FromSeconds(10)));
         }
         catch (SuggestionGenerationException)
         {
-            await quota.RefundAsync(reservation, CancellationToken.None);
+            await RefundAllAsync();
             return (null, ApiProblem.Result(StatusCodes.Status502BadGateway, SuggestionErrors.GenerationFailed));
         }
         catch (OperationCanceledException)
         {
-            await quota.RefundAsync(reservation, CancellationToken.None);
+            await RefundAllAsync();
             throw;
         }
     }

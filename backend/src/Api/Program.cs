@@ -1,7 +1,7 @@
 using Copcatan.Api.Hosting;
 using Copcatan.Api.Observability;
 using Copcatan.BuildingBlocks.Caching;
-using Copcatan.BuildingBlocks.Entitlements;
+using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Http;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.BuildingBlocks.Security.Cryptography;
@@ -9,6 +9,7 @@ using Copcatan.BuildingBlocks.Security.Envelope;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
 using Copcatan.BuildingBlocks.Security.Tokens;
+using Copcatan.Subscriptions.Infrastructure.Billing;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,7 +32,7 @@ builder.Services.AddCopcatanAuthentication(builder.Configuration, builder.Enviro
 builder.Services.AddCopcatanRateLimiting(builder.Configuration);
 builder.Services.AddCopcatanPlayIntegrity(builder.Configuration, builder.Environment);
 builder.Services.AddCopcatanEnvelope(builder.Configuration, builder.Environment);
-builder.Services.AddCopcatanEntitlements(builder.Configuration, builder.Environment);
+builder.Services.AddCopcatanCredits(builder.Configuration, builder.Environment);
 foreach (var module in ModuleCatalog.All)
 {
     module.Register(builder.Services, builder.Configuration);
@@ -49,6 +50,12 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 if (args.Contains("generate-data-key", StringComparer.OrdinalIgnoreCase))
 {
     return await KeyCommand.RunAsync(app);
+}
+
+// Kara liste yönetimi yalnızca yöneticide (ADR-038): `credits-blocklist`, `credits-unblock <index-hex>`
+if (args.Any(a => a is CreditAdminCommand.ListVerb or CreditAdminCommand.UnblockVerb))
+{
+    return await CreditAdminCommand.RunAsync(app.Services, args, Console.Out, app.Lifetime.ApplicationStopping);
 }
 
 app.UseCopcatanForwardedHeaders();

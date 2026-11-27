@@ -1,5 +1,5 @@
 using Copcatan.BuildingBlocks;
-using Copcatan.BuildingBlocks.Entitlements;
+using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.Subscriptions.Application;
 using Copcatan.Subscriptions.Infrastructure.Billing;
@@ -11,26 +11,31 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Copcatan.Subscriptions.Infrastructure;
 
+/// <summary>
+/// Ödeme modülü: mesaj hakkı defteri, Play tüketilebilir ürün doğrulama, RTDN (ADR-038). Modül/şema adı F6 aboneliğinden
+/// kalır (yeniden adlandırma gereksiz göç maliyeti); kullanılmayan abonelik tablosu silme onayı bekler.
+/// </summary>
 public sealed class SubscriptionsModule : IModule
 {
     public string Name => "Subscriptions";
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleDbContext<SubscriptionsDbContext>(SubscriptionsDbContext.Schema);
-        services.AddOptions<SubscriptionOptions>()
-            .Bind(configuration.GetSection(SubscriptionOptions.SectionName))
-            .Validate(o => o.IsValid(), "Subscriptions ayarları geçersiz (ürün, plan kotaları, deneme).")
+        services.AddOptions<CreditOptions>()
+            .Bind(configuration.GetSection(CreditOptions.SectionName))
+            .Validate(o => o.IsValid(), "Credits ayarları geçersiz (paketler, maliyetler, profil kademeleri).")
             .ValidateOnStart();
-        services.AddScoped<IEntitlementService, SubscriptionEntitlementService>();
-        services.AddScoped<SubscriptionService>();
+        services.AddSingleton<CreditWallet>();
+        services.AddSingleton<ICreditWallet>(sp => sp.GetRequiredService<CreditWallet>());
+        services.AddSingleton<ICreditPricing, CreditPricing>();
+        services.AddScoped<PurchaseService>();
         services.AddSingleton<IPlayDeveloperApi, GooglePlayDeveloperApi>();
         services.AddHttpClient(GooglePubSubSigningKeyProvider.HttpClientName);
         services.AddSingleton<IPubSubSigningKeyProvider, GooglePubSubSigningKeyProvider>();
         services.AddSingleton<PubSubPushVerifier>();
-        services.AddHostedService<AcknowledgeWorker>();
+        services.AddHostedService<ConsumeWorker>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => SubscriptionsEndpoints.Map(endpoints);
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => CreditsEndpoints.Map(endpoints);
 }

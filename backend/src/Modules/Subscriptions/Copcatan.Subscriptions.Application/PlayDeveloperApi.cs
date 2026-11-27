@@ -1,33 +1,21 @@
 namespace Copcatan.Subscriptions.Application;
 
-/// <summary>Play <c>subscriptionsv2</c> <c>subscriptionState</c> değerleri (kendi enum'umuz; SDK türü dışarı sızmaz).</summary>
-public enum PlaySubscriptionState
+/// <summary>Play tek seferlik ürün <c>purchaseState</c>.</summary>
+public enum PlayProductState
 {
-    Unspecified,
-    Pending,
-    Active,
-    Paused,
-    InGracePeriod,
-    OnHold,
+    Purchased,
     Canceled,
-    Expired,
-    PendingPurchaseCanceled,
+    Pending,
+    Unknown,
 }
 
-/// <summary>
-/// <c>purchases.subscriptionsv2.get</c> sonucunun ihtiyaç duyulan alanları. Tek ürün olduğundan ilk satır kalemi kullanılır.
-/// </summary>
-public sealed record PlaySubscription(
-    PlaySubscriptionState State,
-    string? ProductId,
-    string? BasePlanId,
-    DateTimeOffset? StartTime,
-    DateTimeOffset? ExpiryTime,
-    bool AutoRenewing,
-    bool IsFreeTrial,
-    bool Acknowledged,
-    string? LinkedPurchaseToken,
+/// <summary><c>purchases.products.get</c> sonucunun ihtiyaç duyulan alanları (SDK türü dışarı sızmaz).</summary>
+public sealed record PlayProductPurchase(
+    PlayProductState State,
+    bool Consumed,
+    int Quantity,
     string? ObfuscatedAccountId,
+    DateTimeOffset? PurchaseTime,
     bool TestPurchase);
 
 /// <summary>Play Developer API'ye geçici olarak ulaşılamıyor (5xx, zaman aşımı, kimlik bilgisi yok): istemci/RTDN yeniden dener.</summary>
@@ -48,12 +36,12 @@ public sealed class PlayApiUnavailableException : Exception
     }
 }
 
-/// <summary>Google Play Developer API (ADR-037). Testlerde sahte uygulama ile değiştirilir; uygulamada bypass yoktur.</summary>
+/// <summary>Google Play Developer API, tüketilebilir ürünler (ADR-038). Testlerde sahte uygulama; uygulamada bypass yoktur.</summary>
 public interface IPlayDeveloperApi
 {
-    /// <summary>Token geçersiz/bilinmiyorsa <c>null</c>; geçici hatada <see cref="PlayApiUnavailableException"/>.</summary>
-    Task<PlaySubscription?> GetSubscriptionAsync(string purchaseToken, CancellationToken cancellationToken);
+    /// <summary>Token/ürün geçersizse <c>null</c>; geçici hatada <see cref="PlayApiUnavailableException"/>.</summary>
+    Task<PlayProductPurchase?> GetProductAsync(string productId, string purchaseToken, CancellationToken cancellationToken);
 
-    /// <summary><c>purchases.subscriptions.acknowledge</c>; kalıcı rette (ör. zaten onaylı) <c>false</c>, geçici hatada <see cref="PlayApiUnavailableException"/>.</summary>
-    Task<bool> AcknowledgeAsync(string productId, string purchaseToken, CancellationToken cancellationToken);
+    /// <summary><c>purchases.products.consume</c> (aynı paket yeniden alınabilsin); kalıcı rette <c>false</c>.</summary>
+    Task<bool> ConsumeAsync(string productId, string purchaseToken, CancellationToken cancellationToken);
 }

@@ -1,6 +1,7 @@
 namespace Copcatan.Usage.Domain;
 
 /// <summary>
+/// KULLANILMIYOR (ADR-038: plan havuzu kalktı). Tablo silme migration'ı kullanıcı onayı bekliyor; o zamana kadar eşleme durur.
 /// Planın faturalama dönemi havuzu (ADR-035). Kimlik abonelik + dönem başlangıcından türetilir; limit kayıtta değil,
 /// her ayırmada yapılandırmadan okunur (kota değişikliği hemen uygulanır). Artış koşullu atomik <c>UPDATE</c> ile yapılır.
 /// </summary>

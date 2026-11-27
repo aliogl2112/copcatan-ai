@@ -50,6 +50,9 @@ Faz: F6 tamamlandı (PR #9 merge, v0.6.0) | Dal: main | Son commit: a4d19da Merg
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
+- Hukukçu: dijital içerikte cayma hakkı istisnası ve kullanım koşullarına "haklar anında tanımlanır, iadeler Google Play politikasına tabidir" maddesi; satın alma öncesi onay kutusu gerekip gerekmediği.
+- Kullanılmayan `subscriptions.Subscriptions` ve `usage.QuotaPools` tabloları kullanıcı kararıyla şimdilik silinmiyor (ADR-038).
+- Data Safety: Android ID "dolandırıcılık önleme" amacıyla beyan edilecek (F9 formu).
 - Maestro kurulu değil (resmî kurulum betiği indirip çalıştırır): kurulum için kullanıcı onayı. Girişli akışlar gerçek Google girişi ister.
 - Overlay yazı tipi sistem varsayılanı (Plus Jakarta Sans native'e paketlenmedi); "Bildir" ve 👍/👎 gerçek uçla birlikte gelecek.
 - F3 gerçek model eval/red-team koşusu ücretli: kullanıcı onayı ve `ANTHROPIC_API_KEY` bekleniyor (CI'da çalışmaz).

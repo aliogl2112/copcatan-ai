@@ -18,7 +18,8 @@ public sealed record SuggestionCard(string Id, int Warmth, int Boldness)
 
 /// <summary>
 /// <c>context_token</c> içeriği (§4.7, §8): ekranın kompakt özeti ve ton kademeleri. Sunucu saklamaz; şifreli ve
-/// kullanıcı + cihaza bağlı olarak istemcide yalnızca bellekte durur. Ekran görüntüsü içermez.
+/// kullanıcı + cihaza bağlı olarak istemcide yalnızca bellekte durur. Ekran görüntüsü içermez. <c>RefinesUsed</c>: ücretsiz ton
+/// düzeltme hakkı sayımı (ADR-038).
 /// </summary>
 public sealed record SuggestionContext(
     ReplyLanguage Language,
@@ -32,7 +33,8 @@ public sealed record SuggestionContext(
     bool NoLaughOrEmoji,
     IReadOnlyList<SuggestionCard> Cards,
     IReadOnlyList<StyleTrace> History,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt,
+    int RefinesUsed = 0);
 
 public enum AnalysisStatus
 {

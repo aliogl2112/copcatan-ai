@@ -1,15 +1,18 @@
 using System.Security.Cryptography;
 using Copcatan.BuildingBlocks.Auditing;
+using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Security.Cryptography;
 using Copcatan.Identity.Application.Auth;
 using Copcatan.Identity.Domain;
 using Copcatan.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Copcatan.Identity.Infrastructure.Auth;
 
-public sealed record GoogleSignInRequest(string? IdToken, bool AdultConfirmed, string? TermsVersion);
+/// <summary><c>DeviceSignal</c>: Android ID (dolandırıcılık önleme, ADR-038); yeniden kurulumda değişmez. Yoksa kurulum kimliği kullanılır.</summary>
+public sealed record GoogleSignInRequest(string? IdToken, bool AdultConfirmed, string? TermsVersion, string? DeviceSignal = null);
 
 /// <summary>Başarılıysa token'lar; değilse HTTP durum kodu ve sabit hata kodu.</summary>
 public sealed record AuthOutcome(IssuedTokens? Tokens, Guid UserId, bool IsNewUser, int Status, string? Error)
@@ -21,13 +24,15 @@ public sealed record AuthOutcome(IssuedTokens? Tokens, Guid UserId, bool IsNewUs
 /// Giriş, yaş kapısı ve token rotasyonu (§4.6, §7). Token, e-posta ve cihaz kimliği loglanmaz/denetime yazılmaz;
 /// denetimde yalnızca iç kimlikler ve sabit neden kodları vardır.
 /// </summary>
-internal sealed class AuthService(
+internal sealed partial class AuthService(
     IdentityDbContext db,
     IGoogleIdTokenValidator google,
     AuthNonceStore nonces,
     TokenIssuer issuer,
     IFieldEncryptor encryptor,
     IAuditLog audit,
+    ICreditWallet credits,
+    ILogger<AuthService> logger,
     TimeProvider time)
 {
     public async Task<AuthOutcome> SignInWithGoogleAsync(GoogleSignInRequest request, string deviceIdentifier, CancellationToken ct)
@@ -64,7 +69,7 @@ internal sealed class AuthService(
         {
             try
             {
-                return await PersistSignInAsync(identity, request.TermsVersion!, deviceIdentifier, deviceIndex, now, ct).ConfigureAwait(false);
+                return await PersistSignInAsync(identity, request.TermsVersion!, deviceIdentifier, deviceIndex, SignalOrFallback(request.DeviceSignal, deviceIdentifier), now, ct).ConfigureAwait(false);
             }
             catch (DbUpdateException) when (attempt == 1)
             {
@@ -190,7 +195,7 @@ internal sealed class AuthService(
     }
 
     private async Task<AuthOutcome> PersistSignInAsync(
-        GoogleIdentity identity, string termsVersion, string deviceIdentifier, byte[] deviceIndex, DateTimeOffset now, CancellationToken ct)
+        GoogleIdentity identity, string termsVersion, string deviceIdentifier, byte[] deviceIndex, string deviceSignal, DateTimeOffset now, CancellationToken ct)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.GoogleSubject == identity.Subject, ct).ConfigureAwait(false);
         var isNew = user is null;
@@ -229,6 +234,7 @@ internal sealed class AuthService(
         db.RefreshTokens.Add(entity);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEvent(AuditEventTypes.LoginSucceeded, AuditOutcome.Success, user.Id, device.Id), ct).ConfigureAwait(false);
+        await CreditsOnSignInAsync(user.Id, isNew, identity.Subject, deviceSignal, ct).ConfigureAwait(false);
         return new AuthOutcome(tokens, user.Id, isNew, StatusCodes.Status200OK, null);
     }
 
@@ -289,4 +295,26 @@ internal sealed class AuthService(
         await audit.WriteAsync(new AuditEvent(eventType, AuditOutcome.Failure, userId, deviceId, reason), ct).ConfigureAwait(false);
         return AuthOutcome.Fail(StatusCodes.Status401Unauthorized, AuthErrors.InvalidRefreshToken);
     }
+
+    internal const int MaxDeviceSignalLength = 128;
+
+    /// <summary>Android ID biçimi (16 hex) veya makul uzunlukta yazdırılabilir değer; aksi hâlde kurulum kimliği.</summary>
+    internal static string SignalOrFallback(string? signal, string deviceIdentifier) =>
+        signal is { Length: > 0 and <= MaxDeviceSignalLength } && signal.All(c => c is > ' ' and < (char)127) ? signal : deviceIdentifier;
+
+    /// <summary>Hak hesabı: cihaz bağlama, hoş geldin hakkı veya kara liste borcu (ADR-038); idempotent. Hata girişi engellemez.</summary>
+    private async Task CreditsOnSignInAsync(Guid userId, bool isNew, string subject, string deviceSignal, CancellationToken ct)
+    {
+        try
+        {
+            await credits.OnSignInAsync(userId, isNew, subject, deviceSignal, ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex)
+        {
+            LogWelcomeFailed(logger, ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Hoş geldin hakkı verilemedi; sonraki girişte yeniden denenecek")]
+    private static partial void LogWelcomeFailed(ILogger logger, Exception exception);
 }

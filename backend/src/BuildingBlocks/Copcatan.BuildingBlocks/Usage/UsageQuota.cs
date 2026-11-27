@@ -1,66 +1,38 @@
-using Copcatan.BuildingBlocks.Entitlements;
-
 namespace Copcatan.BuildingBlocks.Usage;
 
 public enum UsageKind
 {
     Analysis,
 
-    /// <summary>Ton düzeltme: kotada analizden daha düşük ağırlıkla sayılır (§4.7).</summary>
+    /// <summary>Ton düzeltme: günlük sayaçta analizden daha düşük ağırlıkla sayılır (§4.7).</summary>
     Refine,
 }
 
-public enum QuotaDenial
+/// <summary>Ayrılmış günlük kota; çağrı başarısız olursa iade edilir.</summary>
+public sealed record QuotaReservation(bool Allowed, string Key, int Units, TimeSpan RetryAfter)
 {
-    None,
-
-    /// <summary>Günlük adil kullanım limiti (§5).</summary>
-    Daily,
-
-    /// <summary>Planın dönem havuzu (ADR-035).</summary>
-    Plan,
+    public static QuotaReservation Unlimited { get; } = new(true, string.Empty, 0, TimeSpan.Zero);
 }
 
 /// <summary>
-/// Ayrılmış kota; çağrı başarısız olursa iade edilir (kullanıcı başarısız üretim için ödemez).
-/// Günlük (Redis) ve plan havuzu (SQL) parçaları ayrı tutulur, ikisi birlikte iade edilir.
+/// Günlük üretim sayacı (ADR-038): yalnızca satın almadan sonraki iade penceresinde sınır uygulanır; dışında sınır yok, sayaç
+/// yalnızca yüksek kullanım alarmı içindir. Dakikalık sınır rate limit politikasıdır. Uygulama: Usage modülü.
 /// </summary>
-public sealed record QuotaReservation(
-    bool Allowed,
-    QuotaDenial Denial,
-    TimeSpan RetryAfter,
-    string DailyKey,
-    int DailyUnits,
-    string? PoolId,
-    int PoolUnits)
-{
-    public static QuotaReservation Unlimited { get; } = new(true, QuotaDenial.None, TimeSpan.Zero, string.Empty, 0, null, 0);
-
-    public static QuotaReservation Denied(QuotaDenial denial, TimeSpan retryAfter) => new(false, denial, retryAfter, string.Empty, 0, null, 0);
-}
-
-/// <summary>Adil kullanım limiti + plan havuzu. Dakikalık sınır rate limit politikasıdır. Uygulama: Usage modülü.</summary>
 public interface IUsageQuota
 {
-    Task<QuotaReservation> TryReserveAsync(Guid userId, UsageKind kind, Entitlement entitlement, CancellationToken cancellationToken);
+    /// <summary>Günlük sayaca ekler; <c>dailyAnalysisLimit</c> günlük analiz eşdeğeri sınırdır, <c>null</c> sınırsız.</summary>
+    Task<QuotaReservation> TryReserveAsync(Guid userId, UsageKind kind, int? dailyAnalysisLimit, CancellationToken cancellationToken);
 
     Task RefundAsync(QuotaReservation reservation, CancellationToken cancellationToken);
-
-    /// <summary>Plan havuzunda kullanılan birim (analiz = <see cref="UsageQuotaOptions.RefinesPerAnalysis"/> birim).</summary>
-    Task<int> GetPoolUnitsAsync(string poolId, CancellationToken cancellationToken);
 }
 
 public sealed class UsageQuotaOptions
 {
     public const string SectionName = "Usage";
 
-    /// <summary>Günlük adil kullanım tavanı; plan havuzundan bağımsız, kötüye kullanıma karşı (ADR-035).</summary>
-    public int DailyAnalysisLimit { get; set; } = 150;
-
-    /// <summary>Bir analiz kaç ton düzeltmeye eşit (ağırlık 1/N). Hem günlük hem plan havuzunda geçerli.</summary>
+    /// <summary>Bir analiz kaç ton düzeltmeye eşit (ağırlık 1/N).</summary>
     public int RefinesPerAnalysis { get; set; } = 4;
 
-    /// <summary>Kalan analiz: kullanılan birim yukarı yuvarlanır (yarım analiz hakkı gösterilmez).</summary>
-    public int RemainingAnalyses(int limit, int usedUnits) =>
-        Math.Max(0, limit - (int)Math.Ceiling(usedUnits / (double)RefinesPerAnalysis));
+    /// <summary>Günlük analiz eşdeğeri bu sayıyı geçince bir kez uyarı loglanır (engellemez); 0 kapalı.</summary>
+    public int AlertDailyAnalyses { get; set; } = 1000;
 }
