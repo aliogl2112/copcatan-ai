@@ -9,6 +9,7 @@ import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
@@ -86,6 +87,17 @@ private class PreviewSuggestionSource : SuggestionSource {
       detectedMode = null,
       lowPersonalContent = profileScreens == 1,
     )
+  }
+
+  /** Önizleme: oy ve bildirim yerelde kabul edilir, hiçbir yere gönderilmez. */
+  override suspend fun feedback(suggestion: Suggestion, helpful: Boolean): Boolean {
+    delay(LATENCY_MS / 6)
+    return true
+  }
+
+  override suspend fun report(suggestion: Suggestion, text: String, reason: ReportReason): Boolean {
+    delay(LATENCY_MS / 6)
+    return true
   }
 
   private fun threeTones(chat: Boolean, language: String): List<Suggestion> =

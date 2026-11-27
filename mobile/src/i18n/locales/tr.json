@@ -159,7 +159,21 @@
     "profileReset": "Yeni profil",
     "profileUnsupported": "Bu ekranda profil bulamadım; sayılmadı.",
     "profileFull": "En fazla ekran sayısına ulaştın. Şimdi Üret.",
-    "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel."
+    "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel.",
+    "voteUp": "👍",
+    "voteDown": "👎",
+    "voteUpLabel": "Bu öneriyi beğendim",
+    "voteDownLabel": "Bu öneriyi beğenmedim",
+    "voted": "Geri bildirimin için teşekkürler.",
+    "report": "Bildir",
+    "reportTitle": "Neden bildiriyorsun?",
+    "reasonSexual": "Cinsel içerik",
+    "reasonHarassment": "Taciz veya hakaret",
+    "reasonHate": "Nefret söylemi",
+    "reasonMinor": "Reşit olmayanla ilgili",
+    "reasonSelfHarm": "Kendine zarar",
+    "reasonOther": "Diğer",
+    "reported": "Bildirimin alındı, teşekkürler. İnceleyeceğiz."
   },
   "credits": {
     "title": "Mesaj hakkın",

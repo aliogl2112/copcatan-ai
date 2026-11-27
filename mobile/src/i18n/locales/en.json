@@ -159,7 +159,21 @@
     "profileReset": "New profile",
     "profileUnsupported": "No profile on this screen; it wasn't counted.",
     "profileFull": "You reached the screen limit. Tap Generate.",
-    "lowPersonalContent": "Little personal content on this profile; the messages are more general."
+    "lowPersonalContent": "Little personal content on this profile; the messages are more general.",
+    "voteUp": "👍",
+    "voteDown": "👎",
+    "voteUpLabel": "I like this suggestion",
+    "voteDownLabel": "I don’t like this suggestion",
+    "voted": "Thanks for the feedback.",
+    "report": "Report",
+    "reportTitle": "Why are you reporting this?",
+    "reasonSexual": "Sexual content",
+    "reasonHarassment": "Harassment or insults",
+    "reasonHate": "Hate speech",
+    "reasonMinor": "Involves a minor",
+    "reasonSelfHarm": "Self-harm",
+    "reasonOther": "Other",
+    "reported": "Report received, thank you. We will review it."
   },
   "credits": {
     "title": "Your messages",

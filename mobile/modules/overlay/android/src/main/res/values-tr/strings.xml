@@ -86,4 +86,18 @@
   <string name="overlay_profile_unsupported">Bu ekranda profil bulamadım; sayılmadı.</string>
   <string name="overlay_profile_full">En fazla ekran sayısına ulaştın. Şimdi Üret.</string>
   <string name="overlay_low_personal_content">Profilde az kişisel içerik var; öneriler daha genel.</string>
+  <string name="overlay_vote_up">👍</string>
+  <string name="overlay_vote_down">👎</string>
+  <string name="overlay_vote_up_label">Bu öneriyi beğendim</string>
+  <string name="overlay_vote_down_label">Bu öneriyi beğenmedim</string>
+  <string name="overlay_voted">Geri bildirimin için teşekkürler.</string>
+  <string name="overlay_report">Bildir</string>
+  <string name="overlay_report_title">Neden bildiriyorsun?</string>
+  <string name="overlay_reason_sexual">Cinsel içerik</string>
+  <string name="overlay_reason_harassment">Taciz veya hakaret</string>
+  <string name="overlay_reason_hate">Nefret söylemi</string>
+  <string name="overlay_reason_minor">Reşit olmayanla ilgili</string>
+  <string name="overlay_reason_self_harm">Kendine zarar</string>
+  <string name="overlay_reason_other">Diğer</string>
+  <string name="overlay_reported">Bildirimin alındı, teşekkürler. İnceleyeceğiz.</string>
 </resources>
