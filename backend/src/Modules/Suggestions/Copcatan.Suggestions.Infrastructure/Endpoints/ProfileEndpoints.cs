@@ -51,7 +51,7 @@ internal static partial class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, ct) is { } gated)
+        if (await GateAsync(sp, userId, ct) is { } gated)
         {
             return gated;
         }
@@ -140,7 +140,7 @@ internal static partial class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, ct) is { } gated)
+        if (await GateAsync(sp, userId, ct) is { } gated)
         {
             return gated;
         }

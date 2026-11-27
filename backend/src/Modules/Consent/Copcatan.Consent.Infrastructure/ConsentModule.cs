@@ -14,5 +14,13 @@ public sealed class ConsentModule : IModule
     {
         services.AddModuleDbContext<ConsentDbContext>(ConsentDbContext.Schema);
         services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataEraser, ConsentEraser>();
+        services.AddOptions<ConsentOptions>()
+            .Bind(configuration.GetSection(ConsentOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.RequiredVersion) && o.RequiredVersion.Length <= Domain.ConsentRecord.PolicyVersionMaxLength, "Consent:RequiredVersion geçersiz.")
+            .ValidateOnStart();
+        services.AddScoped<ConsentService>();
+        services.AddScoped<Copcatan.BuildingBlocks.Consent.IConsentGate>(sp => sp.GetRequiredService<ConsentService>());
     }
+
+    public void MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints) => Endpoints.ConsentEndpoints.Map(endpoints);
 }

@@ -24,7 +24,7 @@ export default function CaptureConsentScreen() {
   const theme = useTheme();
 
   const onAccept = () => {
-    acceptCaptureConsent();
+    void acceptCaptureConsent();
     router.back();
     void useOverlaySession.getState().start();
   };

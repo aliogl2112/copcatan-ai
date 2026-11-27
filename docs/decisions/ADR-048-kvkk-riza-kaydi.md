@@ -1,0 +1,7 @@
+# ADR-048: KVKK açık rıza kaydı ve öneri uçlarında rıza kapısı
+Tarih: 2026-11-27 | Durum: Kabul (F9; metin ve tek onay düğmesinin yeterliliği hukukçu onayına bağlı)
+
+**Bağlam:** §8 ekran yakalama, yapay zekâ işleme ve yurt dışı sağlayıcıya aktarım için açık rıza ve kaydını ister. Rıza ekranı vardı ama yalnızca yerel saklanıyordu; `ConsentRecords` tablosuna yazan uç yoktu.
+**Karar:** `GET/POST /v1/me/consents`, `DELETE /v1/me/consents/{type}` (screen_capture, ai_processing, cross_border_transfer). Verme yeni satır ekler, aynı türün eski sürümü geri çekilir; geri çekme satırı silmez (ispat). İstemcinin onayladığı sürüm `Consent:RequiredVersion` değilse 409 (eski metne rıza yazılmaz). `IConsentGate` (BuildingBlocks): analiz, ton düzeltme ve profil uçları üç rızanın güncel sürümle etkin olmasını gövde okunmadan önce ister, yoksa 403 `consent_required`; geri çekme anında etkili (önbellek yok, indeksli tek sorgu). Mobil: rıza ekranı onayı yerelde hemen geçerli, `POST` ile sunucuya yazılır; ağ yoksa "bekliyor" işareti girişli açılışta tekrar denenir.
+**Hukuk notu:** Üç amaç tek ekranda ve tek "kabul" düğmesiyle alınıyor; KVKK "belirli konuya ilişkin, özgür iradeyle" şartı için ayrı onay kutuları gerekip gerekmediği hukukçuya sorulacak. Rıza olmadan hizmet çalışamaz (ekran okunmadan öneri üretilemez).
+**Alternatif:** Rızayı yalnızca istemcide tutmak (ispat yok, sunucu atlatılabilir); kullanım koşullarına gömmek (açık rıza sayılmaz).

@@ -71,6 +71,23 @@ public sealed class AuthClient(HttpClient http)
         return await http.SendAsync(request, ct);
     }
 
+    public async Task<HttpResponseMessage> SendJsonAsync(HttpMethod method, string path, object body, string accessToken, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await http.SendAsync(request, ct);
+    }
+
+    public static readonly string[] AllConsentTypes = ["screen_capture", "ai_processing", "cross_border_transfer"];
+
+    /// <summary>Öneri uçlarının istediği KVKK rızaları (ADR-048), güncel sürümle.</summary>
+    public async Task GrantConsentsAsync(string accessToken, CancellationToken ct)
+    {
+        using var response = await SendJsonAsync(HttpMethod.Post, "/v1/me/consents",
+            new { version = "capture-2026-11", types = AllConsentTypes }, accessToken, ct);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<HttpResponseMessage> PatchJsonAsync(string path, object body, string accessToken, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch, new Uri(path, UriKind.Relative))

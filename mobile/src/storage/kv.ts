@@ -14,6 +14,8 @@ export const prefKeys = {
   preferencesSyncPending: 'pref.syncPending',
   /** Kabul edilen ekran okuma rıza metni sürümü (§3 prominent disclosure). */
   captureConsentVersion: 'pref.captureConsent',
+  /** Rıza sunucuya henüz yazılamadı (ADR-048). */
+  consentSyncPending: 'pref.consentSyncPending',
 } as const;
 
 export type PrefKey = (typeof prefKeys)[keyof typeof prefKeys];

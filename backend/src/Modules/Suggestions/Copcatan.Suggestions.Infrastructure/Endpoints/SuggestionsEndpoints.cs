@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Copcatan.BuildingBlocks.Consent;
 using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Http;
 using Copcatan.BuildingBlocks.Security;
@@ -79,6 +80,7 @@ internal static partial class SuggestionsEndpoints
             .RequirePlayIntegrity();
 
         MapProfile(group);
+        FeedbackEndpoints.Map(group);
     }
 
     private static async Task<IResult> AnalyzeAsync(HttpContext http, CancellationToken ct)
@@ -86,7 +88,7 @@ internal static partial class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, ct) is { } gated)
+        if (await GateAsync(sp, userId, ct) is { } gated)
         {
             return gated;
         }
@@ -157,7 +159,7 @@ internal static partial class SuggestionsEndpoints
         var sp = http.RequestServices;
         var userId = http.User.GetUserId();
         var deviceId = http.User.GetDeviceId();
-        if (await GateAsync(sp, ct) is { } gated)
+        if (await GateAsync(sp, userId, ct) is { } gated)
         {
             return gated;
         }
@@ -289,11 +291,21 @@ internal static partial class SuggestionsEndpoints
         ? point is null
         : point is not null && NormalizedPoint.IsValid(point.X, point.Y);
 
-    /// <summary>Kill-switch (uzaktan); gövde okunmadan önce. Hak kontrolü üretimden hemen önce <see cref="RunAsync"/>'te yapılır.</summary>
-    private static async Task<IResult?> GateAsync(IServiceProvider sp, CancellationToken ct)
+    /// <summary>
+    /// Kill-switch (uzaktan) ve KVKK açık rıza (ADR-048); gövde okunmadan önce, ekran görüntüsü işlenmeden. Hak kontrolü
+    /// üretimden hemen önce <see cref="RunAsync"/>'te yapılır.
+    /// </summary>
+    private static async Task<IResult?> GateAsync(IServiceProvider sp, Guid userId, CancellationToken ct)
     {
         var settings = await sp.GetRequiredService<AiRuntime>().GetAsync(ct);
-        return settings.Enabled ? null : WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60));
+        if (!settings.Enabled)
+        {
+            return WithRetryAfter(StatusCodes.Status503ServiceUnavailable, SuggestionErrors.AiDisabled, TimeSpan.FromSeconds(60));
+        }
+
+        return await sp.GetRequiredService<IConsentGate>().HasRequiredConsentsAsync(userId, ct)
+            ? null
+            : ApiProblem.Result(StatusCodes.Status403Forbidden, ConsentErrors.Required);
     }
 
     /// <summary>
