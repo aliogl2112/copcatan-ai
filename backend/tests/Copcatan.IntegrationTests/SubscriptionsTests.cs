@@ -91,6 +91,22 @@ public sealed class SubscriptionsTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task Yerel_allow_all_kipinde_durum_entitled_doner()
+    {
+        await using var factory = new ApiFactory(fixture.SqlConnectionString, fixture.RedisConnectionString, settings: new Dictionary<string, string>
+        {
+            ["Entitlements:Mode"] = "AllowAll",
+        });
+        var (http, access, _) = await UserAsync(factory);
+
+        var status = await StatusAsync(http, access);
+
+        Assert.Equal("none", status.Status);
+        Assert.True(status.Entitled);
+        Assert.Null(status.Quota);
+    }
+
+    [Fact]
     public async Task Sahte_bekleyen_ve_bilinmeyen_plan_reddedilir()
     {
         var (http, access, userId) = await UserAsync();
