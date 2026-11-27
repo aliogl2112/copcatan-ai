@@ -26,6 +26,12 @@ public sealed class ApiFactory(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Development'taki DI doğrulaması testte de açık: singleton'ın scoped servis (DbContext) yakalaması derlemede yakalanır.
+        builder.UseDefaultServiceProvider(o =>
+        {
+            o.ValidateScopes = true;
+            o.ValidateOnBuild = true;
+        });
         builder.UseSetting("ConnectionStrings:Copcatan", connectionString);
         builder.UseSetting("ConnectionStrings:Redis", redisConnectionString);
         // Test çıktısını sade tutar; beklenen DB hataları Error düzeyinde yine görünür.

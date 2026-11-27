@@ -27,13 +27,27 @@ public sealed class EntitlementOptions
     public EntitlementMode Mode { get; set; } = EntitlementMode.Enforce;
 }
 
-/// <summary>Uçların kullandığı kapı: kip + abonelik kontrolü.</summary>
-public sealed class EntitlementGate(IEntitlementService service, IOptionsMonitor<EntitlementOptions> options)
+/// <summary>
+/// Uçların kullandığı kapı: kip + abonelik kontrolü. Singleton'dır; scoped <see cref="IEntitlementService"/> (DbContext)
+/// her çağrıda kendi kapsamında çözülür (captive dependency yok).
+/// </summary>
+public sealed class EntitlementGate(IServiceScopeFactory scopes, IOptionsMonitor<EntitlementOptions> options)
 {
     public const string ErrorCode = "entitlement_required";
 
-    public Task<bool> AllowsAsync(Guid userId, CancellationToken cancellationToken) =>
-        options.CurrentValue.Mode == EntitlementMode.AllowAll ? Task.FromResult(true) : service.HasPremiumAsync(userId, cancellationToken);
+    public async Task<bool> AllowsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (options.CurrentValue.Mode == EntitlementMode.AllowAll)
+        {
+            return true;
+        }
+
+        var scope = scopes.CreateAsyncScope();
+        await using (scope.ConfigureAwait(false))
+        {
+            return await scope.ServiceProvider.GetRequiredService<IEntitlementService>().HasPremiumAsync(userId, cancellationToken).ConfigureAwait(false);
+        }
+    }
 }
 
 public static class EntitlementSetup

@@ -46,6 +46,8 @@ Faz: F5 Android native | Dal: feat/f5-android-native | Son commit: f344c04 feat:
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
+- Yerel backend: `src/Api/Properties/launchSettings.json` Development profili (http://localhost:5000); profilsiz `dotnet run` Production'da açılır ve Key Vault ister. Konteynerler `copcatan-sql` (127.0.0.1:1433, volume `copcatan-sql-data`) ve `copcatan-redis` (127.0.0.1:6379); bağlantı dizeleri user-secrets'ta ve `127.0.0.1` ile (`localhost` önce ::1'e gidip zaman aşımı veriyor). Migration: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Api --no-launch-profile -- migrate`.
+- Development'ta DI kapsam doğrulaması açık; singleton servis scoped DbContext'i doğrudan alamaz (`IServiceScopeFactory` ile çağrı başına kapsam). `ApiFactory` da `ValidateScopes/ValidateOnBuild` ile bunu testte yakalar.
 - Bu oturumda ana checkout (`C:Projelercopcatan-ai`) Edit kancasıyla korunuyor; F5 dalı worktree'de (`.claude/worktrees/f4-mobile-skeleton-dd750b`). Bir dal aynı anda iki checkout'ta açılamaz.
 - Yeni AndroidX/Compose sürümü compileSdk yükseltebilir (Compose 1.13 → 37.1; Expo SDK 58 37.0): `./gradlew :app:checkDebugAarMetadata` ile dene (CI release karşılığını çalıştırır).
 - Compose derleyici eklentisi Kotlin ile birebir aynı sürüm olmalı; overlay `build.gradle` sürümü kök sınıf yolundan okur. Yeni Compose BOM'u önce `./gradlew :overlay:compileDebugKotlin` ile dene (Kotlin metadata sürümü).
