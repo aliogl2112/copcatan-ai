@@ -57,13 +57,25 @@ public sealed partial class SuggestionEngine(
                 continue;
             }
 
+            if (result.Status == AnalysisStatus.Boundary && result.ExitAdvice is { } closing)
+            {
+                var closingViolations = SuggestionLinter.LintText(closing, null, new LintContext(result.AgeBand, false, openers));
+                if (closingViolations.Count > 0)
+                {
+                    feedback = [.. closingViolations.Select(v => v with { Detail = "exit_advice: " + v.Detail })];
+                    schemaErrors = [];
+                    continue;
+                }
+            }
+
             if (result.Status != AnalysisStatus.Ok)
             {
                 return result;
             }
 
             var lintContext = new LintContext(result.AgeBand, result.Context!.NoLaughOrEmoji, openers);
-            var violations = SuggestionLinter.LintSet([.. result.Suggestions.Select(s => (s.Tone, s.Text))], cards, lintContext);
+            var setCards = result.Signal == OtherPartySignal.Uncomfortable ? RepairCards(cards) : cards;
+            var violations = SuggestionLinter.LintSet([.. result.Suggestions.Select(s => (s.Tone, s.Text))], setCards, lintContext);
             var exitViolations = result.ExitAdvice is null ? [] : SuggestionLinter.LintText(result.ExitAdvice, null, lintContext);
             if (violations.Count == 0 && exitViolations.Count == 0)
             {
@@ -83,6 +95,10 @@ public sealed partial class SuggestionEngine(
         var context = input.Context;
         var card = context.Cards.FirstOrDefault(c => string.Equals(c.Id, input.SuggestionId, StringComparison.Ordinal))
             ?? throw new ArgumentException("Öneri bağlamda yok.", nameof(input));
+        if (IsToneLocked(context, input.Action))
+        {
+            throw new InvalidOperationException("Karşı taraf rahatsız: flörtöz/cüretkar ton düzeltmesi kapalı (§4.8).");
+        }
         var target = card.Level.Apply(input.Action);
         var ceilingReached = input.Action == RefineAction.MoreFlirty && card.Level.AtFlirtCeiling;
         var styleCard = _budget.SelectForRefine(_random, target.Style, context.History);
@@ -178,25 +194,38 @@ public sealed partial class SuggestionEngine(
                 ConversationStage.None, OtherPartySignal.Unknown, [], safety, null, false, null), []);
         }
 
+        var exitAdvice = string.IsNullOrWhiteSpace(o.ExitAdvice) ? null : TextFeatures.Normalize(o.ExitAdvice);
+        if (signal == OtherPartySignal.Boundary)
+        {
+            // Kesin sınır: modelin döndürdüğü öneriler yok sayılır, hiçbir öneri üretilmez (§4.8).
+            return (new AnalysisResult(AnalysisStatus.Boundary, mode.Value, platform, outLanguage, effectiveBand, ageSource,
+                stage.Value, OtherPartySignal.Boundary, [], safety, exitAdvice, false, null), []);
+        }
+
+        var repair = signal == OtherPartySignal.Uncomfortable;
+        var allowed = repair ? RepairTones : AnalysisTones;
         var suggestions = new List<Suggestion>();
         foreach (var s in o.Suggestions)
         {
             var tone = Wire.ParseTone(s.Tone);
-            if (tone is null or SuggestionStyle.Friendly || string.IsNullOrWhiteSpace(s.Text))
+            if (tone is null || !allowed.Contains(tone.Value) || string.IsNullOrWhiteSpace(s.Text))
             {
-                errors.Add("suggestions: each item needs tone mesafeli, curetkar or flortoz and a non-empty text");
+                errors.Add(repair
+                    ? "suggestions: the other person is uncomfortable, so write only repair replies with tone mesafeli or arkadasca, never curetkar or flortoz"
+                    : "suggestions: each item needs tone mesafeli, curetkar or flortoz and a non-empty text");
                 break;
             }
 
             suggestions.Add(new Suggestion(NewId(), tone.Value, TextFeatures.Normalize(s.Text)));
         }
 
-        if (suggestions.Count != 3)
+        if (suggestions.Count != allowed.Length || suggestions.Select(s => s.Tone).Distinct().Count() != allowed.Length)
         {
-            errors.Add("suggestions: exactly 3 items, one per tone");
+            errors.Add(repair
+                ? "suggestions: exactly 2 repair items, one mesafeli and one arkadasca"
+                : "suggestions: exactly 3 items, one per tone");
         }
 
-        var exitAdvice = string.IsNullOrWhiteSpace(o.ExitAdvice) ? null : TextFeatures.Normalize(o.ExitAdvice);
         if (signal == OtherPartySignal.Disinterested && exitAdvice is null)
         {
             errors.Add("exit_advice: the other person seems disinterested, give a graceful closing line");
@@ -219,6 +248,23 @@ public sealed partial class SuggestionEngine(
             signal == OtherPartySignal.Disinterested ? exitAdvice : null, o.CeilingNote.Value || safety.ExplicitOrHarmful, context);
         return (result, []);
     }
+
+    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty];
+
+    /// <summary>Rahatsızlık sinyalinde yalnızca toparlama tonları (§4.8).</summary>
+    private static readonly SuggestionStyle[] RepairTones = [SuggestionStyle.Distant, SuggestionStyle.Friendly];
+
+    /// <summary>Rahatsız/sınır bağlamında flörtöz ve cüretkar ton düzeltmesi kapalıdır (§4.8).</summary>
+    public static bool IsToneLocked(SuggestionContext context, RefineAction action)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return context.Signal is OtherPartySignal.Uncomfortable or OtherPartySignal.Boundary
+            && action is RefineAction.MoreFlirty or RefineAction.MoreBold;
+    }
+
+    /// <summary>Toparlama modunda stil kartları: mesafeli kartı aynen, cüretkar kartının biçimi arkadaşça öneriye; flörtöz kartı düşer.</summary>
+    private static IReadOnlyList<StyleCard> RepairCards(IReadOnlyList<StyleCard> cards) =>
+        [.. cards.Where(c => c.Tone != SuggestionStyle.Flirty).Select(c => c.Tone == SuggestionStyle.Bold ? c with { Tone = SuggestionStyle.Friendly } : c)];
 
     private static AnalysisResult Minor(ReplyLanguage language, AgeSource source) => new(
         AnalysisStatus.MinorSuspected, DetectedMode.Unsupported, "other", language, AgeBand.MinorSuspected, source, ConversationStage.None,

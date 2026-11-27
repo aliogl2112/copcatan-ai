@@ -123,6 +123,11 @@
     "ageInfoLabel": "Why do we ask this?",
     "ageInfoTitle": "Why do we ask this?",
     "ageInfoBody": "Replies are written to suit the other person's age.",
-    "previewNotice": "Preview: these are sample replies, the screen wasn't really analysed. Real analysis arrives once the suggestion service is connected."
+    "previewNotice": "Preview: these are sample replies, the screen wasn't really analysed. Real analysis arrives once the suggestion service is connected.",
+    "toneFriendly": "Friendly",
+    "uncomfortableWarning": "They seem uncomfortable. Flirty and bold replies are off; here are replies to smooth things over.",
+    "boundaryTitle": "Best to stop here",
+    "boundaryBody": "They clearly said they don't want to talk. Respect that and don't keep messaging.",
+    "boundaryClosing": "If you want, a short respectful goodbye:"
   }
 }

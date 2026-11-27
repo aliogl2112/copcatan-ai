@@ -50,6 +50,7 @@ Faz: F3 AI motoru | Dal: feat/f3-ai-engine | Son commit: <hash> <mesaj>
 **Ürün**
 - Yalnızca 18+. Yaş kapısı girişten önce. Reşit olmayan kullanıcıya veya karşı tarafa öneri üretilmez.
 - Cinsel olarak açık metin üretme. "Flörtöz" imalı seviyede kalır (Google Play politikası).
+- Karşı taraf rahatsızsa flörtöz/cüretkar öneri yok, yalnızca toparlama; kesin dille konuşmak istemiyorsa hiç öneri yok, kullanıcı uyarılır (PRODUCT_PROMPT §4.8, ADR-033). Karar sunucuda uygulanır.
 - Uygulama kendiliğinden analiz etmez, cevap yazmaz, mesaj göndermez. Yalnızca baloncuğa dokunulunca çalışır.
 - Erişilebilirlik servisi (AccessibilityService) kullanma.
 - Ekran görüntüsü JS köprüsüne girmez, diske yazılmaz, sunucuda saklanmaz, loglanmaz.

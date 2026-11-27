@@ -50,4 +50,9 @@
   <string name="overlay_age_info_title">Why do we ask this?</string>
   <string name="overlay_age_info_body">Replies are written to suit the other person\'s age.</string>
   <string name="overlay_preview_notice">Preview: these are sample replies, the screen wasn\'t really analysed. Real analysis arrives once the suggestion service is connected.</string>
+  <string name="overlay_tone_friendly">Friendly</string>
+  <string name="overlay_uncomfortable_warning">They seem uncomfortable. Flirty and bold replies are off; here are replies to smooth things over.</string>
+  <string name="overlay_boundary_title">Best to stop here</string>
+  <string name="overlay_boundary_body">They clearly said they don\'t want to talk. Respect that and don\'t keep messaging.</string>
+  <string name="overlay_boundary_closing">If you want, a short respectful goodbye:</string>
 </resources>

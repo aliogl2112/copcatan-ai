@@ -64,4 +64,5 @@ val OverlayColors.toneColors: Map<ai.copcatan.overlay.model.Tone, androidx.compo
     ai.copcatan.overlay.model.Tone.DISTANT to toneDistant,
     ai.copcatan.overlay.model.Tone.BOLD to toneBold,
     ai.copcatan.overlay.model.Tone.FLIRTY to toneFlirty,
+    ai.copcatan.overlay.model.Tone.FRIENDLY to toneFriendly,
   )

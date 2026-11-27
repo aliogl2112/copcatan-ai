@@ -48,7 +48,12 @@ sealed interface PanelState {
     val cards: List<CardState>,
     val contextToken: String?,
     val modeHint: AnalysisMode?,
+    /** Rahatsızlık sinyali: uyarı gösterilir, flörtöz/cüretkar düzeltme kapalı (§4.8). */
+    val repair: Boolean = false,
   ) : PanelState
+
+  /** Kesin sınır: öneri yok (§4.8). */
+  data class Boundary(val options: PanelOptions, val closing: String?) : PanelState
 
   data class Failed(val options: PanelOptions, val reason: FailureReason) : PanelState
 }
@@ -116,6 +121,7 @@ class PanelController(
       is PanelState.Options -> current.options
       is PanelState.Failed -> current.options
       is PanelState.Results -> current.options
+      is PanelState.Boundary -> current.options
       else -> return
     }
     val age = when (options.ageMode) {
@@ -164,6 +170,7 @@ class PanelController(
   fun refine(id: String, action: RefineAction) {
     val current = mutableState.value as? PanelState.Results ?: return
     val token = current.contextToken ?: return
+    if (current.repair && action in LOCKED_IN_REPAIR) return
     val card = current.cards.firstOrNull { it.suggestion.id == id } ?: return
     if (card.refining) return
     updateCard(id) { it.copy(editing = false, refining = true, error = null) }
@@ -213,8 +220,10 @@ class PanelController(
           cards = suggestions.map { CardState(it) },
           contextToken = contextToken,
           modeHint = detectedMode?.takeIf { it != options.mode },
+          repair = repair,
         )
       }
+    is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)
     is AnalyzeOutcome.Failure -> PanelState.Failed(options, reason)
   }
 
@@ -223,6 +232,7 @@ class PanelController(
     is PanelState.Working -> s.options
     is PanelState.Results -> s.options
     is PanelState.Failed -> s.options
+    is PanelState.Boundary -> s.options
     PanelState.Hidden -> null
   }
 
@@ -241,6 +251,9 @@ class PanelController(
   }
 
   companion object {
+    /** Rahatsız karşı tarafa kapalı ton düzeltmeleri (§4.8); sunucu da `tone_locked` ile reddeder. */
+    val LOCKED_IN_REPAIR = setOf(RefineAction.MORE_FLIRTY, RefineAction.MORE_BOLD)
+
     const val MIN_AGE = 18
     const val MAX_AGE = 99
 

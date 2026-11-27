@@ -50,4 +50,9 @@
   <string name="overlay_age_info_title">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_body">Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.</string>
   <string name="overlay_preview_notice">Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir.</string>
+  <string name="overlay_tone_friendly">Arkadaşça</string>
+  <string name="overlay_uncomfortable_warning">Karşı taraf rahatsız görünüyor. Flörtöz ve cüretkar öneriler kapalı; durumu toparlayacak cevaplar hazırladım.</string>
+  <string name="overlay_boundary_title">Burada durmak en iyisi</string>
+  <string name="overlay_boundary_body">Karşı taraf konuşmak istemediğini açıkça söylemiş. Sınırına saygı göster ve yazmaya devam etme.</string>
+  <string name="overlay_boundary_closing">İstersen kısa ve saygılı bir kapanış:</string>
 </resources>

@@ -31,7 +31,7 @@ private class PreviewSuggestionSource : SuggestionSource {
     delay(LATENCY_MS)
     round++
     return AnalyzeOutcome.Success(
-      suggestions = Tone.entries.map { tone -> Suggestion("preview-$round-${tone.wire}", tone, next(tone.wire, request.language)) },
+      suggestions = listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { tone -> Suggestion("preview-$round-${tone.wire}", tone, next(tone.wire, request.language)) },
       contextToken = "preview-context-$round",
       detectedMode = null,
     )

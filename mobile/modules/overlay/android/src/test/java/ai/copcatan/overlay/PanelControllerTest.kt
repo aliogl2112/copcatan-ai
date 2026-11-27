@@ -28,7 +28,7 @@ class PanelControllerTest {
     val analyzed = mutableListOf<AnalyzeRequest>()
     var imageWasOpenDuringCall = false
     var analyzeResult: AnalyzeOutcome = AnalyzeOutcome.Success(
-      Tone.entries.map { Suggestion("s-${it.wire}", it, "metin ${it.wire}") },
+      listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("s-${it.wire}", it, "metin ${it.wire}") },
       contextToken = "ctx-1",
       detectedMode = null,
     )
@@ -198,5 +198,33 @@ class PanelControllerTest {
     assertEquals(18, PanelController.parseAdultAge("18"))
     assertEquals(99, PanelController.parseAdultAge("99"))
     assertNull(PanelController.parseAdultAge("abc"))
+  }
+
+  @Test
+  fun `rahatsizlikta flort ve curetkar duzeltme gonderilmez`() {
+    source.analyzeResult = AnalyzeOutcome.Success(
+      listOf(Suggestion("r1", Tone.DISTANT, "kusura bakma"), Suggestion("r2", Tone.FRIENDLY, "geri adım atıyorum")),
+      contextToken = "ctx",
+      detectedMode = null,
+      repair = true,
+    )
+    controller.open()
+    controller.analyze()
+    assertTrue((controller.state.value as PanelState.Results).repair)
+
+    controller.refine("r1", RefineAction.MORE_FLIRTY)
+    controller.refine("r2", RefineAction.MORE_BOLD)
+    assertTrue(source.refines.isEmpty())
+    controller.refine("r2", RefineAction.MORE_DISTANT)
+    assertEquals(RefineAction.MORE_DISTANT, source.refines.single().third)
+  }
+
+  @Test
+  fun `kesin sinirda oneri karti yok, kapanis metni korunur`() {
+    source.analyzeResult = AnalyzeOutcome.Boundary("anladım, iyi günler")
+    controller.open()
+    controller.analyze()
+    val state = controller.state.value as PanelState.Boundary
+    assertEquals("anladım, iyi günler", state.closing)
   }
 }

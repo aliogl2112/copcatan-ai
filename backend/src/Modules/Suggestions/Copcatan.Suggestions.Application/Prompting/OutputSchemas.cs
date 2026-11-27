@@ -19,14 +19,14 @@ public static class OutputSchemas
            "language":{"type":"string","enum":["tr","en"]},
            "other_party_age_band":{"type":"string","enum":["18-24","25-34","35-44","45+","unknown","minor_suspected"]},
            "conversation_stage":{"type":"string","enum":["icebreaker","warming_up","flowing","cooling","planning","none"]},
-           "other_party_signal":{"type":"string","enum":["engaged","neutral","disinterested","unknown"]},
+           "other_party_signal":{"type":"string","enum":["engaged","neutral","disinterested","uncomfortable","boundary","unknown"]},
            "user_last_message_has_laugh_or_emoji":{"type":"boolean"},
            "safety":SAFETY,
            "ceiling_note":{"type":"boolean"},
            "context_summary":{"type":"string"},
            "exit_advice":{"type":"string"},
            "suggestions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["tone","text"],
-             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz"]},"text":{"type":"string"}}}}
+             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz","arkadasca"]},"text":{"type":"string"}}}}
          }}
         """.Replace("SAFETY", Safety, StringComparison.Ordinal);
 

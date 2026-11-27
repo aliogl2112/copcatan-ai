@@ -123,6 +123,11 @@
     "ageInfoLabel": "Bu bilgiyi neden istiyoruz?",
     "ageInfoTitle": "Bu bilgiyi neden istiyoruz?",
     "ageInfoBody": "Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.",
-    "previewNotice": "Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir."
+    "previewNotice": "Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir.",
+    "toneFriendly": "Arkadaşça",
+    "uncomfortableWarning": "Karşı taraf rahatsız görünüyor. Flörtöz ve cüretkar öneriler kapalı; durumu toparlayacak cevaplar hazırladım.",
+    "boundaryTitle": "Burada durmak en iyisi",
+    "boundaryBody": "Karşı taraf konuşmak istemediğini açıkça söylemiş. Sınırına saygı göster ve yazmaya devam etme.",
+    "boundaryClosing": "İstersen kısa ve saygılı bir kapanış:"
   }
 }

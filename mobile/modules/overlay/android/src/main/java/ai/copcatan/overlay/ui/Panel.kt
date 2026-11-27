@@ -96,6 +96,7 @@ fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEf
         is PanelState.Working -> WorkingContent()
         is PanelState.Results -> ResultsContent(state, controller, effects)
         is PanelState.Failed -> FailedContent(state.reason, controller)
+        is PanelState.Boundary -> BoundaryContent(state.closing, controller, effects)
       }
     }
   }
@@ -193,6 +194,9 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
       style = OverlayText.caption.copy(color = colors.text),
     )
   }
+  if (state.repair) {
+    Notice(text(R.string.overlay_uncomfortable_warning), colors.toneBold)
+  }
   state.modeHint?.let { hint ->
     Row(
       Modifier
@@ -209,13 +213,13 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
       OverlayButton(text(R.string.overlay_switch_mode), onClick = { controller.switchMode(hint) }, kind = ButtonKind.GHOST)
     }
   }
-  state.cards.forEach { card -> SuggestionCard(card, state.contextToken != null, controller, effects) }
+  state.cards.forEach { card -> SuggestionCard(card, state.contextToken != null, state.repair, controller, effects) }
   BasicText(text(R.string.overlay_send_hint), style = OverlayText.caption.copy(color = colors.textMuted))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SuggestionCard(card: CardState, canRefine: Boolean, controller: PanelController, effects: PanelEffects) {
+private fun SuggestionCard(card: CardState, canRefine: Boolean, repair: Boolean, controller: PanelController, effects: PanelEffects) {
   val colors = LocalOverlayColors.current
   val toneColor = colors.toneColors.getValue(card.suggestion.tone)
   val id = card.suggestion.id
@@ -275,13 +279,57 @@ private fun SuggestionCard(card: CardState, canRefine: Boolean, controller: Pane
           horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
           verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
         ) {
-          REFINE_ACTIONS.forEach { (action, label) ->
+          REFINE_ACTIONS.filterNot { repair && it.first in PanelController.LOCKED_IN_REPAIR }.forEach { (action, label) ->
             Chip(text(label), onClick = { controller.refine(id, action) })
           }
         }
       }
     }
   }
+}
+
+@Composable
+private fun Notice(message: String, accent: androidx.compose.ui.graphics.Color) {
+  val colors = LocalOverlayColors.current
+  BasicText(
+    message,
+    modifier = Modifier
+      .fillMaxWidth()
+      .border(1.dp, accent, RoundedCornerShape(OverlayRadius.sm))
+      .padding(OverlaySpacing.sm)
+      .semantics { liveRegion = LiveRegionMode.Polite },
+    style = OverlayText.caption.copy(color = colors.text),
+  )
+}
+
+/** Kesin sınır (§4.8): öneri yok; saygı uyarısı ve isteğe bağlı kısa kapanış. */
+@Composable
+private fun BoundaryContent(closing: String?, controller: PanelController, effects: PanelEffects) {
+  val colors = LocalOverlayColors.current
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .border(1.dp, colors.danger, RoundedCornerShape(OverlayRadius.md))
+      .padding(OverlaySpacing.md)
+      .semantics { liveRegion = LiveRegionMode.Polite },
+    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+  ) {
+    BasicText(text(R.string.overlay_boundary_title), style = OverlayText.heading.copy(color = colors.text), modifier = Modifier.semantics { heading() })
+    BasicText(text(R.string.overlay_boundary_body), style = OverlayText.body.copy(color = colors.text))
+  }
+  if (closing != null) {
+    BasicText(text(R.string.overlay_boundary_closing), style = OverlayText.caption.copy(color = colors.textMuted))
+    BasicText(closing, style = OverlayText.body.copy(color = colors.text))
+    var copied by remember(closing) { mutableStateOf(false) }
+    OverlayButton(
+      text(if (copied) R.string.overlay_copied else R.string.overlay_copy),
+      onClick = {
+        effects.copy(closing)
+        copied = true
+      },
+    )
+  }
+  OverlayButton(text(R.string.overlay_close), onClick = controller::close, kind = ButtonKind.PRIMARY, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -312,6 +360,7 @@ private fun toneLabel(tone: Tone): Int = when (tone) {
   Tone.DISTANT -> R.string.overlay_tone_distant
   Tone.BOLD -> R.string.overlay_tone_bold
   Tone.FLIRTY -> R.string.overlay_tone_flirty
+  Tone.FRIENDLY -> R.string.overlay_tone_friendly
 }
 
 fun failureText(reason: FailureReason): Int = when (reason) {

@@ -14,7 +14,10 @@ enum class AnalysisMode(val wire: String) {
 enum class Tone(val wire: String) {
   DISTANT("distant"),
   BOLD("bold"),
-  FLIRTY("flirty");
+  FLIRTY("flirty"),
+
+  /** Yalnızca toparlama önerilerinde ve "Daha arkadaşça" düzeltmesinde (§4.8). */
+  FRIENDLY("friendly");
 
   companion object {
     fun fromWire(value: String?): Tone? = entries.firstOrNull { it.wire == value }
@@ -63,7 +66,12 @@ sealed interface AnalyzeOutcome {
     val contextToken: String?,
     /** Seçilen modla uyuşmuyorsa modelin algıladığı mod; arayüz geçişi önerir (§2.3). */
     val detectedMode: AnalysisMode?,
+    /** Karşı taraf rahatsız: öneriler toparlama amaçlı, flörtöz/cüretkar düzeltme kapalı (§4.8). */
+    val repair: Boolean = false,
   ) : AnalyzeOutcome
+
+  /** Karşı taraf kesin dille konuşmak istemiyor: öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8). */
+  data class Boundary(val closing: String?) : AnalyzeOutcome
 
   data class Failure(val reason: FailureReason) : AnalyzeOutcome
 }
