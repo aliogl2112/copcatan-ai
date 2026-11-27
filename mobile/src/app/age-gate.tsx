@@ -14,9 +14,12 @@ import { Wordmark } from '../components/Wordmark';
 import { useTheme } from '../theme/ThemeProvider';
 import { minTouchSize } from '../theme/tokens';
 
-const digits = (max: number) => z.string().regex(new RegExp(`^\\d{1,${max}}$`));
-
-const schema = z.object({ day: digits(2), month: digits(2), year: z.string().regex(/^\d{4}$/) });
+// Sabit regex'ler (Semgrep detect-non-literal-regexp).
+const schema = z.object({
+  day: z.string().regex(/^\d{1,2}$/),
+  month: z.string().regex(/^\d{1,2}$/),
+  year: z.string().regex(/^\d{4}$/),
+});
 
 type FormValues = z.infer<typeof schema>;
 
