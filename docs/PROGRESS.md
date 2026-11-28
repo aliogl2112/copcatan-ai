@@ -1,19 +1,23 @@
 # İlerleme
 ## Şu an
-Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 1692e6c chore: ZAP 10106 HTTP Only Site CI'da yerel http taraması nedeniyle gerekçeyle yok sayıldı
-Üzerinde çalışılan: PR #16-#18 main'e merge edildi; ücretsiz kalanlar (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
+Faz: Ücretsiz tamamlama | Dal: feat/f10b-tamamlama | Son commit: b20e5fe docs: kullanım agregasyonunun Outbox'a bağlanmaması gerekçesi ADR-057'ye eklendi
+Üzerinde çalışılan: PR #16-#18 main'e merge edildi; ücretsiz kalanlar (ADR-053). Kullanıcı kararı: tüm ücretli işler (Anthropic, alan adı, Azure, Play Console) en sona; adımlar docs/ucretli-kurulum.md. F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
-1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links.
-2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
+1. (ücretli, en son; bkz. docs/ucretli-kurulum.md) F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links.
+2. (ücretli, en son; bkz. docs/ucretli-kurulum.md) Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Credits:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Credits:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
-4. Kalan cihaz denemesi: Google girişiyle oturum, FLAG_SECURE, 402 → mağaza (backend açık); önizlemede "Daha flörtöz" sonrası kart etiketi "Mesafeli" kalıyor, incelenecek
+4. Worktree'de mobile/.env yok (ana klasörde var; kopyalama otomatik modda engellendi, kullanıcı kopyalamalı). Kalan cihaz denemesi: Google girişiyle oturum, FLAG_SECURE, 402 → mağaza (backend açık)
 5. Gerçek öneri istemcisi: kod tamam (main'de, ADR-053). Kalan: cihazda uçtan uca deneme (`EXPO_PUBLIC_SUGGESTION_SOURCE=remote`, yerel sunucu; gerçek model ücretli), üretim zarf imza anahtarının SPKI'si `EXPO_PUBLIC_ENVELOPE_SIGNING_KEY` olarak derlemeye
-6. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
-7. Google girişini uçtan uca deneme: Google Cloud projesi `copcatan-ai-516010` (numara 942745482234) kuruldu; OAuth izin ekranı External/Testing, test kullanıcısı copcatan.ai@gmail.com; Android client (`ai.copcatan.app` + RN şablonu debug SHA-1 5E:8F:16:…:F6:25) ve Web client `copcatan-backend` oluşturuldu; backend user-secrets `GoogleAuth:ClientIds:0` = Web client ID girildi. Kalan: `mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (kullanıcı), emülatörde giriş denemesi. Gerçek öneri için `Ai:ApiKey` (ücretli). Play Integrity (F8/F9) için aynı proje numarası kullanılabilir
-8. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
+6. (ücretli, en son; bkz. docs/ucretli-kurulum.md) Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
+7. (ücretli, en son; bkz. docs/ucretli-kurulum.md) Google girişini uçtan uca deneme: Google Cloud projesi `copcatan-ai-516010` (numara 942745482234) kuruldu; OAuth izin ekranı External/Testing, test kullanıcısı copcatan.ai@gmail.com; Android client (`ai.copcatan.app` + RN şablonu debug SHA-1 5E:8F:16:…:F6:25) ve Web client `copcatan-backend` oluşturuldu; backend user-secrets `GoogleAuth:ClientIds:0` = Web client ID girildi. Kalan: `mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (kullanıcı), emülatörde giriş denemesi. Gerçek öneri için `Ai:ApiKey` (ücretli). Play Integrity (F8/F9) için aynı proje numarası kullanılabilir
+8. (ücretli, en son; bkz. docs/ucretli-kurulum.md) Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
 9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
-10. Sonra: kullanım agregasyonunu Outbox'a bağlamak (ADR-057). Play Age Signals kullanıcı kararıyla atlandı
+10. Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 PR #19 main'e merge edildi
+- 2026-11-28 Önizlemede ton düzeltme sonrası kart etiketi yeni tona geçiyor (56e9735)
+- 2026-11-28 Ücretli kurulum kontrol listesi docs/ucretli-kurulum.md + üretim ayar kapısı: API Production'da eksik ayarla açılmaz, release derleme COPCATAN_RELEASE=1 ile eksikte durur (ADR-059, 411 test, 544b83b)
+- 2026-11-28 Kullanım agregasyonu incelendi: kota Redis'te atomik, ayrı agregasyon yok; Outbox'a bağlanmadı (ADR-057 eki, b20e5fe)
 - 2026-11-28 Repo public yapıldı, Actions çalışıyor; PR #19 CI ve Güvenlik yeşil (1692e6c)
 - 2026-11-28 CI hafifletildi: değişen yol filtresi (scripts/ci-changes.mjs), eşzamanlılık iptali, güvenlik taraması haftalık + main + PR (4eacffd, ADR-007 notu)
 - 2026-11-28 Kimlikli ZAP'ın bulduğu 500'ler düzeltildi: bozuk gövde her ortamda 400 invalid_request (ADR-058, 406 test, d353fe6); ZAP 10096 ve 10106 gerekçeyle IGNORE
@@ -66,6 +70,7 @@ Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 16
 - Sağlayıcı güvenlik reddinde yedek model bilerek kullanılmıyor (ADR-017); farklı karar istenirse değiştirilebilir.
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
+- Alan adı copcatanai.com olacaksa Jwt:Issuer ve API adresi (şu an api.copcatan.ai) güncellenecek (docs/ucretli-kurulum.md 2.9)
 ## Tuzaklar (tekrar düşülmesin)
 - Sunucu ton adları Türkçe (`mesafeli|curetkar|flortoz|arkadasca`); native `Tone.wire` İngilizce, eşleme `RemoteSuggestionSource.toneWire`
 - Otomatik modda `gh pr merge` sınıflandırıcıya takılıyor: merge kullanıcıda

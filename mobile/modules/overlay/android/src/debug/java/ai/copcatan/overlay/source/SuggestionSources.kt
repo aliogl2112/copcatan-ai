@@ -36,6 +36,15 @@ object SuggestionSources {
     else PreviewSuggestionSource()
 }
 
+/** Önizleme ton düzeltmesinin döndürdüğü ton: "Tekrar üret" tonu korur, "Daha X" kartı X tonuna geçirir. */
+internal fun previewRefinedTone(current: Tone, action: RefineAction): Tone = when (action) {
+  RefineAction.REGENERATE -> current
+  RefineAction.MORE_FLIRTY -> Tone.FLIRTY
+  RefineAction.MORE_BOLD -> Tone.BOLD
+  RefineAction.MORE_DISTANT -> Tone.DISTANT
+  RefineAction.MORE_FRIENDLY -> Tone.FRIENDLY
+}
+
 private class PreviewSuggestionSource : SuggestionSource {
   override val isPreview: Boolean = true
 
@@ -122,18 +131,14 @@ private class PreviewSuggestionSource : SuggestionSource {
   ): RefineOutcome {
     delay(LATENCY_MS)
     round++
-    // Gerçek uçta "daha X" kartı bir kademe kaydırır; önizlemede hedef tonun havuzundan sıradaki örnek gelir.
-    val pool = when (action) {
-      RefineAction.REGENERATE -> suggestion.tone.wire
-      RefineAction.MORE_FLIRTY -> Tone.FLIRTY.wire
-      RefineAction.MORE_BOLD -> Tone.BOLD.wire
-      RefineAction.MORE_DISTANT -> Tone.DISTANT.wire
-      RefineAction.MORE_FRIENDLY -> FRIENDLY
-    }
+    // Gerçek uçta "daha X" kartı bir kademe kaydırır ve yanıt yeni tonu taşır (§4.1, §4.7); önizlemede hedef tonun
+    // havuzundan sıradaki örnek gelir ve kart etiketi o tona geçer.
+    val tone = previewRefinedTone(suggestion.tone, action)
+    val pool = tone.wire
     var text = next(pool, OverlaySettings.language.value)
     if (text == currentText) text = next(pool, OverlaySettings.language.value)
     return RefineOutcome.Success(
-      suggestion = suggestion.copy(id = "preview-$round-${suggestion.tone.wire}", text = text),
+      suggestion = Suggestion(id = "preview-$round-${tone.wire}", tone = tone, text = text),
       contextToken = "preview-context-$round",
       ceilingReached = false,
     )

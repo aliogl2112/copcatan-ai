@@ -64,7 +64,7 @@ public sealed class CreditOptions
     /// <summary>Satın almadan sonraki iade penceresi ve bu pencerede günlük üretim sınırı (yalnızca sunucu ayarı, ADR-038).</summary>
     public RefundWindowOptions RefundWindow { get; } = new();
 
-    /// <summary>RTDN kimliği eksikse uygulama açılır ama her push reddedilir (kapalı başarısız).</summary>
+    /// <summary>RTDN kimliği eksikse üretim dışında uygulama açılır ama her push reddedilir (kapalı başarısız); üretimde açılış durur.</summary>
     public bool IsValid() =>
         !string.IsNullOrWhiteSpace(PackageName)
         && WelcomeCredits >= 0

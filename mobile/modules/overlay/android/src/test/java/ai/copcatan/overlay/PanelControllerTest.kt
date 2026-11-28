@@ -230,6 +230,18 @@ class PanelControllerTest {
   }
 
   @Test
+  fun `ton duzeltme kart etiketini yanitin tonuna tasir`() {
+    source.refineResult = RefineOutcome.Success(Suggestion("r-2", Tone.FLIRTY, "flortoz metin"), "ctx-2", ceilingReached = false)
+    controller.open()
+    controller.analyze()
+    controller.refine("s-distant", RefineAction.MORE_FLIRTY)
+
+    val card = (controller.state.value as PanelState.Results).cards.first()
+    assertEquals("r-2", card.suggestion.id)
+    assertEquals(Tone.FLIRTY, card.suggestion.tone)
+  }
+
+  @Test
   fun `ton duzeltme hatasi yalnizca o karti etkiler`() {
     source.refineResult = RefineOutcome.Failure(FailureReason.UNAVAILABLE)
     controller.open()

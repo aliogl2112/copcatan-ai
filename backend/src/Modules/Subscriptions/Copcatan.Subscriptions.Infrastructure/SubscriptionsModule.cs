@@ -9,6 +9,7 @@ using Copcatan.Subscriptions.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Copcatan.Subscriptions.Infrastructure;
 
@@ -26,6 +27,10 @@ public sealed class SubscriptionsModule : IModule
         services.AddOptions<CreditOptions>()
             .Bind(configuration.GetSection(CreditOptions.SectionName))
             .Validate(o => o.IsValid(), "Credits ayarları geçersiz (paketler, maliyetler, profil kademeleri).")
+            // RTDN kimliği yoksa her push reddedilir; üretimde iadeler sessizce işlenmez, bu yüzden açılış durur.
+            .Validate<IHostEnvironment>(
+                (o, env) => !env.IsProduction() || (!string.IsNullOrWhiteSpace(o.Rtdn.Audience) && !string.IsNullOrWhiteSpace(o.Rtdn.ServiceAccountEmail)),
+                "Credits:Rtdn:Audience ve Credits:Rtdn:ServiceAccountEmail üretimde zorunlu (RTDN Pub/Sub; docs/ucretli-kurulum.md).")
             .ValidateOnStart();
         services.AddSingleton<CreditWallet>();
         services.AddSingleton<ICreditWallet>(sp => sp.GetRequiredService<CreditWallet>());
