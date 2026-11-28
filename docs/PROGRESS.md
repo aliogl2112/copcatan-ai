@@ -1,19 +1,22 @@
 # İlerleme
 ## Şu an
-Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: feat/real-suggestion-client (PR #18, taban feat/f9-play-prep) | Son commit: 8a27b98 feat: DAST'a kimlikli ZAP API taraması eklendi
-Üzerinde çalışılan: gerçek öneri istemcisi (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
+Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 1057120 fix: Başlat/Durdur düğmesinin erişilebilirlik etiketi meşgul durumda takılmıyor; emülatör denemesi raporu
+Üzerinde çalışılan: PR #16-#18 main'e merge edildi; ücretsiz kalanlar (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
 1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Kimlikli ZAP taraması yapıldı (ADR-056), CI'da ilk koşu bekleniyor
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
-4. Cihaz denemesi (emülatör, debug, ücretsiz önizleme kaynağı): F6.2/F6.3 overlay (hedef ve amaç, donmuş karede mesaj seçimi, "Son mesaj karşı taraftan mı?", 402 → mağaza, Profil modu Ekran ekle + Üret) ve F5 kalanları: yeni elle yaş alanı ve bilgi ikonu, önizleme uyarısı, ton düğmeleri, FLAG_SECURE mesajı, bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
-5. Gerçek öneri istemcisi: kod tamam (PR #18, ADR-053). Kalan: cihazda uçtan uca deneme (`EXPO_PUBLIC_SUGGESTION_SOURCE=remote`, yerel sunucu; gerçek model ücretli), üretim zarf imza anahtarının SPKI'si `EXPO_PUBLIC_ENVELOPE_SIGNING_KEY` olarak derlemeye
+4. Kalan cihaz denemesi: Google girişiyle oturum, FLAG_SECURE, 402 → mağaza (backend açık); önizlemede "Daha flörtöz" sonrası kart etiketi "Mesafeli" kalıyor, incelenecek
+5. Gerçek öneri istemcisi: kod tamam (main'de, ADR-053). Kalan: cihazda uçtan uca deneme (`EXPO_PUBLIC_SUGGESTION_SOURCE=remote`, yerel sunucu; gerçek model ücretli), üretim zarf imza anahtarının SPKI'si `EXPO_PUBLIC_ENVELOPE_SIGNING_KEY` olarak derlemeye
 6. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
 7. Google girişini uçtan uca deneme: Google Cloud projesi `copcatan-ai-516010` (numara 942745482234) kuruldu; OAuth izin ekranı External/Testing, test kullanıcısı copcatan.ai@gmail.com; Android client (`ai.copcatan.app` + RN şablonu debug SHA-1 5E:8F:16:…:F6:25) ve Web client `copcatan-backend` oluşturuldu; backend user-secrets `GoogleAuth:ClientIds:0` = Web client ID girildi. Kalan: `mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (kullanıcı), emülatörde giriş denemesi. Gerçek öneri için `Ai:ApiKey` (ücretli). Play Integrity (F8/F9) için aynı proje numarası kullanılabilir
 8. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
 9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
-10. Sonra: Play Age Signals; RTDN ve kullanım agregasyonu için Outbox + Service Bus (ADR-008, infra)
+10. Sonra: kullanım agregasyonunu Outbox'a bağlamak (ADR-057). Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 PR #16, #17, #18 main'e merge edildi (CI Actions faturalandırma engelinde koşmadı, yerel testler yeşil)
+- 2026-11-28 RTDN void için EF Core Outbox + isteğe bağlı Azure Service Bus taşıyıcısı (ADR-057), 382 backend testi (5d0c213)
+- 2026-11-28 Emülatör denemesi (docs/cihaz-denemesi-2026-11-28.md): overlay akışları geçti; Google girişi, FLAG_SECURE, 402 denenmedi. Button erişilebilirlik etiketi düzeltildi (1057120)
 - 2026-11-28 analyze mode alanı prompt ipucu (image|chat|profile allowlist, bilinmeyen yok sayılır), ADR-055, 365 backend testi geçti (5116fff)
 - 2026-11-28 Kimlikli ZAP API taraması (CI içinde basılan ES256 test token'ı, DELETE /v1/me hariç), ADR-056; ZAP yerelde koşturulmadı, Actions faturalandırma engelinde (8a27b98)
 - 2026-11-28 §4.6 yaş beyanı yanlış çıkan hesap kapatma: yönetici komutu `account-close-underage <userId>` (Google hesabı + cihazlar yaş kilidine, silme talebi, oturumlar iptal, PII'siz denetim), ADR-054, entegrasyon testi
@@ -119,3 +122,4 @@ Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: f
 - Yeni öneri rate limit politikaları (`suggest-analyze`, `suggest-refine`) `ApiFactory`'de yüksek tutulur; sınır testi kendi factory ayarını verir.
 - Play Integrity ara katmanı kimliksiz isteği (anonim olmayan uçta) Google'a göndermeden geçirir; yetkilendirme 401 döner.
 - Semgrep `unsafe-path-combine`: metot parametresinden gelen kök `Path.Combine` ile `File.*` çağrısına giderse bloklar; yolu `GetFullPath` ile çözüp köke bağlılığını denetleyen yardımcı kullan. Yerel tarama: `docker run semgrep/semgrep:1.187.0 semgrep scan --config p/default --no-git-ignore` (worktree'de git modu çalışmaz).
+- Debug derlemede "Yakındaki cihazlar" (ACCESS_LOCAL_NETWORK) reddedilirse Metro paketi yüklenmez; release etkilenmez
