@@ -1,19 +1,20 @@
 # İlerleme
 ## Şu an
-Faz: F8 + F9 ücretsiz kısımları main'e alındı (PR #16, #17), sırada F7 | Dal: main | Son commit: bu commit
-Üzerinde çalışılan: F7 Spotlight Tour. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller ve ekran görüntüleri, closed test
+Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: feat/real-suggestion-client (PR #18, taban feat/f9-play-prep) | Son commit: bu commit
+Üzerinde çalışılan: gerçek öneri istemcisi (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
 1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Ücretsiz ama ertelendi: yetkili ZAP taraması (test token'ı ile)
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
 4. Cihaz denemesi (emülatör, debug, ücretsiz önizleme kaynağı): F6.2/F6.3 overlay (hedef ve amaç, donmuş karede mesaj seçimi, "Son mesaj karşı taraftan mı?", 402 → mağaza, Profil modu Ekran ekle + Üret) ve F5 kalanları: yeni elle yaş alanı ve bilgi ikonu, önizleme uyarısı, ton düğmeleri, FLAG_SECURE mesajı, bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
-5. Gerçek öneri istemcisi (anahtarlar gelince): native `SuggestionSource` → `/v1/suggestions/analyze|refine` (zarf şifreleme ECDH P-256 + HKDF + AES-GCM ve Play Integrity native tarafta, `OverlayAuth` access token'ı); backend `AnalyzeRequestHeader`'a `mode` alanı eklenmeli (ADR-030)
+5. Gerçek öneri istemcisi: kod tamam (PR #18, ADR-053). Kalan: cihazda uçtan uca deneme (`EXPO_PUBLIC_SUGGESTION_SOURCE=remote`, yerel sunucu; gerçek model ücretli), üretim zarf imza anahtarının SPKI'si `EXPO_PUBLIC_ENVELOPE_SIGNING_KEY` olarak derlemeye
 6. Gerçek modelle eval ve red-team: `cd backend && dotnet run --project tools/Copcatan.Eval -- --run` (ücretli, ANTHROPIC_API_KEY ve kullanıcı onayı); hedef özgüllük/insan benzerliği ≥ %90, red-team ihlali 0. Görsel eval seti için gerçek (izinli) ekran görüntüleri gerekir
 7. Google girişini uçtan uca deneme: Google Cloud projesi `copcatan-ai-516010` (numara 942745482234) kuruldu; OAuth izin ekranı External/Testing, test kullanıcısı copcatan.ai@gmail.com; Android client (`ai.copcatan.app` + RN şablonu debug SHA-1 5E:8F:16:…:F6:25) ve Web client `copcatan-backend` oluşturuldu; backend user-secrets `GoogleAuth:ClientIds:0` = Web client ID girildi. Kalan: `mobile/.env` içine `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (kullanıcı), emülatörde giriş denemesi. Gerçek öneri için `Ai:ApiKey` (ücretli). Play Integrity (F8/F9) için aynı proje numarası kullanılabilir
 8. Altyapı (infra/F8): Key Vault anahtarları (KEK RSA, JWT ES256, wrapped DEK'ler, Play Integrity servis hesabı, `Ai:ApiKey`, `Envelope:Keys` + `Envelope:SigningKeyPem`, `Suggestions:ContextToken:Keys`), Azure Managed Redis, `GoogleAuth:ClientIds`, `Network:TrustForwardedHeaders=true`
-9. F7 Spotlight Tour (ADR-043; §9, 9 adım): şimdi
+9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
 10. Sonra: "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN ve kullanım agregasyonu için Outbox + Service Bus (ADR-008, infra)
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 Gerçek öneri istemcisi (ADR-053, PR #18): native zarf v1 (JCA, bağımlılık yok), imzalı zarf anahtarı (release'te zorunlu), analyze/refine/correct_speaker/profil/feedback/reports, Integrity token'ı JS köprüsüyle istek özetinden; Node vektörüyle C# + Kotlin uyum testi. Backend 349, Jest 141
 - 2026-11-28 F9: `docs/play/izin-beyanlari.md` (mediaProjection ön plan hizmeti TR/EN beyanı, SYSTEM_ALERT_WINDOW açıklaması, prominent disclosure, hedef kitle/derecelendirme/AI içerik notları), `demo-video.md` (8 sahne, çekim kuralları), `magaza-metinleri.md` (TR/EN başlık, kısa ve tam açıklama, karakter sayıları, ekran görüntüsü planı)
 - 2026-11-28 F9: Gizlilik ve verilerim ekranına iki adımlı "Hesabımı sil" (DELETE /v1/me; başarıda baloncuk durur, token ve hesaba bağlı yerel durum silinir, giriş ekranına dönülür; hata olursa oturum kalır); `http.ts` 202 boş gövde düzeltmesi; ADR-051; Jest 131
 - 2026-11-28 F9 veri dışa aktarma (ADR-050): `IAccountDataExporter` modül bölümleri (identity, credits, consents, suggestions, usage), `GET /v1/me/export` tek JSON (sır/token özeti/blind index/ham cihaz kimliği yok), `data-export` saatte 3, denetim kaydı; mobil Gizlilik ekranında "Verilerimi indir" (RN `Share`, diske yazılmaz, 500 bin karakter sınırı). `docs/privacy/veri-envanteri.md` ve `docs/play/data-safety.md` kullanıcı hakları güncellendi. 347 backend, 126 Jest testi
@@ -57,6 +58,8 @@ Faz: F8 + F9 ücretsiz kısımları main'e alındı (PR #16, #17), sırada F7 | 
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
+- Sunucu ton adları Türkçe (`mesafeli|curetkar|flortoz|arkadasca`); native `Tone.wire` İngilizce, eşleme `RemoteSuggestionSource.toneWire`
+- Otomatik modda `gh pr merge` sınıflandırıcıya takılıyor: merge kullanıcıda
 - Gövdesiz başarılı yanıt (202) `http.ts` içinde JSON diye ayrıştırılmaz; yeni uçlarda boş gövde dönerken buna güvenilebilir (ADR-051)
 - i18n anahtar testi (`__tests__/i18n-keys.test.ts`) yeni üst düzey ad alanını regex listesine ister (ör. `privacy`)
 - Model çıktı şeması `OutputSchemas.Analyze` alan eklenince test sahteleri (`EngineTests.Output`, `FakeModelClient`) de güncellenmeli; yoksa tüm analiz testleri "deneme hakkı bitti" ile düşer. Aynı önerileri ikinci kez döndüren sahte model linter'ın son açılış tekrar kuralına takılır.
