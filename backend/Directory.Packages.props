@@ -16,6 +16,7 @@
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
+    <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
     <PackageVersion Include="Google.Apis.PlayIntegrity.v1" Version="1.78.0.4270" />
     <PackageVersion Include="Google.Apis.AndroidPublisher.v3" Version="1.78.0.4333" />
   </ItemGroup>

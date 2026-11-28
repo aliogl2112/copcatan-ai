@@ -1,3 +1,4 @@
+using Copcatan.BuildingBlocks.Messaging;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.Subscriptions.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -26,11 +27,15 @@ public sealed class SubscriptionsDbContext(DbContextOptions<SubscriptionsDbConte
 
     public DbSet<CreditBlock> CreditBlocks => Set<CreditBlock>();
 
+    /// <summary>Modül outbox'ı (ADR-057): RTDN işi bildirim kaydıyla aynı işlemde yazılır.</summary>
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
     protected override string SchemaName => Schema;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.AddOutboxMessages();
 
         modelBuilder.Entity<Subscription>(b =>
         {
