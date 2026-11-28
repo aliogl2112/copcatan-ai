@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Copcatan.BuildingBlocks.Auditing;
 using Copcatan.BuildingBlocks.Credits;
+using Copcatan.BuildingBlocks.Messaging;
 using Copcatan.BuildingBlocks.Security;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
 using Copcatan.BuildingBlocks.Security.Tokens;
@@ -146,11 +147,11 @@ internal static partial class CreditsEndpoints
     };
 
     /// <summary>
-    /// RTDN: imza → gövde → idempotent kayıt (<c>messageId</c> tekil) → işlem. Yalnızca <c>voidedPurchaseNotification</c> hak
+    /// RTDN: imza → gövde → idempotent kayıt (<c>messageId</c> tekil) + outbox (aynı işlem, ADR-057) → hızlı gönderim. Yalnızca <c>voidedPurchaseNotification</c> hak
     /// düşürür; tek seferlik ürün bildirimleri istemci doğrulamasına bırakılır (kullanıcı eşlemesi orada). 2xx "alındı" demektir;
-    /// geçici hatada 503 ile Pub/Sub yeniden gönderir. Bozuk/ilgisiz mesaj loglanıp 204 ile düşürülür.
+    /// kayıt başarısızsa (500) Pub/Sub yeniden gönderir; işlem hatasını outbox yeniden dener. Bozuk/ilgisiz mesaj loglanıp 204 ile düşürülür.
     /// </summary>
-    private static async Task<IResult> HandleRtdnAsync(HttpContext http, PubSubPushVerifier verifier, SubscriptionsDbContext db, PurchaseService service,
+    private static async Task<IResult> HandleRtdnAsync(HttpContext http, PubSubPushVerifier verifier, SubscriptionsDbContext db, OutboxProcessor processor,
         IOptionsMonitor<CreditOptions> options, TimeProvider time, IAuditLog audit, ILoggerFactory loggers, CancellationToken ct)
     {
         var logger = loggers.CreateLogger(typeof(CreditsEndpoints));
@@ -180,35 +181,44 @@ internal static partial class CreditsEndpoints
             return TypedResults.NoContent(); // Test, abonelik veya tek seferlik ürün bildirimi: işlem yok.
         }
 
-        if (await db.PurchaseEvents.AnyAsync(e => e.MessageId == messageId && e.ProcessedAt != null, ct))
+        if (await db.PurchaseEvents.AnyAsync(e => e.MessageId == messageId, ct))
         {
-            return TypedResults.NoContent(); // Aynı mesaj tekrar geldi.
+            return TypedResults.NoContent(); // Kayıtlı ve outbox'ta: dağıtıcı tamamlar.
         }
 
+        // Bildirim kaydı + outbox mesajı tek SaveChanges (tek işlem): 204 döndüyse iş kaybolmaz (ADR-057).
         var now = time.GetUtcNow();
-        var evt = await db.PurchaseEvents.FirstOrDefaultAsync(e => e.MessageId == messageId, ct);
-        if (evt is null)
+        var eventTime = data.EventTimeMillis is { } ms && long.TryParse(ms, NumberStyles.None, CultureInfo.InvariantCulture, out var millis)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(millis, 0, 253_402_300_799_999))
+            : now;
+        var hash = PurchaseTokens.Hash(token!);
+        db.PurchaseEvents.Add(PurchaseEvent.Receive(messageId, hash, VoidedNotificationType, eventTime, now));
+        var outbox = OutboxMessage.Create(PurchaseVoidedMessage.Type, new PurchaseVoidedMessage(messageId, Convert.ToHexStringLower(hash)).Serialize(), now);
+        db.OutboxMessages.Add(outbox);
+        try
         {
-            var eventTime = data.EventTimeMillis is { } ms && long.TryParse(ms, NumberStyles.None, CultureInfo.InvariantCulture, out var millis)
-                ? DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(millis, 0, 253_402_300_799_999))
-                : now;
-            evt = PurchaseEvent.Receive(messageId, PurchaseTokens.Hash(token!), VoidedNotificationType, eventTime, now);
-            db.PurchaseEvents.Add(evt);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateException)
-            {
-                return TypedResults.NoContent(); // Eşzamanlı teslim: diğer istek işliyor.
-            }
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            return TypedResults.NoContent(); // Eşzamanlı teslim: diğer istek kaydetti.
         }
 
-        await service.VoidAsync(token!, ct);
-        evt.MarkProcessed(time.GetUtcNow());
-        await db.SaveChangesAsync(ct);
+        // Hızlı yol: hemen gönder. Başarısızsa satır outbox'ta kalır, arka plan dağıtıcısı geri çekilmeyle yeniden dener.
+        try
+        {
+            await processor.ProcessAsync(db, outbox.Id, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogDeferred(logger, ex);
+        }
+
         return TypedResults.NoContent();
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "RTDN outbox hemen gönderilemedi, arka planda denenecek")]
+    private static partial void LogDeferred(ILogger logger, Exception exception);
 
     /// <summary>Voided purchase bildirimi için iç tür (Play türleriyle çakışmaz).</summary>
     private const int VoidedNotificationType = 1000;

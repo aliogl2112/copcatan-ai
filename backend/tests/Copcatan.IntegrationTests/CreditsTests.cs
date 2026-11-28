@@ -261,6 +261,17 @@ public sealed class CreditsTests(SqlServerFixture fixture)
         (await VoidAsync(http, TestPubSubKeyProvider.PushToken(), $"m-{Guid.NewGuid():N}", token)).Dispose();
         Assert.Equal(-50, (await StatusAsync(http, access)).Balance);
 
+        // Outbox (ADR-057): tekrar teslim yeni satır açmaz; satır ve bildirim işlendi, yükte ham token yok.
+        using (var outboxScope = fixture.Factory.Services.CreateScope())
+        {
+            var sdb = outboxScope.ServiceProvider.GetRequiredService<SubscriptionsDbContext>();
+            var rows = await sdb.OutboxMessages.AsNoTracking().Where(m => m.Payload.Contains(messageId)).ToListAsync(Ct);
+            var row = Assert.Single(rows);
+            Assert.NotNull(row.ProcessedAt);
+            Assert.DoesNotContain(token, row.Payload, StringComparison.Ordinal);
+            Assert.NotNull((await sdb.PurchaseEvents.AsNoTracking().SingleAsync(e => e.MessageId == messageId, Ct)).ProcessedAt);
+        }
+
         // Aynı cihazda yeni Google hesabı: hoş geldin hakkı yok, -50 ile başlar; üretim 402.
         var (newHttp, newAccess, _, _) = await UserAsync(device);
         Assert.Equal(-50, (await StatusAsync(newHttp, newAccess)).Balance);

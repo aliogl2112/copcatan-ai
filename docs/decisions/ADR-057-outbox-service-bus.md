@@ -1,0 +1,7 @@
+# ADR-057: EF Core Outbox + isteğe bağlı Azure Service Bus
+Tarih: 2026-11-28 | Durum: Kabul
+
+**Bağlam:** RTDN void senkron işleniyordu; kayıt sonrası hata işi Pub/Sub tekrarına bırakıyordu. ADR-008 kuyruk için MassTransit/MediatR yerine Service Bus SDK + EF Outbox öngörüyor.
+**Karar:** BuildingBlocks/Messaging: modül şemasında `OutboxMessages` (Id, Type, Payload, OccurredAt, ProcessedAt, Attempts, LastError, NextAttemptAt, DeadLetteredAt, LockToken, LockedUntil); iş kaydıyla tek `SaveChanges`. `OutboxProcessor` satırları `UPDLOCK, READPAST` + kilit belirteciyle (eşzamanlılık belirteci, süreli kilit) sahiplenir; hata: `base*2^(n-1)` (üst sınırlı) geri çekilme, `MaxAttempts` sonrası `DeadLetteredAt`. `OutboxDispatcherService<TContext>` süpürgesi + uç noktada kayıt sonrası hızlı gönderim. `IOutboxTransport`: süreç içi (varsayılan) veya `Azure.Messaging.ServiceBus` 7.21.0 (yalnızca `Outbox:AzureServiceBus:FullyQualifiedNamespace` → Managed Identity, ya da `ConnectionStrings:ServiceBus`; alıcı `ServiceBusOutboxConsumer`).
+**İlk tüketici:** RTDN void (`billing.purchase_voided`, yük: messageId + token özeti, ham token yok); `VoidByHashAsync` yarım kalan iadeyi tamamlar. Kullanım agregasyonu henüz bağlanmadı (kotalar senkron, ADR-038).
+**Alternatif:** MassTransit/Wolverine (ADR-008 lisans/çerçeve), Pub/Sub'a güvenip senkron kalmak (işlem hatası kaybı riski), Service Bus'a doğrudan yazmak (iş kaydıyla atomik değil).

@@ -1,8 +1,10 @@
 name: Güvenlik
 
+# PR'da hafif tarayıcılar (gitleaks, Semgrep) her zaman; ağır olanlar (DAST, Trivy+SBOM) ilgili yol değişince.
+# main push'u, haftalık zamanlama ve elle tetik her şeyi koşturur.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
     branches: [main]
   schedule:
@@ -12,11 +14,50 @@ on:
 permissions:
   contents: read
 
+# main push'ları iptal edilmez (her main commit'i tam doğrulanır); dal/PR'da eski koşu iptal edilir.
 concurrency:
-  group: security-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Yol filtresi iş düzeyinde (workflow 'paths' değil): atlanan iş "skipped" görünür ve zorunlu kontrolü bekletmez.
+# changes işi başarısız olursa filtreli işler yine koşar (güvenli yön).
 jobs:
+  changes:
+    name: Değişen yollar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      heavy: ${{ steps.filter.outputs.heavy }}
+      npm: ${{ steps.filter.outputs.npm }}
+      nuget: ${{ steps.filter.outputs.nuget }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Ek action yok (dorny/paths-filter yerine). Fark hesaplanamazsa (yeni dal, force push, elle/zamanlı tetik) her şey koşar.
+      - id: filter
+        name: git diff ile yol filtresi
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -uo pipefail
+          case "$EVENT" in
+            pull_request) base="$PR_BASE"; head="$PR_HEAD"; sep="..." ;; # PR dalının kendi değişiklikleri (merge-base)
+            # main push'u, zamanlama ve elle tetik filtrelenmez: tüm tarayıcılar koşar.
+            *) base=""; head=""; sep="" ;;
+          esac
+          list="$RUNNER_TEMP/changed.txt"
+          if [ -n "$base" ] && ! [[ "$base" =~ ^0+$ ]] && git diff --name-only "$base$sep$head" > "$list"; then
+            echo "Değişen dosyalar ($base$sep$head):"; cat "$list"
+            node scripts/ci-changes.mjs security < "$list" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "Fark hesaplanamadı: tüm işler koşar."
+            node scripts/ci-changes.mjs security --all | tee -a "$GITHUB_OUTPUT"
+          fi
+
   gitleaks:
     name: Sır taraması (gitleaks)
     runs-on: ubuntu-latest
@@ -47,6 +88,8 @@ jobs:
 
   trivy:
     name: Bağımlılık ve yapılandırma (Trivy) + SBOM
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.heavy == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -79,6 +122,8 @@ jobs:
 
   npm-audit:
     name: npm audit
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.npm == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -96,6 +141,8 @@ jobs:
 
   dotnet-vulnerable:
     name: NuGet güvenlik açıkları
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.nuget == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -122,6 +169,8 @@ jobs:
 
   zap:
     name: DAST (ZAP API taraması) ve k6 duman testi
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.heavy == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

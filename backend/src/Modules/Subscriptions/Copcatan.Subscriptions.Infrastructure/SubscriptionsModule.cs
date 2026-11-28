@@ -1,5 +1,6 @@
 using Copcatan.BuildingBlocks;
 using Copcatan.BuildingBlocks.Credits;
+using Copcatan.BuildingBlocks.Messaging;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.Subscriptions.Application;
 using Copcatan.Subscriptions.Infrastructure.Billing;
@@ -36,6 +37,8 @@ public sealed class SubscriptionsModule : IModule
         services.AddSingleton<IPubSubSigningKeyProvider, GooglePubSubSigningKeyProvider>();
         services.AddSingleton<PubSubPushVerifier>();
         services.AddHostedService<ConsumeWorker>();
+        services.AddOutbox<SubscriptionsDbContext>(configuration);
+        services.AddScoped<IOutboxMessageHandler, PurchaseVoidedHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => CreditsEndpoints.Map(endpoints);

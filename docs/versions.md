@@ -55,6 +55,7 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | StackExchange.Redis | **3.4.35** (RESPite 3.4.35 geçişli) | MIT. Yayın 12.11.2026. Rate limit, nonce, replay (ADR-016) | NuGet flat container + nuspec, registration `published` |
 | Azure.Identity | **1.21.0** | MIT. Key Vault'a managed identity (ADR-013) | NuGet flat container + nuspec |
 | Azure.Security.KeyVault.Keys | **4.10.2** | MIT. KEK wrap/unwrap RSA-OAEP-256 (ADR-013) | NuGet flat container + nuspec |
+| Azure.Messaging.ServiceBus | **7.21.0** (Azure.Core 1.62.0, Azure.Core.Amqp 1.3.1, Microsoft.Azure.Amqp 2.7.0 geçişli) | MIT. Yayın 24.09.2026. Outbox taşıyıcısı, yalnızca `Outbox:AzureServiceBus:FullyQualifiedNamespace` veya `ConnectionStrings:ServiceBus` varsa (ADR-057) | [NuGet flat container](https://api.nuget.org/v3-flatcontainer/azure.messaging.servicebus/index.json) + nuspec, registration `published`, 2026-11-28 |
 | Google.Apis.PlayIntegrity.v1 | **1.78.0.4270** (Google.Apis/.Auth 1.78.0) | Apache-2.0. `decodeIntegrityToken` (ADR-016) | NuGet flat container + nuspec |
 | Google.Apis.AndroidPublisher.v3 | **1.78.0.4333** (Google.Apis/.Auth 1.78.0, Play Integrity ile aynı) | Apache-2.0. `purchases.subscriptionsv2.get`, `purchases.subscriptions.acknowledge` (ADR-037) | [NuGet flat container](https://api.nuget.org/v3-flatcontainer/google.apis.androidpublisher.v3/index.json) + nuspec, 2026-11-27 |
 | Testcontainers.Redis | **4.17.0** | MIT | NuGet |

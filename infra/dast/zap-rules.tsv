@@ -2,3 +2,5 @@
 # Varsayılan: tüm uyarılar FAIL (fail_action). Yalnızca gerekçesi yazılmış yanlış pozitifler burada gevşetilir.
 # Kimlikli tarama (ADR-056) da bu dosyayı kullanır. Zarf şifreli/Integrity isteyen öneri uçları geçersiz gövdeyi
 # 400 ile reddeder (LLM çağrısı olmaz); kural istisnası gerekmez. Uç dışlama burada değil, auth-openapi.mjs içinde.
+10096	IGNORE	(Timestamp Disclosure - Unix) /v1/suggestions/envelope-key yanıtındaki expires_at tasarım gereği Unix saniyesi (ADR-019); sunucu saati veya iç bilgi sızdırmaz
+10106	IGNORE	(HTTP Only Site) CI taraması yalnızca http://localhost konteynerine yapılır; canlıda TLS Azure Container Apps girişinde sonlanır ve HTTP kapalıdır (infra Bicep allowInsecure=false)

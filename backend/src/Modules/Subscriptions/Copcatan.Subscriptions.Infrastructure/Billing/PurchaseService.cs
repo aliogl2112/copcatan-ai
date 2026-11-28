@@ -113,17 +113,31 @@ internal sealed partial class PurchaseService(
     }
 
     /// <summary>Play iadesi / voided (RTDN): defterde ters kayıt. Kayıt yoksa (hiç kredilenmedi) yapılacak bir şey yok.</summary>
-    public async Task<bool> VoidAsync(string purchaseToken, CancellationToken cancellationToken)
+    /// <summary>
+    /// İade: token özetine göre (outbox yükü ham token taşımaz, ADR-057). Yeniden denemede tamamlanır: kayıt önceki denemede
+    /// iade işaretlendi ama defter yazılamadıysa defter (referans tekil) ve kara liste yine uygulanır; ikinci kez düşmez.
+    /// </summary>
+    public async Task<bool> VoidByHashAsync(byte[] hash, CancellationToken cancellationToken)
     {
-        var hash = PurchaseTokens.Hash(purchaseToken);
         var record = await db.CreditPurchases.FirstOrDefaultAsync(p => p.PurchaseTokenHash == hash, cancellationToken).ConfigureAwait(false);
-        if (record is null || !record.MarkVoided(time.GetUtcNow()))
+        if (record is null)
         {
             return false;
         }
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await wallet.ApplyAsync(record.UserId, CreditEntryKind.Void, record.Credits, Reference("void", hash), cancellationToken).ConfigureAwait(false);
+        var newlyVoided = record.MarkVoided(time.GetUtcNow());
+        if (newlyVoided)
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var applied = await wallet.ApplyAsync(record.UserId, CreditEntryKind.Void, record.Credits, Reference("void", hash), cancellationToken)
+            .ConfigureAwait(false);
+        if (!newlyVoided && !applied)
+        {
+            return false;
+        }
+
         await wallet.BlockAfterVoidAsync(record.UserId, cancellationToken).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEvent(AuditEventTypes.CreditsVoided, AuditOutcome.Success, record.UserId, Reason: record.ProductId), cancellationToken)
             .ConfigureAwait(false);
