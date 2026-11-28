@@ -23,3 +23,23 @@ AVD `Medium_Phone_API_37.0` (Android 17), `npm run android`, backend kapalı. Ö
 - Debug derlemede açılışta "Yakındaki cihazlar" izni soruluyor: RN dev support'un `ACCESS_LOCAL_NETWORK` izni (yalnızca debug manifest, Android 17). Reddedilirse Metro paketi yüklenmez. Release'i etkilemez.
 - Not: panel sonuç gelince yeniden boyutlanıyor; otomasyonda (Maestro) koordinat yerine metinle dokunulmalı.
 - Önizlemede "Daha flörtöz" sonrası kart etiketi "Mesafeli" kalıyor ve metin flörtöz havuzundan geliyor; gerçek uçta etiketin nasıl davrandığı kontrol edilmedi.
+
+## Girişli deneme
+Aynı AVD, `npm run android` (debug, önizleme kaynağı), backend yerelde Development (`migrate` + `dotnet run`, mevcut `copcatan-sql`/`copcatan-redis` konteynerleri). `pm clear` sonrası temiz akış.
+
+| Madde | Sonuç | Not |
+|---|---|---|
+| Yaş kapısı (1995) → koşul + 18+ onayı → Google | Geçti | Emülatördeki hesap seçicide seçildi; ana ekran, "10 mesaj hakkı" |
+| Hak geçmişi | Geçti | "Hoş geldin hakkı +10" |
+| Mağaza | Geçti | Play Billing emülatörde yok: "Google Play ödemeleri bu cihazda kullanılamıyor" + Tekrar dene; çökme/spinner yok |
+| Gizlilik: rızalar, yeniden ver, dışa aktarma | Geçti | Rıza ekranı → 3 rıza "Verildi"; "Verilerimi indir" paylaşım sayfası açtı. Hesap sil görünür, basılmadı |
+| Dil TR↔EN, tema Koyu/Sistem | Geçti | Süreç PID'i değişmedi (yeniden başlama yok); panel de EN + koyu |
+| Overlay: bildirim + ekran paylaşımı izni, baloncuk, panel, Üret | Geçti | Bakiye köprüsü "Credits left: 10"; beklerken Skeleton, sonra önizleme uyarısı + 3 ton. API'ye analyze isteği gitmedi |
+| 402 → mağaza | Denenmedi | 402 yalnızca gerçek kaynakta (`RemoteSuggestionSource`); önizlemede yol yok, ücretli olduğu için yapılmadı |
+| FLAG_SECURE | Denenmedi | Chrome ilk açılış şartları dışında güvenli pencere yok |
+
+## Bulgular (girişli)
+- **Düzeltildi:** Gizlilik ekranında hiç verilmemiş rıza da "Geri çekildi" görünüyordu (API yalnızca verilenleri döner, ayrım yok). Etiket nötr yapıldı: "Verili değil" / "Not granted" (`tr.json`, `en.json`, `__tests__/privacy.test.tsx`); lint/typecheck/test geçti, cihazda doğrulandı.
+- Yerel API'ye erişim için `adb reverse tcp:5000 tcp:5000` gerekti (yoksa ana ekran ve girişte "Sunucuya ulaşılamadı"). Expo yalnızca Metro portunu yönlendiriyor; `.env` adresi localhost ise her denemede bu komut lazım (veya `10.0.2.2:5000`).
+- Debug'da "Yakındaki cihazlar" izni yine açılışta soruldu (önceki notla aynı).
+- İngilizce'de mesaj hakkı "Your messages"/"Message history" diye geçiyor; sohbet geçmişi gibi okunabilir, ürün kararı olarak not edildi.
