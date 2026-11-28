@@ -12,7 +12,11 @@ type OverlayEvents = {
   onSessionChange: (event: SessionChangeEvent) => void;
   onAccessTokenRequest: () => void;
   onCreditsRequest: () => void;
+  onIntegrityRequest: (event: IntegrityRequestEvent) => void;
 };
+
+/** Native yalnızca istek özetini ister; görüntü ve gövde köprüye girmez (ADR-053). */
+export type IntegrityRequestEvent = { id: string; requestHash: string };
 
 type OverlayNative = {
   canDrawOverlays(): boolean;
@@ -25,6 +29,8 @@ type OverlayNative = {
   setDetectMessageLanguage(enabled: boolean): void;
   setAccessToken(token: string | null, expiresAt: number): void;
   setCreditBalance(balance: number | null): void;
+  configureApi(baseUrl: string | null, deviceId: string | null, signingKey: string | null): void;
+  resolveIntegrity(id: string, token: string | null, ok: boolean): void;
   addListener<E extends keyof OverlayEvents>(
     event: E,
     listener: OverlayEvents[E],
@@ -104,4 +110,23 @@ export function addSessionListener(
 
 export function addAccessTokenRequestListener(listener: () => void): EventSubscription | null {
   return native?.addListener('onAccessTokenRequest', listener) ?? null;
+}
+
+/** Gerçek öneri istemcisinin ayarı (ADR-053). Sır içermez; null ile kapatılır. */
+export function configureOverlayApi(
+  baseUrl: string | null,
+  deviceId: string | null,
+  signingKey: string | null,
+): void {
+  native?.configureApi(baseUrl, deviceId, signingKey);
+}
+
+export function resolveOverlayIntegrity(id: string, token: string | null, ok: boolean): void {
+  native?.resolveIntegrity(id, token, ok);
+}
+
+export function addIntegrityRequestListener(
+  listener: (event: IntegrityRequestEvent) => void,
+): EventSubscription | null {
+  return native?.addListener('onIntegrityRequest', listener) ?? null;
 }

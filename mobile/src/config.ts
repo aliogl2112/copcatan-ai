@@ -9,6 +9,13 @@ export type AppConfig = {
   playCloudProjectNumber: string;
   /** Yalnızca yerel geliştirme: backend `PlayIntegrity:Mode=Disabled` iken başlık gönderilmez. */
   integrityDisabled: boolean;
+  /**
+   * Zarf anahtarı imzasını doğrulayan sabit ES256 genel anahtarı (SPKI, base64url; sır değil). Release'te yoksa
+   * öneri üretilmez (ADR-053).
+   */
+  envelopeSigningKey: string;
+  /** Overlay gerçek API'yi kullanır: release'te her zaman, debug'da yalnızca `EXPO_PUBLIC_SUGGESTION_SOURCE=remote`. */
+  remoteSuggestions: boolean;
 };
 
 /** Kullanım koşulları sürümü; backend `TermsVersion` biçimi `[A-Za-z0-9._-]{1,32}`. */
@@ -23,6 +30,8 @@ function bundledEnv(): Env {
     EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER: process.env.EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER,
     EXPO_PUBLIC_PLAY_INTEGRITY: process.env.EXPO_PUBLIC_PLAY_INTEGRITY,
+    EXPO_PUBLIC_ENVELOPE_SIGNING_KEY: process.env.EXPO_PUBLIC_ENVELOPE_SIGNING_KEY,
+    EXPO_PUBLIC_SUGGESTION_SOURCE: process.env.EXPO_PUBLIC_SUGGESTION_SOURCE,
   };
 }
 
@@ -32,6 +41,8 @@ export function readConfig(env: Env = bundledEnv()): AppConfig {
     googleWebClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
     playCloudProjectNumber: env.EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER ?? '',
     integrityDisabled: __DEV__ && env.EXPO_PUBLIC_PLAY_INTEGRITY === 'disabled',
+    envelopeSigningKey: env.EXPO_PUBLIC_ENVELOPE_SIGNING_KEY ?? '',
+    remoteSuggestions: !__DEV__ || env.EXPO_PUBLIC_SUGGESTION_SOURCE === 'remote',
   };
 }
 

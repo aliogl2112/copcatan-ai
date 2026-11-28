@@ -1,6 +1,8 @@
 package ai.copcatan.overlay
 
 import ai.copcatan.overlay.session.CaptureSessionService
+import ai.copcatan.overlay.api.ApiConfig
+import ai.copcatan.overlay.api.OverlayApi
 import ai.copcatan.overlay.session.OverlayAuth
 import ai.copcatan.overlay.session.OverlaySettings
 import ai.copcatan.overlay.session.SessionBus
@@ -38,7 +40,7 @@ class OverlayModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("CopcatanOverlay")
-    Events(EVENT_SESSION, EVENT_TOKEN, EVENT_CREDITS)
+    Events(EVENT_SESSION, EVENT_TOKEN, EVENT_CREDITS, EVENT_INTEGRITY)
 
     OnCreate {
       scope.launch {
@@ -47,6 +49,11 @@ class OverlayModule : Module() {
         }
       }
       scope.launch { OverlayAuth.refreshRequested.collect { sendEvent(EVENT_TOKEN, emptyMap<String, Any>()) } }
+      scope.launch {
+        OverlayApi.integrityRequested.collect {
+          sendEvent(EVENT_INTEGRITY, mapOf("id" to it.id, "requestHash" to it.requestHash))
+        }
+      }
       scope.launch { OverlaySettings.creditsRequested.collect { sendEvent(EVENT_CREDITS, emptyMap<String, Any>()) } }
     }
 
@@ -138,6 +145,15 @@ class OverlayModule : Module() {
     Function("setCreditBalance") { balance: Int? -> OverlaySettings.credits.value = balance }
 
     /** Yalnızca bellekte; native taraf diske yazmaz (ADR-030). */
+    // ADR-053: gerçek öneri istemcisinin ayarı; null ile kapatılır (debug önizlemeye döner, release kullanılamaz).
+    Function("configureApi") { baseUrl: String?, deviceId: String?, signingKey: String? ->
+      OverlayApi.config =
+        if (baseUrl.isNullOrBlank() || deviceId.isNullOrBlank()) null
+        else ApiConfig(baseUrl, deviceId, signingKey?.takeIf { it.isNotBlank() })
+    }
+
+    Function("resolveIntegrity") { id: String, token: String?, ok: Boolean -> OverlayApi.resolveIntegrity(id, token, ok) }
+
     Function("setAccessToken") { token: String?, expiresAt: Double -> OverlayAuth.set(token, expiresAt.toLong()) }
   }
 
@@ -148,6 +164,7 @@ class OverlayModule : Module() {
     private const val EVENT_SESSION = "onSessionChange"
     private const val EVENT_TOKEN = "onAccessTokenRequest"
     private const val EVENT_CREDITS = "onCreditsRequest"
+    private const val EVENT_INTEGRITY = "onIntegrityRequest"
     private const val RESULT_STARTED = "started"
     private const val RESULT_CANCELED = "canceled"
     const val ERR_OVERLAY_PERMISSION = "ERR_OVERLAY_PERMISSION"

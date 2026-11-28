@@ -1,5 +1,8 @@
 package ai.copcatan.overlay.source
 
+import ai.copcatan.overlay.api.ApiClient
+import ai.copcatan.overlay.api.OverlayApi
+import ai.copcatan.overlay.api.RemoteSuggestionSource
 import ai.copcatan.overlay.capture.CapturedImage
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalysisMode
@@ -24,7 +27,13 @@ import kotlinx.coroutines.delay
  * `use {}` ile hemen siler. Release derlemesinde bu dosya yoktur.
  */
 object SuggestionSources {
-  fun create(@Suppress("UNUSED_PARAMETER") context: Context): SuggestionSource = PreviewSuggestionSource()
+  /**
+   * JS API ayarını yalnızca `EXPO_PUBLIC_SUGGESTION_SOURCE=remote` ile iterse gerçek istemci kullanılır (ADR-053);
+   * yoksa yerel önizleme. Debug'da imzasız zarf anahtarı kabul edilir (yerel sunucunun anahtarı süreç ömürlü).
+   */
+  fun create(@Suppress("UNUSED_PARAMETER") context: Context): SuggestionSource =
+    if (OverlayApi.config != null) RemoteSuggestionSource(ApiClient({ OverlayApi.config }, requireSignedKey = false))
+    else PreviewSuggestionSource()
 }
 
 private class PreviewSuggestionSource : SuggestionSource {
