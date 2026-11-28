@@ -1,0 +1,7 @@
+# ADR-045: DAST (ZAP) ve k6 yük testi yaklaşımı
+Tarih: 2026-11-27 | Durum: Kabul (F8, §5, §8, §13)
+
+**Bağlam:** §13 "ZAP baseline taraması temiz" ve "hedef pikte p95 ve hata oranı" istiyor. Henüz staging/prod altyapısı yok; LLM çağrıları ücretli; öneri uçları zarf şifrelemesi ve Play Integrity ister.
+**Karar:** `infra/dast/start-api.sh` her koşuda geçici SQL Server + Redis + API imajını (Development: geçici anahtarlar, OpenAPI açık, Play Integrity kapalı, rastgele SA parolası) ayağa kaldırır; yerelde ve CI'da aynı betik. CI `Güvenlik` iş akışında: (1) k6 duman testi (`infra/k6/api.js`, LLM dışı uçlar, eşikler p95 < 300 ms, hata < %1; 401/429 beklenen yanıt) ve (2) ZAP API taraması (`zaproxy/action-api-scan`, OpenAPI hedefi, `fail_action: true`, issue yazma kapalı, kural istisnaları gerekçesiyle `infra/dast/zap-rules.tsv`). İmajlar sürüm + digest ile sabit. Pik profili (`PROFILE=peak`, ~450 LLM dışı istek/sn) yalnızca staging'de ve kullanıcı onayıyla; otomatik ölçekleme doğrulaması da staging'de yapılır (maliyet). Kimlikli uçlar `ACCESS_TOKENS` (test hesapları) verilince ölçülür.
+**Sınırlar:** İlk tarama kimliksiz yüzeyi kapsar; yetkili tarama (test hesabı token'ı) ve öneri uçlarının yük testi (sahte LLM'li staging) F8 devamında.
+**Alternatif:** ZAP'ı yalnızca staging'e karşı çalıştırmak (PR'da geri bildirim yok); Testcontainers içinden ZAP (karmaşık); k6 Cloud (ücretli, veri dışarı çıkar).

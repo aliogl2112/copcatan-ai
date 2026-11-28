@@ -119,3 +119,37 @@ jobs:
           dotnet restore Copcatan.slnx
           dotnet list Copcatan.slnx package --vulnerable --include-transitive | tee vuln.txt
           if grep -q "has the following vulnerable packages" vuln.txt; then exit 1; fi
+
+  zap:
+    name: DAST (ZAP API taraması) ve k6 duman testi
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: API imajı
+        working-directory: backend
+        run: docker build --pull --build-context prompts=../prompts -t copcatan-api:ci .
+      - name: Geçici SQL + Redis + API (Development, geçici anahtarlar)
+        run: bash infra/dast/start-api.sh copcatan-api:ci 8080
+      - name: k6 duman testi (LLM dışı uçlar, p95 < 300 ms, hata < %1)
+        run: >-
+          docker run --rm --network host -v "$PWD/infra/k6:/scripts:ro"
+          grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+          run -e BASE_URL=http://127.0.0.1:8080 /scripts/api.js
+      # Yalnızca kimliksiz yüzey taranır (yetkili tarama F8 devamı); bulgu varsa iş kırılır, GitHub issue açılmaz.
+      - name: ZAP API taraması (OpenAPI)
+        uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
+        with:
+          target: http://localhost:8080/openapi/v1.json
+          format: openapi
+          rules_file_name: infra/dast/zap-rules.tsv
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: zap-api-scan
+      - name: API günlüğü (hata ayıklama)
+        if: failure()
+        run: docker logs dast-api 2>&1 | tail -n 80
+      - if: always()
+        run: bash infra/dast/stop-api.sh
