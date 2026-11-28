@@ -1,9 +1,9 @@
 # İlerleme
 ## Şu an
-Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 1057120 fix: Başlat/Durdur düğmesinin erişilebilirlik etiketi meşgul durumda takılmıyor; emülatör denemesi raporu
+Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 1692e6c chore: ZAP 10106 HTTP Only Site CI'da yerel http taraması nedeniyle gerekçeyle yok sayıldı
 Üzerinde çalışılan: PR #16-#18 main'e merge edildi; ücretsiz kalanlar (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
-1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Kimlikli ZAP taraması yapıldı (ADR-056), CI'da ilk koşu bekleniyor
+1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links.
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
 4. Kalan cihaz denemesi: Google girişiyle oturum, FLAG_SECURE, 402 → mağaza (backend açık); önizlemede "Daha flörtöz" sonrası kart etiketi "Mesafeli" kalıyor, incelenecek
@@ -14,6 +14,9 @@ Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 10
 9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
 10. Sonra: kullanım agregasyonunu Outbox'a bağlamak (ADR-057). Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 Repo public yapıldı, Actions çalışıyor; PR #19 CI ve Güvenlik yeşil (1692e6c)
+- 2026-11-28 CI hafifletildi: değişen yol filtresi (scripts/ci-changes.mjs), eşzamanlılık iptali, güvenlik taraması haftalık + main + PR (4eacffd, ADR-007 notu)
+- 2026-11-28 Kimlikli ZAP'ın bulduğu 500'ler düzeltildi: bozuk gövde her ortamda 400 invalid_request (ADR-058, 406 test, d353fe6); ZAP 10096 ve 10106 gerekçeyle IGNORE
 - 2026-11-28 PR #16, #17, #18 main'e merge edildi (CI Actions faturalandırma engelinde koşmadı, yerel testler yeşil)
 - 2026-11-28 RTDN void için EF Core Outbox + isteğe bağlı Azure Service Bus taşıyıcısı (ADR-057), 382 backend testi (5d0c213)
 - 2026-11-28 Emülatör denemesi (docs/cihaz-denemesi-2026-11-28.md): overlay akışları geçti; Google girişi, FLAG_SECURE, 402 denenmedi. Button erişilebilirlik etiketi düzeltildi (1057120)
@@ -50,7 +53,6 @@ Faz: F8/F9 ücretsiz kalanlar | Dal: feat/f10-ucretsiz-kalanlar | Son commit: 10
 - 2026-11-27 F5: `mobile/modules/overlay` yerel Expo modülü (Kotlin + Compose BOM 2026.09.00): mediaProjection foreground servis oturumu (yüzeysiz VirtualDisplay, dokununca tek kare, ≤1280 px, çubuk kırpma, EXIF yok, FLAG_SECURE siyah kare algılama, bayt sıfırlama, 15 dk boşta bitiş), Compose baloncuk + sonuç paneli (3 ton, düzenle/kopyala, tekrar üret + 4 ton, mod uyuşmazlık önerisi, skeleton, tapjacking koruması), debug önizleme / release "kullanılamıyor" kaynağı, `verifyNoSpinner` Gradle görevi; `npm run generate:native` ile strings.xml (tr/en) ve OverlayTokens.kt; JS: Başlat/Durdur, rıza ekranı, POST_NOTIFICATIONS, tercih senkronu, bellek içi access token köprüsü; ADR-027..030; 95 mobil + 17 Kotlin testi (56f63ce)
 - 2026-11-27 F5: `PATCH /v1/me/preferences` (dil, tema, mesaj dilini algıla; UserPreferences migration; /v1/me tercihleri döner), 268 backend testi (04a4b9d)
 ## Açık sorular / kullanıcıdan beklenenler
-- GitHub Actions 2026-11-28'de durdu: ödeme başarısız veya harcama limiti doldu (a1dc0ae CI'da koşmadı, yerelde geçti). Kullanıcı Billing & plans'tan çözmeli
 - Alan adı: copcatan.ai alınmış; kullanıcı copcatanai.com düşünüyor, sonra alacak. Gizlilik politikası ve hesap silme web sayfası buna bağlı
 - Azure staging kurulumu (ücretli) kullanıcı kararıyla ertelendi (2026-11-27). Bekleyen F8 işleri: staging dağıtımı, pik k6 + otomatik ölçekleme doğrulaması, Front Door Premium + WAF, API alan adı + sertifika pinleri + uzaktan pin kill-switch, Redis Entra kimliği, migration job, yetkili DAST. Gerekenler: Azure aboneliği, bütçe, alan adı
 - Ücretli testler (gerçek modelle eval, duman testi, token ölçümü) kullanıcı kararıyla en sona kaldı. Açık riskler: gerçek modelin yeni alanlara (turns, goal_applied, profil notları) şema uyumu, linter ret oranı (502 riski), konuşan ayrımı ve dokunma konumu doğruluğu, `claude-haiku-5-5` kimliği ve ADR-039 maliyet tahminleri. Önce `--ids/--limit` ile birkaç vakalık duman testi önerilir
