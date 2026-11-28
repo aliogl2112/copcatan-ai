@@ -131,14 +131,17 @@ jobs:
       - name: API imajı
         working-directory: backend
         run: docker build --pull --build-context prompts=../prompts -t copcatan-api:ci .
-      - name: Geçici SQL + Redis + API (Development, geçici anahtarlar)
+      - id: api
+        name: Geçici SQL + Redis + API (Development, geçici anahtarlar, DAST test kullanıcısı)
+        env:
+          DAST_TOKEN_FILE: ${{ runner.temp }}/dast-token
         run: bash infra/dast/start-api.sh copcatan-api:ci 8080
       - name: k6 duman testi (LLM dışı uçlar, p95 < 300 ms, hata < %1)
         run: >-
           docker run --rm --network host -v "$PWD/infra/k6:/scripts:ro"
           grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
           run -e BASE_URL=http://127.0.0.1:8080 /scripts/api.js
-      # Yalnızca kimliksiz yüzey taranır (yetkili tarama F8 devamı); bulgu varsa iş kırılır, GitHub issue açılmaz.
+      # Kimliksiz yüzey; bulgu varsa iş kırılır, GitHub issue açılmaz.
       - name: ZAP API taraması (OpenAPI)
         uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
         with:
@@ -148,6 +151,32 @@ jobs:
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-api-scan
+      # Kimlikli tarama (ADR-056): token koşuya özel anahtarla CI içinde üretilir (gerçek hesap/sır yok), ömrü 1 saat.
+      # Hesap silme (DELETE /v1/me) belgeden çıkarılır; zarf/Integrity isteyen öneri uçları 400 ile reddeder, yine taranır.
+      - id: auth
+        name: Kimlikli tarama hazırlığı (token + OpenAPI)
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        env:
+          DAST_TOKEN_FILE: ${{ runner.temp }}/dast-token
+        run: |
+          token="$(cat "$DAST_TOKEN_FILE")"
+          echo "::add-mask::${token}"
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer ${token}" >> "$GITHUB_ENV"
+          rm -f "$DAST_TOKEN_FILE"
+          node infra/dast/auth-openapi.mjs http://localhost:8080 > zap-openapi-auth.json
+      - name: ZAP API taraması (OpenAPI, kimlikli)
+        if: ${{ !cancelled() && steps.auth.outcome == 'success' }}
+        uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
+        env:
+          ZAP_AUTH_HEADER: Authorization
+          ZAP_AUTH_HEADER_SITE: localhost
+        with:
+          target: zap-openapi-auth.json
+          format: openapi
+          rules_file_name: infra/dast/zap-rules.tsv
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: zap-api-scan-auth
       - name: API günlüğü (hata ayıklama)
         if: failure()
         run: docker logs dast-api 2>&1 | tail -n 80
