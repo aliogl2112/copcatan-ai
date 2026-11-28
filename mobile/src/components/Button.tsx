@@ -26,11 +26,14 @@ export function Button({ label, onPress, variant = 'primary', disabled, pending,
         ? theme.colors.surface2
         : 'transparent';
   const tone = variant === 'primary' ? 'onPrimary' : 'primary';
+  const text = pending ? t('common.preparing') : label;
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      // Android'de busy true→false sonrası içerik açıklaması "meşgul" olarak takılı kalıyordu; etiket açıkça verilir.
+      accessibilityLabel={text}
       accessibilityState={{ disabled: inactive, busy: Boolean(pending) }}
       disabled={inactive}
       onPress={onPress}
@@ -45,7 +48,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, pending,
       ]}
     >
       <AppText variant="label" tone={tone}>
-        {pending ? t('common.preparing') : label}
+        {text}
       </AppText>
     </Pressable>
   );
