@@ -8,6 +8,7 @@
 4. **Yaş beyanı yanlış hesap kapatma (PR #18 içinde, ADR-054):** Sunucu yöneticisi komutu `account-close-underage <userId>`.
 
 **Senden beklenen:**
+- **GitHub Actions durdu:** a1dc0ae'deki işler başlatılmadı. GitHub ödemenin başarısız olduğunu veya harcama limitinin dolduğunu söylüyor (Settings → Billing & plans). Bu commit yalnızca yerelde test edildi; c388523'e kadar CI ve Güvenlik yeşil.
 - **Merge:** #16 → #17 → #18 sırasıyla. Otomatik mod merge'e izin vermedi.
 - **#18'in tabanı:** #17 merge edilince main'e çevir.
 - **Cihazda deneme:** `.env` içine `EXPO_PUBLIC_SUGGESTION_SOURCE=remote`. Yerel sunucu gerçek modele giderse ücretli olur.
