@@ -24,6 +24,7 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 builder.AddCopcatanObservability();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
+builder.Services.AddCopcatanBadRequestHandling();
 builder.Services.AddOpenApi();
 builder.Services.AddCopcatanForwardedHeaders(builder.Configuration);
 builder.Services.AddCopcatanDatabase(builder.Configuration);
@@ -66,10 +67,11 @@ if (args.Any(a => a is CreditAdminCommand.ListVerb or CreditAdminCommand.Unblock
 }
 
 app.UseCopcatanForwardedHeaders();
+// İstek logu exception handler'ın dışında: istemci hatasına çevrilen istisna 400 olarak loglanır, 500 değil (ADR-058).
+app.UseCopcatanRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSecurityHeaders();
-app.UseCopcatanRequestLogging();
 
 // Sıra: uç gövde limiti → kimlik → rate limit (kullanıcı boyutu için kimlik gerekir) → Play Integrity (dış çağrı, sınırdan sonra) → yetki.
 app.UseRouting();

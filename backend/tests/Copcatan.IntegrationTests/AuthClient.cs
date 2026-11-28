@@ -98,9 +98,12 @@ public sealed class AuthClient(HttpClient http)
         return await http.SendAsync(request, ct);
     }
 
-    public async Task<HttpResponseMessage> PatchRawAsync(string path, string json, string accessToken, CancellationToken ct)
+    public Task<HttpResponseMessage> PatchRawAsync(string path, string json, string accessToken, CancellationToken ct) =>
+        SendRawAsync(HttpMethod.Patch, path, json, accessToken, ct);
+
+    public async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, string json, string accessToken, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Patch, new Uri(path, UriKind.Relative))
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative))
         {
             Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
         };
