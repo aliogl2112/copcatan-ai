@@ -234,6 +234,13 @@
     "exportShared": "Verilerin paylaşım için hazırlandı.",
     "exportRateLimited": "Kısa sürede çok fazla istek yapıldı. Biraz sonra tekrar dene.",
     "exportTooLarge": "Verin paylaşım sayfasıyla gönderilemeyecek kadar büyük. Destek ekibimize yazarsan sana başka yoldan iletiriz.",
-    "exportFailed": "Verilerin alınamadı. Bağlantını kontrol edip tekrar dene."
+    "exportFailed": "Verilerin alınamadı. Bağlantını kontrol edip tekrar dene.",
+    "deleteTitle": "Hesabımı sil",
+    "deleteBody": "Hesabını silmek istersen talebin hemen alınır, tüm cihazlarda oturumun kapanır. Hesabın ve verilerin en geç 30 gün içinde kalıcı olarak silinir. Silmeden önce verilerinin kopyasını yukarıdan indirebilirsin.",
+    "delete": "Hesabımı sil",
+    "deleteConfirm": "Kalan mesaj hakların kullanılamaz hale gelir ve silme tamamlanana kadar bu Google hesabıyla giriş yapamazsın. Satın alma kayıtları yasal yükümlülük nedeniyle kimliğinle bağı kesilerek saklanır. Emin misin?",
+    "deleteYes": "Evet, hesabımı sil",
+    "deleteCancel": "Vazgeç",
+    "deleteFailed": "Silme talebin gönderilemedi. Bağlantını kontrol edip tekrar dene."
   }
 }

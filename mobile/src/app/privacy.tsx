@@ -18,6 +18,7 @@ import {
   type ConsentType,
 } from '../overlay/consent';
 import { useOverlaySession } from '../overlay/overlaySession';
+import { DeleteAccountSection } from '../privacy/DeleteAccountSection';
 import { ExportSection } from '../privacy/ExportSection';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -30,6 +31,7 @@ const CONSENT_TEXT = {
 /**
  * Gizlilik ve verilerim (§8, ADR-048, ADR-050): rızaların durumu sunucudan okunur, her biri ayrı geri çekilir,
  * eksik rıza varsa Üret'in çalışmayacağı ve yeniden verme yolu gösterilir. Geri çekme öncesi onay istenir.
+ * Veri dışa aktarma ve hesap silme de buradadır.
  */
 export default function PrivacyScreen() {
   const { t, i18n } = useTranslation();
@@ -171,6 +173,7 @@ export default function PrivacyScreen() {
       <AppText tone="muted">{t('privacy.consentsIntro')}</AppText>
       {renderConsents()}
       <ExportSection />
+      <DeleteAccountSection />
     </Screen>
   );
 }

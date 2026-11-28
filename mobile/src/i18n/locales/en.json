@@ -234,6 +234,13 @@
     "exportShared": "Your data is ready to share.",
     "exportRateLimited": "Too many requests in a short time. Try again a bit later.",
     "exportTooLarge": "Your data is too large to send through the share sheet. Contact our support team and we’ll send it another way.",
-    "exportFailed": "Couldn’t get your data. Check your connection and try again."
+    "exportFailed": "Couldn’t get your data. Check your connection and try again.",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "If you delete your account, we receive the request right away and sign you out on every device. Your account and data are permanently deleted within 30 days at the latest. You can download a copy of your data above before deleting.",
+    "delete": "Delete my account",
+    "deleteConfirm": "Your remaining message credits become unusable, and you can’t sign in with this Google account until deletion is complete. Purchase records are kept for legal reasons, with the link to your identity removed. Are you sure?",
+    "deleteYes": "Yes, delete my account",
+    "deleteCancel": "Cancel",
+    "deleteFailed": "Couldn’t send your deletion request. Check your connection and try again."
   }
 }

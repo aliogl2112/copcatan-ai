@@ -6,7 +6,8 @@ import * as overlay from '../modules/overlay';
 import { ApiError } from '../src/api/http';
 import CaptureConsentScreen from '../src/app/capture-consent';
 import PrivacyScreen from '../src/app/privacy';
-import { authorizedRequest } from '../src/auth/authApi';
+import { authorizedRequest, requestAccountDeletion } from '../src/auth/authApi';
+import { useSession } from '../src/auth/session';
 import { changeLanguage } from '../src/i18n';
 import {
   CAPTURE_CONSENT_VERSION,
@@ -25,9 +26,11 @@ jest.mock('expo-router', () => ({
 
 jest.mock('../src/auth/authApi', () => ({
   authorizedRequest: jest.fn(),
+  requestAccountDeletion: jest.fn(),
 }));
 
 const request = jest.mocked(authorizedRequest);
+const requestDeletion = jest.mocked(requestAccountDeletion);
 
 const all = (): ConsentsStatus => ({
   requiredVersion: CAPTURE_CONSENT_VERSION,
@@ -213,5 +216,48 @@ describe('Verilerimi indir (§8, ADR-050)', () => {
     await fireEvent.press(screen.getByTestId('privacy-export'));
     expect(await screen.findByTestId('privacy-export-result')).toHaveTextContent(/büyük/);
     expect(share).not.toHaveBeenCalled();
+  });
+});
+
+describe('Hesabımı sil (§8, ADR-047, ADR-051)', () => {
+  beforeEach(() => {
+    serve(all());
+    useSession.setState({ status: 'signedIn' });
+  });
+
+  it('iki adımlı onaydan sonra talep gönderir, oturumu kapatır ve hesaba bağlı yerel durumu siler', async () => {
+    requestDeletion.mockResolvedValue(undefined);
+    kv.setString(prefKeys.preferencesSyncPending, '1');
+    useOverlaySession.setState({ status: 'active' });
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-delete-start'));
+    expect(requestDeletion).not.toHaveBeenCalled();
+    expect(screen.getByTestId('privacy-delete')).toHaveTextContent(/30 gün/);
+    await fireEvent.press(screen.getByTestId('privacy-delete-confirm'));
+
+    await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
+    expect(requestDeletion).toHaveBeenCalledTimes(1);
+    expect(overlay.stopSession).toHaveBeenCalled();
+    expect(hasCaptureConsent()).toBe(false);
+    expect(kv.getString(prefKeys.preferencesSyncPending)).toBeUndefined();
+  });
+
+  it('vazgeçince talep gitmez', async () => {
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-delete-start'));
+    await fireEvent.press(screen.getByTestId('privacy-delete-cancel'));
+    expect(screen.getByTestId('privacy-delete-start')).toBeTruthy();
+    expect(requestDeletion).not.toHaveBeenCalled();
+  });
+
+  it('talep gönderilemezse hata gösterir, oturum ve yerel durum kalır', async () => {
+    requestDeletion.mockRejectedValue(new Error('network'));
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-delete-start'));
+    await fireEvent.press(screen.getByTestId('privacy-delete-confirm'));
+
+    expect(await screen.findByTestId('privacy-delete-failed')).toHaveTextContent(/gönderilemedi/);
+    expect(useSession.getState().status).toBe('signedIn');
+    expect(hasCaptureConsent()).toBe(true);
   });
 });

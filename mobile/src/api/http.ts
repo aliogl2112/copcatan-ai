@@ -85,5 +85,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (response.status === 204) {
     return undefined as T;
   }
-  return (await response.json()) as T;
+  // 202 Accepted gibi gövdesiz başarılı yanıtlar (ör. `DELETE /v1/me`) JSON ayrıştırmasında patlamaz.
+  const text = await response.text();
+  return (text === '' ? undefined : JSON.parse(text)) as T;
 }

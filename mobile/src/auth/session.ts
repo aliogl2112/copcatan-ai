@@ -7,7 +7,8 @@ import {
   markAgeGateReported,
   readAgeGateState,
 } from '../ageGate/ageGateStore';
-import { reportAgeGateDenied, signInWithGoogle, signOut } from './authApi';
+import { kv, prefKeys } from '../storage/kv';
+import { reportAgeGateDenied, requestAccountDeletion, signInWithGoogle, signOut } from './authApi';
 import { loadTokens } from './tokenStore';
 
 /**
@@ -22,6 +23,8 @@ type SessionState = {
   submitAge: (adult: boolean) => Promise<void>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Hesap silme talebi; sunucu kabul etmezse hata fırlatır, oturum açık kalır. */
+  deleteAccount: () => Promise<void>;
   /** Refresh başarısız olunca (oturum düştü). */
   expire: () => void;
 };
@@ -75,6 +78,16 @@ export const useSession = create<SessionState>((set) => ({
     // Çıkışta baloncuk oturumu da biter.
     stopSession();
     await signOut();
+    set({ status: 'signedOut' });
+  },
+
+  async deleteAccount() {
+    await requestAccountDeletion();
+    stopSession();
+    // Hesaba bağlı yerel durum gider; yaş onayı, dil ve tema cihazındır, kalır.
+    kv.remove(prefKeys.captureConsentVersion);
+    kv.remove(prefKeys.consentSyncPending);
+    kv.remove(prefKeys.preferencesSyncPending);
     set({ status: 'signedOut' });
   },
 

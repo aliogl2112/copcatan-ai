@@ -1,7 +1,7 @@
 # İlerleme
 ## Şu an
 Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son commit: bu commit
-Üzerinde çalışılan: F9 ücretsiz kısım: hesap silme, rıza, Bildir, veri envanteri/Data Safety, Ayarlar'da rıza geri çekme ve veri dışa aktarma tamam; taslak PR #17. Kalan F9: uygulama içi "Hesabı sil" düğmesi (uç var, mobil arayüz yok), aydınlatma metni ve gizlilik politikası (veri sorumlusu bilgisi + hukukçu), hesap silme web sayfası ve canlı URL'ler (alan adı), Play beyan metinleri ve demo video senaryosu (`docs/play/`), mağaza metinleri, ikon/görseller, closed test
+Üzerinde çalışılan: F9 ücretsiz kısım: hesap silme, rıza, Bildir, veri envanteri/Data Safety, Ayarlar'da rıza geri çekme, veri dışa aktarma ve uygulama içi hesap silme tamam; taslak PR #17. Kalan F9: aydınlatma metni ve gizlilik politikası (veri sorumlusu bilgisi + hukukçu), hesap silme web sayfası ve canlı URL'ler (alan adı), Play beyan metinleri ve demo video senaryosu (`docs/play/`), mağaza metinleri, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
 1. F8 Sertleştirme ve ölçek (PRODUCT_PROMPT §5, §8, §12): sertifika pinleme, MASVS L2 kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
@@ -14,6 +14,7 @@ Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son co
 9. F9 Play hazırlığı, sonra F7 Spotlight Tour (ADR-043; §9 adımları güncel panele göre 9 adım)
 10. Sonra: kalıcı hesap silme job'ı (30 gün, F9; Play aboneliği iptal hatırlatması), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN için Outbox + Service Bus (ADR-008, F8); KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 F9: Gizlilik ve verilerim ekranına iki adımlı "Hesabımı sil" (DELETE /v1/me; başarıda baloncuk durur, token ve hesaba bağlı yerel durum silinir, giriş ekranına dönülür; hata olursa oturum kalır); `http.ts` 202 boş gövde düzeltmesi; ADR-051; Jest 131
 - 2026-11-28 F9 veri dışa aktarma (ADR-050): `IAccountDataExporter` modül bölümleri (identity, credits, consents, suggestions, usage), `GET /v1/me/export` tek JSON (sır/token özeti/blind index/ham cihaz kimliği yok), `data-export` saatte 3, denetim kaydı; mobil Gizlilik ekranında "Verilerimi indir" (RN `Share`, diske yazılmaz, 500 bin karakter sınırı). `docs/privacy/veri-envanteri.md` ve `docs/play/data-safety.md` kullanıcı hakları güncellendi. 347 backend, 126 Jest testi
 - 2026-11-28 F9 rıza geri çekme arayüzü: Ayarlar → Gizlilik ve verilerim; üç rıza sunucudan okunur (skeleton), onayla tek tek geri çekilir (yerel onay silinir, açık baloncuk kapanır), eksik rıza ve Üret uyarısı, `capture-consent?mode=grant` ile oturum başlatmadan yeniden verme (a95f3e8)
 - 2026-11-27 F9 belgeler (taslak, hukukçu onayı): `docs/privacy/veri-envanteri.md` (işlenen/saklanan veri, amaç, dayanak, saklama, alıcılar, haklar), `docs/play/data-safety.md` (Play Data Safety yanıt taslağı)
@@ -71,7 +72,7 @@ Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son co
 - gh girişi yapıldı (aliogl2112, keyring).
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 ## Tuzaklar (tekrar düşülmesin)
-- Rıza ve dışa aktarma metinlerindeki "Hesabı sil" yolu henüz mobilde yok; belgelerde açık iş olarak işaretli, yayından önce eklenmeli
+- Gövdesiz başarılı yanıt (202) `http.ts` içinde JSON diye ayrıştırılmaz; yeni uçlarda boş gövde dönerken buna güvenilebilir (ADR-051)
 - i18n anahtar testi (`__tests__/i18n-keys.test.ts`) yeni üst düzey ad alanını regex listesine ister (ör. `privacy`)
 - Model çıktı şeması `OutputSchemas.Analyze` alan eklenince test sahteleri (`EngineTests.Output`, `FakeModelClient`) de güncellenmeli; yoksa tüm analiz testleri "deneme hakkı bitti" ile düşer. Aynı önerileri ikinci kez döndüren sahte model linter'ın son açılış tekrar kuralına takılır.
 - Gerçek cihaz: `mobile/.env` `EXPO_PUBLIC_API_BASE_URL=http://localhost:5000` + `adb reverse tcp:5000 tcp:5000` ve `tcp:8081` (10.0.2.2 yalnızca emülatör). Telefon arm64: `./gradlew :app:installDebug -PreactNativeArchitectures=arm64-v8a --max-workers=2` (paralel C++ derlemesi Windows 1450 hatası verebilir). MIUI'de "USB ile yükle" ve "USB hata ayıklama (Güvenlik ayarları)" açık olmalı. `.env` değişince Metro `--clear` ile yeniden başlatılır.

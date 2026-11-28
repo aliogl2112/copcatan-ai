@@ -8,6 +8,7 @@ import {
   authorizedRequest,
   refreshTokens,
   reportAgeGateDenied,
+  requestAccountDeletion,
   SessionExpiredError,
   signInWithGoogle,
   signOut,
@@ -191,6 +192,28 @@ describe('token yenileme (ADR-014)', () => {
     await signOut();
     resetTokenMemory();
     await expect(loadTokens()).resolves.toBeNull();
+  });
+});
+
+describe('hesap silme talebi (ADR-051)', () => {
+  it('DELETE /v1/me kabul edilince yerel token’ları siler', async () => {
+    await saveTokens(tokenBody(1));
+    responder = () => json(202, undefined);
+    await requestAccountDeletion();
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0]!.url).pathname).toBe('/v1/me');
+    expect(calls[0]?.init.method).toBe('DELETE');
+    expect(header(calls[0], 'Authorization')).toBe('Bearer access-1');
+    resetTokenMemory();
+    await expect(loadTokens()).resolves.toBeNull();
+  });
+
+  it('talep sunucuya ulaşmazsa hata fırlatır ve oturum açık kalır', async () => {
+    await saveTokens(tokenBody(1));
+    responder = () => json(500, { code: 'unexpected' });
+    await expect(requestAccountDeletion()).rejects.toBeInstanceOf(ApiError);
+    resetTokenMemory();
+    await expect(loadTokens()).resolves.not.toBeNull();
   });
 });
 
