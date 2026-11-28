@@ -23,3 +23,10 @@
 6. Emülatör denemesi raporu: `docs/cihaz-denemesi-2026-11-28.md`.
 7. Play Age Signals kullanıcı kararıyla atlandı.
 8. Kimlikli ZAP gerçek açık buldu (bozuk gövdeye 500), düzeltildi (ADR-058).
+
+## Ücretsiz tamamlama (2026-11-28)
+
+1. PR #19 main'e merge edildi.
+2. Ücretli kurulum listesi: `docs/ucretli-kurulum.md`.
+3. Önizleme etiket hatası düzeltildi (56e9735).
+4. Girişli cihaz denemesi için worktree'ye `mobile/.env` kopyalanmalı.
