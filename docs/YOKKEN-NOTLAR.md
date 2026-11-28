@@ -12,3 +12,10 @@
 - **Merge:** #16 → #17 → #18 sırasıyla. Otomatik mod merge'e izin vermedi.
 - **#18'in tabanı:** #17 merge edilince main'e çevir.
 - **Cihazda deneme:** `.env` içine `EXPO_PUBLIC_SUGGESTION_SOURCE=remote`. Yerel sunucu gerçek modele giderse ücretli olur.
+
+## Analyze mode ve kimlikli ZAP (2026-11-28)
+
+1. Analyze `mode` alanı backend'de prompt ipucu olarak kullanılıyor (ADR-055); image, chat, profile dışındaki değerler yok sayılır.
+2. Kimlikli ZAP taraması eklendi (ADR-056). Actions açılınca ilk koşuda kontrol edilmeli.
+3. PR #16 taslak (draft). "Hazır" yapıp merge etme girişimini otomatik mod izin sınıflandırıcısı reddetti. Merge'i senin yapman gerekiyor: #16 → #17 → #18.
+4. F7'ye başlanmadı (onayın bekleniyor).

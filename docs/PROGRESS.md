@@ -1,9 +1,9 @@
 # İlerleme
 ## Şu an
-Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: feat/real-suggestion-client (PR #18, taban feat/f9-play-prep) | Son commit: bu commit
+Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: feat/real-suggestion-client (PR #18, taban feat/f9-play-prep) | Son commit: 8a27b98 feat: DAST'a kimlikli ZAP API taraması eklendi
 Üzerinde çalışılan: gerçek öneri istemcisi (ADR-053). F7 Spotlight Tour yalnızca kullanıcı onayıyla, uygulama bitince. Kalan F9 (kullanıcı/alan adı/hukukçu bekler): aydınlatma metni ve gizlilik politikası, hesap silme web sayfası ve canlı URL'ler, demo video çekimi, inceleme test hesabı, ikon/görseller, closed test
 ## Sıradaki (öncelik sırasıyla)
-1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Ücretsiz ama ertelendi: yetkili ZAP taraması (test token'ı ile)
+1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Kimlikli ZAP taraması yapıldı (ADR-056), CI'da ilk koşu bekleniyor
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
 4. Cihaz denemesi (emülatör, debug, ücretsiz önizleme kaynağı): F6.2/F6.3 overlay (hedef ve amaç, donmuş karede mesaj seçimi, "Son mesaj karşı taraftan mı?", 402 → mağaza, Profil modu Ekran ekle + Üret) ve F5 kalanları: yeni elle yaş alanı ve bilgi ikonu, önizleme uyarısı, ton düğmeleri, FLAG_SECURE mesajı, bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
@@ -14,6 +14,8 @@ Faz: F8 + F9 ücretsiz kısımları bitti, merge bekliyor (PR #16, #17) | Dal: f
 9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
 10. Sonra: Play Age Signals; RTDN ve kullanım agregasyonu için Outbox + Service Bus (ADR-008, infra)
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 analyze mode alanı prompt ipucu (image|chat|profile allowlist, bilinmeyen yok sayılır), ADR-055, 365 backend testi geçti (5116fff)
+- 2026-11-28 Kimlikli ZAP API taraması (CI içinde basılan ES256 test token'ı, DELETE /v1/me hariç), ADR-056; ZAP yerelde koşturulmadı, Actions faturalandırma engelinde (8a27b98)
 - 2026-11-28 §4.6 yaş beyanı yanlış çıkan hesap kapatma: yönetici komutu `account-close-underage <userId>` (Google hesabı + cihazlar yaş kilidine, silme talebi, oturumlar iptal, PII'siz denetim), ADR-054, entegrasyon testi
 - 2026-11-28 Gerçek öneri istemcisi (ADR-053, PR #18): native zarf v1 (JCA, bağımlılık yok), imzalı zarf anahtarı (release'te zorunlu), analyze/refine/correct_speaker/profil/feedback/reports, Integrity token'ı JS köprüsüyle istek özetinden; Node vektörüyle C# + Kotlin uyum testi. Backend 349, Jest 141
 - 2026-11-28 F9: `docs/play/izin-beyanlari.md` (mediaProjection ön plan hizmeti TR/EN beyanı, SYSTEM_ALERT_WINDOW açıklaması, prominent disclosure, hedef kitle/derecelendirme/AI içerik notları), `demo-video.md` (8 sahne, çekim kuralları), `magaza-metinleri.md` (TR/EN başlık, kısa ve tam açıklama, karakter sayıları, ekran görüntüsü planı)

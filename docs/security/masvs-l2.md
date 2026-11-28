@@ -76,7 +76,7 @@ Kapsam: Android uygulaması (`mobile/`) ve API (`backend/`). Standartlar: OWASP 
 | API1 BOLA / API5 BFLA | Var | Sahiplik kontrolleri, token kullanıcı + cihaz AAD'li (context/profile token) |
 | API4 kaynak tüketimi | Var | Rate limit (kullanıcı/cihaz), gövde limitleri, LLM bulkhead + 429/Retry-After, günlük sınır |
 | API8 yanlış yapılandırma | Var | Güvenlik başlıkları (HSTS, CSP, nosniff, frame-ancestors), CORS kapalı, OpenAPI yalnızca Development |
-| DAST | Var | ZAP API taraması CI'da, bulguda kırılır (ADR-045); yetkili tarama açık |
+| DAST | Var | ZAP API taraması CI'da, bulguda kırılır (ADR-045); kimlikli ZAP taraması security.yml'e eklendi (ADR-056), CI'da ilk koşusu bekleniyor |
 | Yük ve p95 | Kısmen | k6 duman testi CI'da; pik profili ve otomatik ölçekleme staging'de (onay ve maliyet) |
 | LLM01 prompt enjeksiyonu | Var | Ekran metni güvenilmez veri, etiket kaçışı, şema doğrulama, red-team seti |
 | LLM02/06 hassas veri / aşırı yetki | Var | Modelin araç/ağ/sır erişimi yok; çıktı sunucuda doğrulanır |
