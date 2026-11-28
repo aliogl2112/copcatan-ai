@@ -110,17 +110,21 @@ internal object EnvelopeCipher {
   fun open(key: ByteArray, iv: String, ct: String, aad: ByteArray): ByteArray {
     val ivBytes = B64.decode(iv)
     require(ivBytes.size == IV_LENGTH) { "Zarf biçimi geçersiz" }
-    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-    cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, ivBytes))
-    cipher.updateAAD(aad)
-    return cipher.doFinal(B64.decode(ct))
+    return gcm(Cipher.DECRYPT_MODE, key, ivBytes, B64.decode(ct), aad)
   }
 
-  internal fun encrypt(key: ByteArray, iv: ByteArray, plaintext: ByteArray, aad: ByteArray): ByteArray {
-    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-    cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
+  internal fun encrypt(key: ByteArray, iv: ByteArray, plaintext: ByteArray, aad: ByteArray): ByteArray =
+    gcm(Cipher.ENCRYPT_MODE, key, iv, plaintext, aad)
+
+  /**
+   * Tek GCM noktası. IV tekrarı olamaz: anahtar her istekte geçici ECDH'den yeniden türetilir ve her anahtarla
+   * yalnızca bir kez (istek veya yanıt) şifreleme yapılır; IV ayrıca SecureRandom'dan gelir (ADR-053).
+   */
+  private fun gcm(mode: Int, key: ByteArray, iv: ByteArray, input: ByteArray, aad: ByteArray): ByteArray {
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding") // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection
+    cipher.init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv)) // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection
     cipher.updateAAD(aad)
-    return cipher.doFinal(plaintext)
+    return cipher.doFinal(input)
   }
 
   /** HKDF-SHA256 (RFC 5869), 32 bayt çıktı: tek genişletme bloğu yeterli. */
