@@ -220,7 +220,7 @@
     "crossBorder": "Yurt dışına aktarım",
     "crossBorderBody": "İşleme için verinin yurt dışındaki yapay zekâ sağlayıcımıza aktarılması.",
     "grantedAt": "Verildi: {{date}}",
-    "withdrawn": "Geri çekildi",
+    "withdrawn": "Verili değil",
     "withdraw": "Rızayı geri çek",
     "withdrawConfirm": "Geri çekersen Üret çalışmaz ve açık baloncuk kapanır. Emin misin?",
     "withdrawYes": "Evet, geri çek",

@@ -14,6 +14,7 @@ Faz: Ücretsiz tamamlama | Dal: feat/f10b-tamamlama | Son commit: b20e5fe docs: 
 9. F7 Spotlight Tour: yalnızca kullanıcı onayıyla, uygulama tamamen bitince (ADR-043)
 10. Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 Girişli emülatör denemesi: Google girişi, hak geçmişi, gizlilik, mağaza hata durumu, dil/tema, overlay önizleme geçti; 402 ve FLAG_SECURE denenmedi. Gizlilikte verilmemiş rıza "Verili değil" etiketi
 - 2026-11-28 PR #19 main'e merge edildi
 - 2026-11-28 Önizlemede ton düzeltme sonrası kart etiketi yeni tona geçiyor (56e9735)
 - 2026-11-28 Ücretli kurulum kontrol listesi docs/ucretli-kurulum.md + üretim ayar kapısı: API Production'da eksik ayarla açılmaz, release derleme COPCATAN_RELEASE=1 ile eksikte durur (ADR-059, 411 test, 544b83b)
@@ -130,3 +131,4 @@ Faz: Ücretsiz tamamlama | Dal: feat/f10b-tamamlama | Son commit: b20e5fe docs: 
 - Play Integrity ara katmanı kimliksiz isteği (anonim olmayan uçta) Google'a göndermeden geçirir; yetkilendirme 401 döner.
 - Semgrep `unsafe-path-combine`: metot parametresinden gelen kök `Path.Combine` ile `File.*` çağrısına giderse bloklar; yolu `GetFullPath` ile çözüp köke bağlılığını denetleyen yardımcı kullan. Yerel tarama: `docker run semgrep/semgrep:1.187.0 semgrep scan --config p/default --no-git-ignore` (worktree'de git modu çalışmaz).
 - Debug derlemede "Yakındaki cihazlar" (ACCESS_LOCAL_NETWORK) reddedilirse Metro paketi yüklenmez; release etkilenmez
+- Emülatörde yerel API için `adb reverse tcp:5000 tcp:5000` gerekir; yoksa "Sunucuya ulaşılamadı" (Expo yalnızca Metro portunu yönlendirir)

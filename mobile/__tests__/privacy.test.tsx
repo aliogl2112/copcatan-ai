@@ -97,7 +97,7 @@ describe('Gizlilik ekranı: rıza geri çekme (§8, ADR-048)', () => {
     await fireEvent.press(screen.getByTestId('consent-ai_processing-confirm'));
 
     await waitFor(() =>
-      expect(screen.getByTestId('consent-ai_processing-status')).toHaveTextContent('Geri çekildi'),
+      expect(screen.getByTestId('consent-ai_processing-status')).toHaveTextContent('Verili değil'),
     );
     expect(request).toHaveBeenCalledWith('/v1/me/consents/ai_processing', { method: 'DELETE' });
     expect(screen.getByTestId('consent-missing')).toHaveTextContent(/Yapay zekâ ile işleme/);
@@ -134,7 +134,7 @@ describe('Gizlilik ekranı: rıza geri çekme (§8, ADR-048)', () => {
     await renderWithProviders(<PrivacyScreen />);
     expect(await screen.findByTestId('consent-missing')).toBeTruthy();
     expect(screen.getByTestId('consent-cross_border_transfer-status')).toHaveTextContent(
-      'Geri çekildi',
+      'Verili değil',
     );
   });
 

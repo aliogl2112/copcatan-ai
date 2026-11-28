@@ -220,7 +220,7 @@
     "crossBorder": "Transfer abroad",
     "crossBorderBody": "Transferring the data to our AI provider abroad for processing.",
     "grantedAt": "Given: {{date}}",
-    "withdrawn": "Withdrawn",
+    "withdrawn": "Not granted",
     "withdraw": "Withdraw consent",
     "withdrawConfirm": "If you withdraw, Generate stops working and the open bubble closes. Are you sure?",
     "withdrawYes": "Yes, withdraw",
