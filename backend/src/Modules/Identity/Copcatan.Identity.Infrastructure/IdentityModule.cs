@@ -1,5 +1,6 @@
 using Copcatan.BuildingBlocks;
 using Copcatan.BuildingBlocks.Persistence;
+using Copcatan.BuildingBlocks.Security.Cryptography;
 using Copcatan.Identity.Application.Auth;
 using Copcatan.Identity.Infrastructure.Auth;
 using Copcatan.Identity.Infrastructure.Endpoints;
@@ -7,6 +8,7 @@ using Copcatan.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Copcatan.Identity.Infrastructure;
 
@@ -20,6 +22,9 @@ public sealed class IdentityModule : IModule
         services.AddOptions<GoogleAuthOptions>()
             .Bind(configuration.GetSection(GoogleAuthOptions.SectionName))
             .Validate(o => o.NonceLifetime > TimeSpan.Zero && o.NonceLifetime <= TimeSpan.FromMinutes(10), "GoogleAuth:NonceLifetime 0-10 dk olmalı.")
+            .Validate<IHostEnvironment>(
+                (o, env) => SecurityEnvironment.AllowsEphemeralKeys(env) || o.ClientIds.Any(id => !string.IsNullOrWhiteSpace(id)),
+                "GoogleAuth:ClientIds tanımlı değil (Google Web client ID; docs/ucretli-kurulum.md).")
             .ValidateOnStart();
         services.AddHttpClient(GoogleOidcSigningKeyProvider.HttpClientName);
         services.AddSingleton<IGoogleSigningKeyProvider, GoogleOidcSigningKeyProvider>();

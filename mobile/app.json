@@ -51,7 +51,8 @@
           }
         }
       ],
-      "./plugins/networkSecurity"
+      "./plugins/networkSecurity",
+      "./plugins/releaseConfig"
     ]
   }
 }

@@ -1,14 +1,8 @@
 using Copcatan.Api.Hosting;
 using Copcatan.Api.Observability;
-using Copcatan.BuildingBlocks.Caching;
-using Copcatan.BuildingBlocks.Credits;
 using Copcatan.BuildingBlocks.Http;
-using Copcatan.BuildingBlocks.Persistence;
-using Copcatan.BuildingBlocks.Security.Cryptography;
-using Copcatan.BuildingBlocks.Security.Envelope;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
-using Copcatan.BuildingBlocks.Security.Tokens;
 using Copcatan.Identity.Infrastructure.Admin;
 using Copcatan.Subscriptions.Infrastructure.Billing;
 
@@ -22,23 +16,7 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 });
 
 builder.AddCopcatanObservability();
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddProblemDetails();
-builder.Services.AddCopcatanBadRequestHandling();
-builder.Services.AddOpenApi();
-builder.Services.AddCopcatanForwardedHeaders(builder.Configuration);
-builder.Services.AddCopcatanDatabase(builder.Configuration);
-builder.Services.AddCopcatanRedis(builder.Configuration);
-builder.Services.AddCopcatanFieldEncryption(builder.Configuration, builder.Environment);
-builder.Services.AddCopcatanAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddCopcatanRateLimiting(builder.Configuration);
-builder.Services.AddCopcatanPlayIntegrity(builder.Configuration, builder.Environment);
-builder.Services.AddCopcatanEnvelope(builder.Configuration, builder.Environment);
-builder.Services.AddCopcatanCredits(builder.Configuration, builder.Environment);
-foreach (var module in ModuleCatalog.All)
-{
-    module.Register(builder.Services, builder.Configuration);
-}
+builder.Services.AddCopcatanApiServices(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
