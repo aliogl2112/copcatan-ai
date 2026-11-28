@@ -136,6 +136,13 @@ export default function SettingsScreen() {
           {t(RESTORE_MESSAGE[restoreResult])}
         </AppText>
       ) : null}
+      <AppText variant="heading">{t('privacy.title')}</AppText>
+      <Button
+        testID="settings-privacy"
+        variant="secondary"
+        label={t('settings.privacy')}
+        onPress={() => router.push('/privacy')}
+      />
       <Checkbox
         testID="detect-message-language"
         label={t('settings.detectMessageLanguage')}

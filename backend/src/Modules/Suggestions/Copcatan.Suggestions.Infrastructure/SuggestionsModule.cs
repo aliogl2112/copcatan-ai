@@ -1,4 +1,5 @@
 using Copcatan.BuildingBlocks;
+using Copcatan.BuildingBlocks.Accounts;
 using Copcatan.BuildingBlocks.Persistence;
 using Copcatan.BuildingBlocks.Security.Cryptography;
 using Copcatan.Suggestions.Application.Engine;
@@ -62,6 +63,13 @@ public sealed class SuggestionsModule : IModule
             sp.GetRequiredService<IOptions<ProfileOptions>>().Value,
             sp.GetRequiredService<IOptions<SuggestionEngineOptions>>().Value,
             sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IAccountDataEraser, FeedbackEraser>();
+        services.AddScoped<IAccountDataExporter, FeedbackExporter>();
+        services.AddOptions<ContentReportOptions>()
+            .Bind(configuration.GetSection(ContentReportOptions.SectionName))
+            .Validate(o => o.Retention > TimeSpan.Zero && o.Retention <= TimeSpan.FromDays(365) && o.SweepInterval > TimeSpan.Zero, "Suggestions:Reports ayarları geçersiz.")
+            .ValidateOnStart();
+        services.AddHostedService<ContentReportRetentionWorker>();
         services.AddHostedService<PromptLibraryWarmup>();
     }
 

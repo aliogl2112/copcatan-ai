@@ -34,6 +34,8 @@ public static class AuditEventTypes
     public const string IntegrityFailed = "integrity.failed";
     public const string DeviceRevoked = "identity.device.revoked";
     public const string AccountDeletionRequested = "identity.account.deletion_requested";
+    public const string AccountPurged = "identity.account.purged";
+    public const string DataExported = "identity.account.data_exported";
     public const string CreditsPurchased = "credits.purchased";
     public const string CreditsPurchaseRejected = "credits.purchase_rejected";
     public const string CreditsVoided = "credits.voided";

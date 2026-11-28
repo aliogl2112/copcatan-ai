@@ -90,6 +90,9 @@ public static class RateLimitPolicies
     /// <summary>Abonelik doğrulama ve geri yükleme (Play Developer API kotasını korur).</summary>
     public const string Billing = "billing";
 
+    /// <summary>Veri dışa aktarma (ADR-050): tüm modülleri okuyan pahalı uç, saatte birkaç kez yeter.</summary>
+    public const string DataExport = "data-export";
+
     internal static readonly Dictionary<string, RateLimitPolicyOptions> Defaults = new(StringComparer.Ordinal)
     {
         [Auth] = new() { PermitLimit = 30, WindowSeconds = 60 },
@@ -99,6 +102,7 @@ public static class RateLimitPolicies
         [SuggestRefine] = new() { PermitLimit = 30, WindowSeconds = 60 },
         [SuggestProfileNotes] = new() { PermitLimit = 30, WindowSeconds = 60 },
         [Billing] = new() { PermitLimit = 10, WindowSeconds = 60 },
+        [DataExport] = new() { PermitLimit = 3, WindowSeconds = 3600 },
     };
 }
 

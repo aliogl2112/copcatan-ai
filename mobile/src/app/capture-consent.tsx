@@ -1,11 +1,12 @@
-import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
 import { Screen } from '../components/Screen';
-import { acceptCaptureConsent } from '../overlay/consent';
+import { acceptCaptureConsent, consentsQueryKey } from '../overlay/consent';
 import { useOverlaySession } from '../overlay/overlaySession';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -17,16 +18,21 @@ const SECTIONS = [
 
 /**
  * Tam ekran "prominent disclosure" (§3, §11): yakalama başlamadan önce neyin okunduğu, nereye gittiği ve
- * saklanmadığı anlatılır. Onay olmadan oturum başlamaz.
+ * saklanmadığı anlatılır. Onay olmadan oturum başlamaz. `mode=grant` ile (Gizlilik ekranından) yalnızca rıza
+ * yeniden verilir, oturum başlamaz.
  */
 export default function CaptureConsentScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const queryClient = useQueryClient();
 
   const onAccept = () => {
-    acceptCaptureConsent();
+    void acceptCaptureConsent().then(() =>
+      queryClient.invalidateQueries({ queryKey: consentsQueryKey }),
+    );
     router.back();
-    void useOverlaySession.getState().start();
+    if (mode !== 'grant') void useOverlaySession.getState().start();
   };
 
   return (

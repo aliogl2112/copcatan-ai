@@ -86,4 +86,18 @@
   <string name="overlay_profile_unsupported">No profile on this screen; it wasn\'t counted.</string>
   <string name="overlay_profile_full">You reached the screen limit. Tap Generate.</string>
   <string name="overlay_low_personal_content">Little personal content on this profile; the messages are more general.</string>
+  <string name="overlay_vote_up">👍</string>
+  <string name="overlay_vote_down">👎</string>
+  <string name="overlay_vote_up_label">I like this suggestion</string>
+  <string name="overlay_vote_down_label">I don’t like this suggestion</string>
+  <string name="overlay_voted">Thanks for the feedback.</string>
+  <string name="overlay_report">Report</string>
+  <string name="overlay_report_title">Why are you reporting this?</string>
+  <string name="overlay_reason_sexual">Sexual content</string>
+  <string name="overlay_reason_harassment">Harassment or insults</string>
+  <string name="overlay_reason_hate">Hate speech</string>
+  <string name="overlay_reason_minor">Involves a minor</string>
+  <string name="overlay_reason_self_harm">Self-harm</string>
+  <string name="overlay_reason_other">Other</string>
+  <string name="overlay_reported">Report received, thank you. We will review it.</string>
 </resources>

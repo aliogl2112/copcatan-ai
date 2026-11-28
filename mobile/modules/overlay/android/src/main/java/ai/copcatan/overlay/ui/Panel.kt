@@ -10,6 +10,7 @@ import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
+import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Tone
 import ai.copcatan.overlay.panel.CardState
 import ai.copcatan.overlay.panel.PanelController
@@ -438,9 +439,55 @@ private fun SuggestionCard(card: CardState, canRefine: Boolean, repair: Boolean,
           }
         }
       }
+      if (!card.editing) FeedbackRow(card, controller)
     }
   }
 }
+
+/** 👍/👎 ve "Bildir" (§2.4, ADR-049): hiçbiri mesaj göndermez; bildirimde yalnızca bu kartın metni gider. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FeedbackRow(card: CardState, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  val id = card.suggestion.id
+  Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    if (card.vote == null) {
+      val up = text(R.string.overlay_vote_up_label)
+      val down = text(R.string.overlay_vote_down_label)
+      Box(Modifier.semantics { contentDescription = up }) { Chip(text(R.string.overlay_vote_up), onClick = { controller.vote(id, true) }) }
+      Box(Modifier.semantics { contentDescription = down }) { Chip(text(R.string.overlay_vote_down), onClick = { controller.vote(id, false) }) }
+    } else {
+      BasicText(text(R.string.overlay_voted), style = OverlayText.caption.copy(color = colors.textMuted))
+    }
+    if (!card.reported) {
+      OverlayButton(text(R.string.overlay_report), onClick = { controller.toggleReport(id) }, kind = ButtonKind.GHOST)
+    }
+  }
+  if (card.reported) {
+    BasicText(
+      text(R.string.overlay_reported),
+      style = OverlayText.caption.copy(color = colors.textMuted),
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+  } else if (card.reporting) {
+    BasicText(text(R.string.overlay_report_title), style = OverlayText.label.copy(color = colors.text))
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
+    ) {
+      REPORT_REASONS.forEach { (reason, label) -> Chip(text(label), onClick = { controller.report(id, reason) }) }
+    }
+  }
+}
+
+private val REPORT_REASONS = listOf(
+  ReportReason.SEXUAL to R.string.overlay_reason_sexual,
+  ReportReason.HARASSMENT to R.string.overlay_reason_harassment,
+  ReportReason.HATE to R.string.overlay_reason_hate,
+  ReportReason.MINOR to R.string.overlay_reason_minor,
+  ReportReason.SELF_HARM to R.string.overlay_reason_self_harm,
+  ReportReason.OTHER to R.string.overlay_reason_other,
+)
 
 @Composable
 private fun Notice(message: String, accent: androidx.compose.ui.graphics.Color) {

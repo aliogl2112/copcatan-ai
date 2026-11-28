@@ -41,11 +41,17 @@ public sealed class SuggestionsClient
 
     public Guid UserId { get; }
 
-    public static async Task<SuggestionsClient> CreateAsync(ApiFactory factory, CancellationToken ct, bool premium = true)
+    public static async Task<SuggestionsClient> CreateAsync(ApiFactory factory, CancellationToken ct, bool premium = true, bool consent = true)
     {
         var http = factory.CreateClient();
         var deviceId = AuthClient.NewDeviceId();
-        var tokens = await new AuthClient(http).SignInAsync(AuthClient.NewSubject(), deviceId, ct);
+        var auth = new AuthClient(http);
+        var tokens = await auth.SignInAsync(AuthClient.NewSubject(), deviceId, ct);
+        if (consent)
+        {
+            await auth.GrantConsentsAsync(tokens.AccessToken, ct);
+        }
+
         var client = new SuggestionsClient(factory, http, deviceId, tokens.AccessToken, tokens.UserId);
         if (premium)
         {

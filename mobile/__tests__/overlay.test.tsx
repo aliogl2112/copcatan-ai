@@ -8,7 +8,12 @@ import SettingsScreen from '../src/app/settings';
 import { authorizedRequest, fetchMe } from '../src/auth/authApi';
 import { saveTokens, clearTokens } from '../src/auth/tokenStore';
 import { changeLanguage } from '../src/i18n';
-import { acceptCaptureConsent, hasCaptureConsent } from '../src/overlay/consent';
+import {
+  acceptCaptureConsent,
+  hasCaptureConsent,
+  isConsentSyncPending,
+  syncConsents,
+} from '../src/overlay/consent';
 import { useOverlaySession } from '../src/overlay/overlaySession';
 import { syncPreferences } from '../src/preferences/preferences';
 import { kv, prefKeys } from '../src/storage/kv';
@@ -16,6 +21,7 @@ import { renderWithProviders } from './helpers/render';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 jest.mock('../src/auth/authApi', () => {
@@ -41,6 +47,7 @@ beforeEach(async () => {
   native.__overlay.state.startResult = 'started';
   kv.remove(prefKeys.captureConsentVersion);
   kv.remove(prefKeys.preferencesSyncPending);
+  kv.remove(prefKeys.consentSyncPending);
   useOverlaySession.setState({ status: 'inactive', notice: null, overlayPermission: true });
   jest.mocked(fetchMe).mockReturnValue(new Promise(() => undefined));
   await act(() => changeLanguage('tr'));
@@ -65,6 +72,25 @@ describe('Başlat akışı (§2, §3)', () => {
     expect(hasCaptureConsent()).toBe(true);
     expect(overlay.startSessionAsync).toHaveBeenCalledTimes(1);
     expect(useOverlaySession.getState().status).toBe('active');
+    // KVKK açık rızası sunucuya da yazılır (ADR-048).
+    expect(authorizedRequest).toHaveBeenCalledWith('/v1/me/consents', {
+      method: 'POST',
+      body: {
+        version: 'capture-2026-11',
+        types: ['screen_capture', 'ai_processing', 'cross_border_transfer'],
+      },
+    });
+    expect(isConsentSyncPending()).toBe(false);
+  });
+
+  it('rıza sunucuya yazılamazsa bekler, sonraki eşitlemede gönderilir', async () => {
+    jest.mocked(authorizedRequest).mockRejectedValueOnce(new Error('ağ'));
+    await acceptCaptureConsent();
+    expect(isConsentSyncPending()).toBe(true);
+
+    await syncConsents();
+    expect(isConsentSyncPending()).toBe(false);
+    expect(authorizedRequest).toHaveBeenCalledTimes(2);
   });
 
   it('overlay izni yoksa açıklama kartı ve ayar sayfası düğmesi', async () => {

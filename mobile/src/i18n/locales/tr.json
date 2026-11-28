@@ -64,7 +64,8 @@
     "themeLight": "Açık",
     "themeDark": "Koyu",
     "signOut": "Çıkış yap",
-    "detectMessageLanguage": "Mesaj dilini sohbetten algıla"
+    "detectMessageLanguage": "Mesaj dilini sohbetten algıla",
+    "privacy": "Gizlilik ve verilerim"
   },
   "consent": {
     "title": "Ekran okuma hakkında",
@@ -159,7 +160,21 @@
     "profileReset": "Yeni profil",
     "profileUnsupported": "Bu ekranda profil bulamadım; sayılmadı.",
     "profileFull": "En fazla ekran sayısına ulaştın. Şimdi Üret.",
-    "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel."
+    "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel.",
+    "voteUp": "👍",
+    "voteDown": "👎",
+    "voteUpLabel": "Bu öneriyi beğendim",
+    "voteDownLabel": "Bu öneriyi beğenmedim",
+    "voted": "Geri bildirimin için teşekkürler.",
+    "report": "Bildir",
+    "reportTitle": "Neden bildiriyorsun?",
+    "reasonSexual": "Cinsel içerik",
+    "reasonHarassment": "Taciz veya hakaret",
+    "reasonHate": "Nefret söylemi",
+    "reasonMinor": "Reşit olmayanla ilgili",
+    "reasonSelfHarm": "Kendine zarar",
+    "reasonOther": "Diğer",
+    "reported": "Bildirimin alındı, teşekkürler. İnceleyeceğiz."
   },
   "credits": {
     "title": "Mesaj hakkın",
@@ -193,5 +208,39 @@
     "credited": "Hakların hesabına eklendi.",
     "restored": "Yarım kalan satın alımların tamamlandı.",
     "nothing": "Tamamlanmamış satın alma bulunamadı. Hakların hesabında duruyor."
+  },
+  "privacy": {
+    "title": "Gizlilik ve verilerim",
+    "consentsTitle": "Rızaların",
+    "consentsIntro": "Cevap önerisi üretmek için üç açık rızan gerekir. İstediğin an birini geri çekebilirsin; geri çekince Üret çalışmaz, yeniden verene kadar öneri üretilmez.",
+    "screenCapture": "Ekran yakalama",
+    "screenCaptureBody": "Baloncuğa dokunup Üret’e bastığında ekranın o anki görüntüsünün bir kez alınması.",
+    "aiProcessing": "Yapay zekâ ile işleme",
+    "aiProcessingBody": "Görüntünün ve seçtiğin bilgilerin öneri üretmek için yapay zekâ modeliyle işlenmesi.",
+    "crossBorder": "Yurt dışına aktarım",
+    "crossBorderBody": "İşleme için verinin yurt dışındaki yapay zekâ sağlayıcımıza aktarılması.",
+    "grantedAt": "Verildi: {{date}}",
+    "withdrawn": "Geri çekildi",
+    "withdraw": "Rızayı geri çek",
+    "withdrawConfirm": "Geri çekersen Üret çalışmaz ve açık baloncuk kapanır. Emin misin?",
+    "withdrawYes": "Evet, geri çek",
+    "withdrawCancel": "Vazgeç",
+    "withdrawFailed": "Rıza geri çekilemedi. Bağlantını kontrol edip tekrar dene.",
+    "missing": "Geri çekilen ya da eksik rıza: {{names}}. Bu rızalar olmadan Üret çalışmaz.",
+    "regrant": "Rızayı yeniden ver",
+    "exportTitle": "Verilerimi indir",
+    "exportBody": "Sunucuda senin için tuttuğumuz verinin (profil, cihazlar, tercihler, hak geçmişi, satın almalar, rızalar, oylar ve bildirimler, kullanım sayıları) bir kopyasını JSON metni olarak al. Ekran görüntüleri ve sohbet içerikleri saklanmadığı için dosyada yoktur.",
+    "export": "Verilerimi indir",
+    "exportShared": "Verilerin paylaşım için hazırlandı.",
+    "exportRateLimited": "Kısa sürede çok fazla istek yapıldı. Biraz sonra tekrar dene.",
+    "exportTooLarge": "Verin paylaşım sayfasıyla gönderilemeyecek kadar büyük. Destek ekibimize yazarsan sana başka yoldan iletiriz.",
+    "exportFailed": "Verilerin alınamadı. Bağlantını kontrol edip tekrar dene.",
+    "deleteTitle": "Hesabımı sil",
+    "deleteBody": "Hesabını silmek istersen talebin hemen alınır, tüm cihazlarda oturumun kapanır. Hesabın ve verilerin en geç 30 gün içinde kalıcı olarak silinir. Silmeden önce verilerinin kopyasını yukarıdan indirebilirsin.",
+    "delete": "Hesabımı sil",
+    "deleteConfirm": "Kalan mesaj hakların kullanılamaz hale gelir ve silme tamamlanana kadar bu Google hesabıyla giriş yapamazsın. Satın alma kayıtları yasal yükümlülük nedeniyle kimliğinle bağı kesilerek saklanır. Emin misin?",
+    "deleteYes": "Evet, hesabımı sil",
+    "deleteCancel": "Vazgeç",
+    "deleteFailed": "Silme talebin gönderilemedi. Bağlantını kontrol edip tekrar dene."
   }
 }

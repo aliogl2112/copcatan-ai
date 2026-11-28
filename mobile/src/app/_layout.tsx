@@ -27,6 +27,7 @@ import { completePurchases } from '../billing/purchase';
 import { useSession } from '../auth/session';
 import { i18n } from '../i18n';
 import { useOverlayCreditsBridge } from '../overlay/creditsBridge';
+import { syncConsents } from '../overlay/consent';
 import { initOverlaySession } from '../overlay/overlaySession';
 import { readDetectMessageLanguage, syncPreferences } from '../preferences/preferences';
 import { ThemeProvider, useTheme, useThemeContext } from '../theme/ThemeProvider';
@@ -92,7 +93,10 @@ function RootStack() {
 
   useEffect(() => {
     // Bekleyen tercih yazımı (önceki oturumda ağ yoksa) girişli açılışta tamamlanır.
-    if (status === 'signedIn') void syncPreferences();
+    if (status === 'signedIn') {
+      void syncPreferences();
+      void syncConsents();
+    }
   }, [status]);
 
   useEffect(() => {
@@ -121,6 +125,7 @@ function RootStack() {
           <Stack.Screen name="capture-consent" />
           <Stack.Screen name="store" />
           <Stack.Screen name="credit-history" />
+          <Stack.Screen name="privacy" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" />

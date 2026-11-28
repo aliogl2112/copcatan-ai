@@ -106,6 +106,16 @@ export function fetchMe(): Promise<MeResponse> {
   return authorizedRequest<MeResponse>('/v1/me');
 }
 
+/**
+ * Hesap silme talebi (§8, ADR-047, ADR-051): sunucu tüm oturumları kapatır, kalıcı silme 30 gün içinde yapılır.
+ * Yerel çıkış yalnızca talep sunucuya ulaşınca yapılır; başarısızsa hata fırlatılır ve oturum açık kalır.
+ */
+export async function requestAccountDeletion(): Promise<void> {
+  await authorizedRequest<void>('/v1/me', { method: 'DELETE' });
+  await clearTokens();
+  await clearGoogleCredentialStateAsync();
+}
+
 /** Sunucuda oturumu kapatmayı dener; ağ hatası çıkışı engellemez. */
 export async function signOut(): Promise<void> {
   try {

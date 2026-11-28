@@ -13,6 +13,7 @@ import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
@@ -48,6 +49,19 @@ class PanelControllerTest {
     }
 
     val corrections = mutableListOf<Pair<String, Speaker>>()
+    val votes = mutableListOf<Pair<String, Boolean>>()
+    val reports = mutableListOf<Triple<String, String, ReportReason>>()
+    var feedbackOk = true
+
+    override suspend fun feedback(suggestion: Suggestion, helpful: Boolean): Boolean {
+      votes += suggestion.id to helpful
+      return feedbackOk
+    }
+
+    override suspend fun report(suggestion: Suggestion, text: String, reason: ReportReason): Boolean {
+      reports += Triple(suggestion.id, text, reason)
+      return feedbackOk
+    }
     val profileTokens = mutableListOf<String?>()
     val generatedFrom = mutableListOf<String>()
     var profileImageOpen = false
@@ -429,5 +443,38 @@ class PanelControllerTest {
     assertEquals(FailureReason.RESTRICTED, (controller.state.value as PanelState.Failed).reason)
     controller.backToOptions()
     assertEquals(0, (controller.state.value as PanelState.Options).options.profile.screens)
+  }
+
+  @Test
+  fun `oy kart basina bir kez gider, basarisizsa geri alinir`() {
+    controller.open()
+    controller.analyze()
+    controller.vote("s-bold", true)
+    controller.vote("s-bold", false)
+    assertEquals(listOf("s-bold" to true), source.votes)
+    assertEquals(true, (controller.state.value as PanelState.Results).cards[1].vote)
+
+    source.feedbackOk = false
+    controller.vote("s-flirty", false)
+    assertNull((controller.state.value as PanelState.Results).cards[2].vote)
+  }
+
+  @Test
+  fun `bildir duzenlenmis metni ve nedeni gonderir, ekran yeniden okunmaz`() {
+    controller.open()
+    controller.analyze()
+    controller.startEdit("s-distant")
+    controller.editText("s-distant", "duzenlenmis")
+    controller.finishEdit("s-distant")
+    controller.toggleReport("s-distant")
+    assertTrue((controller.state.value as PanelState.Results).cards[0].reporting)
+
+    controller.report("s-distant", ReportReason.HARASSMENT)
+    controller.report("s-distant", ReportReason.OTHER)
+    assertEquals(listOf(Triple("s-distant", "duzenlenmis", ReportReason.HARASSMENT)), source.reports)
+    val card = (controller.state.value as PanelState.Results).cards[0]
+    assertTrue(card.reported)
+    assertFalse(card.reporting)
+    assertEquals(1, captures)
   }
 }

@@ -13,6 +13,7 @@ import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
+import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
@@ -55,6 +56,11 @@ data class CardState(
   val refining: Boolean = false,
   val ceilingReached: Boolean = false,
   val error: FailureReason? = null,
+  /** Verilen oy (null = yok). */
+  val vote: Boolean? = null,
+  /** Bildirim nedeni seçiliyor. */
+  val reporting: Boolean = false,
+  val reported: Boolean = false,
 )
 
 sealed interface PanelState {
@@ -352,6 +358,42 @@ class PanelController(
     val current = mutableState.value as? PanelState.Results ?: return
     mutableState.value = PanelState.Options(current.options.copy(mode = mode))
     analyze()
+  }
+
+  /** 👍/👎: kullanıcı eylemiyle, kart başına bir oy (§2.4). */
+  fun vote(id: String, helpful: Boolean) {
+    val card = (mutableState.value as? PanelState.Results)?.cards?.firstOrNull { it.suggestion.id == id } ?: return
+    if (card.vote != null) return
+    updateCard(id) { it.copy(vote = helpful) }
+    scope.launch {
+      val ok = try {
+        source.feedback(card.suggestion, helpful)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        false
+      }
+      if (!ok) updateCard(id) { it.copy(vote = null) }
+    }
+  }
+
+  fun toggleReport(id: String) = updateCard(id) { if (it.reported) it else it.copy(reporting = !it.reporting) }
+
+  /** "Bildir": kartın o anki metni (kullanıcı düzenlediyse düzenlenmiş hâli) ve neden gönderilir. */
+  fun report(id: String, reason: ReportReason) {
+    val card = (mutableState.value as? PanelState.Results)?.cards?.firstOrNull { it.suggestion.id == id } ?: return
+    if (card.reported) return
+    updateCard(id) { it.copy(reporting = false, reported = true) }
+    scope.launch {
+      val ok = try {
+        source.report(card.suggestion, card.text, reason)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        false
+      }
+      if (!ok) updateCard(id) { it.copy(reported = false, error = FailureReason.GENERIC) }
+    }
   }
 
   fun startEdit(id: String) = updateCard(id) { if (it.refining) it else it.copy(editing = true) }

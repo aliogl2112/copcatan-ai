@@ -64,7 +64,8 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "signOut": "Sign out",
-    "detectMessageLanguage": "Detect message language from the chat"
+    "detectMessageLanguage": "Detect message language from the chat",
+    "privacy": "Privacy and my data"
   },
   "consent": {
     "title": "About screen reading",
@@ -159,7 +160,21 @@
     "profileReset": "New profile",
     "profileUnsupported": "No profile on this screen; it wasn't counted.",
     "profileFull": "You reached the screen limit. Tap Generate.",
-    "lowPersonalContent": "Little personal content on this profile; the messages are more general."
+    "lowPersonalContent": "Little personal content on this profile; the messages are more general.",
+    "voteUp": "👍",
+    "voteDown": "👎",
+    "voteUpLabel": "I like this suggestion",
+    "voteDownLabel": "I don’t like this suggestion",
+    "voted": "Thanks for the feedback.",
+    "report": "Report",
+    "reportTitle": "Why are you reporting this?",
+    "reasonSexual": "Sexual content",
+    "reasonHarassment": "Harassment or insults",
+    "reasonHate": "Hate speech",
+    "reasonMinor": "Involves a minor",
+    "reasonSelfHarm": "Self-harm",
+    "reasonOther": "Other",
+    "reported": "Report received, thank you. We will review it."
   },
   "credits": {
     "title": "Your messages",
@@ -193,5 +208,39 @@
     "credited": "Your messages were added.",
     "restored": "Your unfinished purchases were completed.",
     "nothing": "No unfinished purchase found. Your messages are safe in your account."
+  },
+  "privacy": {
+    "title": "Privacy and my data",
+    "consentsTitle": "Your consents",
+    "consentsIntro": "Generating reply suggestions needs three explicit consents. You can withdraw any of them at any time; once withdrawn, Generate stops working until you give it again.",
+    "screenCapture": "Screen capture",
+    "screenCaptureBody": "Taking a single image of your screen when you tap the bubble and press Generate.",
+    "aiProcessing": "AI processing",
+    "aiProcessingBody": "Processing the image and the options you choose with an AI model to generate suggestions.",
+    "crossBorder": "Transfer abroad",
+    "crossBorderBody": "Transferring the data to our AI provider abroad for processing.",
+    "grantedAt": "Given: {{date}}",
+    "withdrawn": "Withdrawn",
+    "withdraw": "Withdraw consent",
+    "withdrawConfirm": "If you withdraw, Generate stops working and the open bubble closes. Are you sure?",
+    "withdrawYes": "Yes, withdraw",
+    "withdrawCancel": "Cancel",
+    "withdrawFailed": "Couldn’t withdraw consent. Check your connection and try again.",
+    "missing": "Withdrawn or missing consent: {{names}}. Generate won’t work without these consents.",
+    "regrant": "Give consent again",
+    "exportTitle": "Download my data",
+    "exportBody": "Get a copy of the data we keep for you on our servers (profile, devices, preferences, credit history, purchases, consents, votes and reports, usage counts) as JSON text. Screenshots and chat contents aren’t stored, so they aren’t in the file.",
+    "export": "Download my data",
+    "exportShared": "Your data is ready to share.",
+    "exportRateLimited": "Too many requests in a short time. Try again a bit later.",
+    "exportTooLarge": "Your data is too large to send through the share sheet. Contact our support team and we’ll send it another way.",
+    "exportFailed": "Couldn’t get your data. Check your connection and try again.",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "If you delete your account, we receive the request right away and sign you out on every device. Your account and data are permanently deleted within 30 days at the latest. You can download a copy of your data above before deleting.",
+    "delete": "Delete my account",
+    "deleteConfirm": "Your remaining message credits become unusable, and you can’t sign in with this Google account until deletion is complete. Purchase records are kept for legal reasons, with the link to your identity removed. Are you sure?",
+    "deleteYes": "Yes, delete my account",
+    "deleteCancel": "Cancel",
+    "deleteFailed": "Couldn’t send your deletion request. Check your connection and try again."
   }
 }

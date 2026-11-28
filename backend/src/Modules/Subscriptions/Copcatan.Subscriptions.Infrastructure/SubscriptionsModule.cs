@@ -30,6 +30,7 @@ public sealed class SubscriptionsModule : IModule
         services.AddSingleton<ICreditWallet>(sp => sp.GetRequiredService<CreditWallet>());
         services.AddSingleton<ICreditPricing, CreditPricing>();
         services.AddScoped<PurchaseService>();
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataExporter, Export.CreditsExporter>();
         services.AddSingleton<IPlayDeveloperApi, GooglePlayDeveloperApi>();
         services.AddHttpClient(GooglePubSubSigningKeyProvider.HttpClientName);
         services.AddSingleton<IPubSubSigningKeyProvider, GooglePubSubSigningKeyProvider>();

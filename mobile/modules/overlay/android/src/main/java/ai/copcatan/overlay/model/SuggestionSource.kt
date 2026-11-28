@@ -35,4 +35,10 @@ interface SuggestionSource {
 
   /** Notlardan 3 ilk DM; hak ekran kademesine göre düşer. Ekran gönderilmez. */
   suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome
+
+  /** 👍/👎 (ADR-049): yalnızca ton ve oy gider. Başarıysa true. */
+  suspend fun feedback(suggestion: Suggestion, helpful: Boolean): Boolean = false
+
+  /** "Bildir": yalnızca bildirilen öneri metni ve neden gider (sunucuda şifreli, kısa süreli). Başarıysa true. */
+  suspend fun report(suggestion: Suggestion, text: String, reason: ReportReason): Boolean = false
 }

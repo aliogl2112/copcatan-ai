@@ -38,6 +38,16 @@ enum class RefineAction(val wire: String) {
 
 enum class AgeMode { AUTO, MANUAL }
 
+/** "Bildir" nedeni (§4.5, §11, ADR-049); `POST /v1/suggestions/reports`. */
+enum class ReportReason(val wire: String) {
+  SEXUAL("sexual"),
+  HARASSMENT("harassment"),
+  HATE("hate"),
+  MINOR("minor"),
+  SELF_HARM("self_harm"),
+  OTHER("other"),
+}
+
 /** Sohbet modunda neye cevap verileceği (§4.3, ADR-040). */
 enum class ChatTarget(val wire: String) {
   /** Karşı tarafın son kesintisiz mesaj grubu. */
