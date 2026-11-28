@@ -133,6 +133,7 @@ internal static partial class SuggestionsEndpoints
                 Target = target,
                 SelectedPoint = target == ChatTarget.Selected ? new NormalizedPoint(header.SelectedPoint!.X, header.SelectedPoint.Y) : null,
                 Goal = goal,
+                RequestedMode = Wire.ParseRequestedMode(header.Mode),
             };
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).

@@ -12,6 +12,7 @@ import {
   stopSession,
 } from '../../modules/overlay';
 import { refreshTokens } from '../auth/authApi';
+import { configureSuggestionApi, initIntegrityBridge } from './apiBridge';
 import { hasCaptureConsent } from './consent';
 
 export type OverlayStatus = 'inactive' | 'starting' | 'active';
@@ -108,6 +109,8 @@ export function initOverlaySession(): void {
   addSessionListener((event) => {
     useOverlaySession.setState({ status: event.active ? 'active' : 'inactive' });
   });
+  initIntegrityBridge();
+  void configureSuggestionApi().catch(() => undefined);
   addAccessTokenRequestListener(() => {
     // Yenileme başarılıysa `saveTokens` yeni token'ı native belleğe iter.
     refreshTokens().catch(() => undefined);

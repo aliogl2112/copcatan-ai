@@ -7,9 +7,11 @@ namespace Copcatan.Suggestions.Infrastructure.Endpoints;
 /// <remarks>
 /// <c>Target</c>: general | selected (§4.3); <c>SelectedPoint</c>: yalnızca selected için 0..1 dokunma konumu (kare değil);
 /// <c>Goal</c>: reply | steer_flirty | steer_bold | revive (§4.9). Eksik alanlar general/reply sayılır.
+/// <c>Mode</c>: panelde seçilen mod, image | chat | profile (§2, ADR-055); yalnızca modele ipucu, eksik veya bilinmeyen değer yok sayılır.
 /// </remarks>
 public sealed record AnalyzeRequestHeader(
-    string? Language, bool DetectLanguage, int? OtherPartyAge, string? PreviousContextToken, string? Target = null, PointDto? SelectedPoint = null, string? Goal = null);
+    string? Language, bool DetectLanguage, int? OtherPartyAge, string? PreviousContextToken, string? Target = null, PointDto? SelectedPoint = null, string? Goal = null,
+    string? Mode = null);
 
 public sealed record PointDto(double X, double Y);
 

@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Api\Copcatan.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="TestData/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

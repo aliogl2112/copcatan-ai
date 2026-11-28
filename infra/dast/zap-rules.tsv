@@ -1,2 +1,4 @@
 # ZAP API taraması kural ayarları (F8, ADR-045). Biçim: <kural kimliği>	<IGNORE|WARN|FAIL>	<gerekçe>
 # Varsayılan: tüm uyarılar FAIL (fail_action). Yalnızca gerekçesi yazılmış yanlış pozitifler burada gevşetilir.
+# Kimlikli tarama (ADR-056) da bu dosyayı kullanır. Zarf şifreli/Integrity isteyen öneri uçları geçersiz gövdeyi
+# 400 ile reddeder (LLM çağrısı olmaz); kural istisnası gerekmez. Uç dışlama burada değil, auth-openapi.mjs içinde.

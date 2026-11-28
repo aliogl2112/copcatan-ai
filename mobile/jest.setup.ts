@@ -97,6 +97,9 @@ jest.mock('./modules/overlay', () => {
     addSessionListener: jest.fn(add('onSessionChange')),
     addAccessTokenRequestListener: jest.fn(add('onAccessTokenRequest')),
     addCreditsRequestListener: jest.fn(add('onCreditsRequest')),
+    addIntegrityRequestListener: jest.fn(add('onIntegrityRequest')),
+    configureOverlayApi: jest.fn(),
+    resolveOverlayIntegrity: jest.fn(),
   };
 });
 

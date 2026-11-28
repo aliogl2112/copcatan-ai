@@ -70,6 +70,11 @@ object OverlayAuth {
     expiresAtMs = if (accessToken == null) 0 else expiresAt
   }
 
+  /** Sunucu 401 döndü: token taze görünse de bir sonraki [current] yenileme ister. */
+  fun invalidate() {
+    expiresAtMs = 0
+  }
+
   /** Taze token ya da null; null ise JS'ten yenileme istenir. */
   fun current(nowMs: Long = System.currentTimeMillis()): String? {
     val value = token

@@ -1,0 +1,19 @@
+{
+  "_comment": "Zarf v1 çapraz dil test vektörü (ADR-053). Yalnızca test için üretilmiş anahtarlar; Node crypto ile üretildi. Aynı dosya mobile/modules/overlay/android/src/test/resources/ altında da var.",
+  "serverPkcs8": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQge7WjuAw7jzgHysV1GhKQYHZ7e0kJfyFOERBBmJM62JOhRANCAAQJsQCj9aFzijl3-IzQ1mxBEitb_5hqOejPaebiuOux5zhBj1UBlp9cPtwAHUs5-8j9_H42_PAijXwP9tC330_o",
+  "serverSpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECbEAo_Whc4o5d_iM0NZsQRIrW_-Yajnoz2nm4rjrsec4QY9VAZafXD7cAB1LOfvI_fx-NvzwIo18D_bQt99P6A",
+  "ephPkcs8": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg6n4iF_wnROlff0UPCx-vkWHkD2LN0EiU365MQrqX8yGhRANCAASvn3luEsTeDAbmuB3J8unWnkDWPTkQqqz4H3AA2GjaT9MSriXj5cdOxlqwAtbI4kXy_1B-5_T4_32Pce8FgnYm",
+  "ephSpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEr595bhLE3gwG5rgdyfLp1p5A1j05EKqs-B9wANho2k_TEq4l4-XHTsZasALWyOJF8v9Qfuf0-P99j3HvBYJ2Jg",
+  "kid": "test-kid",
+  "rid": "cmlkLXRlc3QtdmVjdG9yLTAx",
+  "ts": 1764316800000,
+  "method": "POST",
+  "path": "/v1/suggestions/refine",
+  "reqIv": "AAECAwQFBgcICQoL",
+  "reqPlain": "{\"action\":\"regenerate\"}",
+  "reqCt": "J2biDHQW_ugnKAhpLac-xJlWhCXAM6skNwH9ztuxGjFcJUfF63Pj",
+  "respTs": 1764316801500,
+  "respIv": "CwoJCAcGBQQDAgEA",
+  "respPlain": "{\"status\":\"ok\"}",
+  "respCt": "c3YK6nuGP6iLkPa8jlZtvQ6y3F1rA5IWTdwpXRI0dA"
+}

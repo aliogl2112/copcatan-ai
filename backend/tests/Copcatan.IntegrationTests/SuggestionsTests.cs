@@ -179,6 +179,25 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task Secilen_mod_basliktan_okunur_bilinmeyen_mod_geriye_uyumlu_kabul_edilir()
+    {
+        var client = await ClientAsync();
+
+        var (chat, chatBody) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { Mode = "chat" }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.OK, chat.StatusCode);
+        Assert.Equal("chat", chatBody!.DetectedMode);
+
+        // Seçim yalnızca ipucu: görsel seçilip sohbet ekranı gelirse algılanan mod döner, istemci moda geçmeyi önerir.
+        var (mismatch, mismatchBody) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { Mode = "image" }, SuggestionsClient.Png("MODE=chat"), Ct);
+        Assert.Equal(HttpStatusCode.OK, mismatch.StatusCode);
+        Assert.Equal("chat", mismatchBody!.DetectedMode);
+
+        var (unknown, unknownBody) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { Mode = "video" }, SuggestionsClient.Png(), Ct);
+        Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+        Assert.Equal("ok", unknownBody!.Status);
+    }
+
+    [Fact]
     public async Task Dusuk_konusan_guveninde_duzeltme_ekransiz_uc_oneri_uretir_ucretsiz_haktan_sayilir()
     {
         var client = await ClientAsync();

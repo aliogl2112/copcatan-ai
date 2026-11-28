@@ -110,6 +110,12 @@ public sealed record AnalyzeInput(
     public ChatGoal Goal { get; init; }
 
     /// <summary>
+    /// Kullanıcının panelde seçtiği mod (ADR-055): yalnızca modele ipucu; asıl mod yine ekrandan algılanır
+    /// (<c>detected_mode</c>), uyuşmazlıkta arayüz moda geçmeyi önerir (§2). Null: seçim yok veya bilinmeyen değer.
+    /// </summary>
+    public DetectedMode? RequestedMode { get; init; }
+
+    /// <summary>
     /// Konuşan düzeltmesi (§4.3): ekran yeniden gönderilmez; önceki bağlamın özeti ve kullanıcının düzelttiği sıralar
     /// <c>ScreenText</c> olarak gider, yaş ve amaç önceki bağlamdan gelir.
     /// </summary>
