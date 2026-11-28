@@ -1,9 +1,9 @@
 # İlerleme
 ## Şu an
-Faz: F6.1–F6.3 tamamlandı (PR #13, #14, #15 merge) | Dal: feat/f8-hardening | Son commit: bu commit
-Üzerinde çalışılan: F8 sertleştirme ve ölçek (dal feat/f8-hardening); F7 kullanıcı kararıyla en sona (ADR-043), ücretli testler en sona
+Faz: F8 ücretsiz kısım tamamlandı (PR #16 merge, v0.8.0) | Dal: main | Son commit: bu commit
+Üzerinde çalışılan: F8 kapanışı; kalan F8 işleri staging/alan adı gerektirir (aşağıda 1)
 ## Sıradaki (öncelik sırasıyla)
-1. F8 Sertleştirme ve ölçek (PRODUCT_PROMPT §5, §8, §12): sertifika pinleme, MASVS L2 kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması
+1. F8 kalanları (ücretli/infra bekler): staging kurulumu (Bicep hazır, ADR-046), pik yük testi `PROFILE=peak` ve otomatik ölçekleme doğrulaması, API alanı gelince SPKI pinleri + imzalı uzaktan pin kill-switch (ADR-044), App Links. Ücretsiz ama ertelendi: yetkili ZAP taraması (test token'ı ile)
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
 3. Fiyat ve model kararı (kullanıcı): paket fiyatları yalnızca Play Console'da; hak maliyetleri `Credits:Costs:*`, günlük adil kullanım `Usage:DailyAnalysisLimit` (ADR-038)
 4. Cihaz denemesi (emülatör, debug, ücretsiz önizleme kaynağı): F6.2/F6.3 overlay (hedef ve amaç, donmuş karede mesaj seçimi, "Son mesaj karşı taraftan mı?", 402 → mağaza, Profil modu Ekran ekle + Üret) ve F5 kalanları: yeni elle yaş alanı ve bilgi ikonu, önizleme uyarısı, ton düğmeleri, FLAG_SECURE mesajı, bildirimden Durdur. Maestro kuruluysa `mobile/.maestro/README.md`
