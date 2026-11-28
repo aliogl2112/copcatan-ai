@@ -21,6 +21,7 @@ import { renderWithProviders } from './helpers/render';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 jest.mock('../src/auth/authApi', () => {

@@ -48,3 +48,32 @@ export function syncConsents(): Promise<void> {
   })();
   return syncing;
 }
+
+export type ConsentType = (typeof CONSENT_TYPES)[number];
+
+export type ConsentRecord = { type: ConsentType; version: string; grantedAt: string };
+
+/** `GET /v1/me/consents`: sunucudaki etkin rızalar; `complete` öneri uçlarının kapısıyla aynıdır. */
+export type ConsentsStatus = {
+  requiredVersion: string;
+  complete: boolean;
+  consents: ConsentRecord[];
+};
+
+export const consentsQueryKey = ['consents'] as const;
+
+export function fetchConsents(): Promise<ConsentsStatus> {
+  return authorizedRequest<ConsentsStatus>('/v1/me/consents');
+}
+
+/**
+ * Rızayı geri çeker (`DELETE /v1/me/consents/{tür}`, ADR-048). Sunucu yanıt verdikten sonra yerel onay da
+ * silinir: Başlat yeniden açıklama ekranını gösterir, onaylanınca üç rıza birlikte yeniden yazılır. Geri çekme
+ * sunucuya ulaşamazsa hata fırlatır ve yerel durum değişmez (kapı sunucuda olduğu için yerel silme tek başına
+ * rızayı geri çekmiş sayılmaz).
+ */
+export async function withdrawConsent(type: ConsentType): Promise<void> {
+  await authorizedRequest<void>(`/v1/me/consents/${type}`, { method: 'DELETE' });
+  kv.remove(prefKeys.captureConsentVersion);
+  kv.remove(prefKeys.consentSyncPending);
+}

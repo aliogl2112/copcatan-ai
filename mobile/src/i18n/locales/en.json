@@ -64,7 +64,8 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "signOut": "Sign out",
-    "detectMessageLanguage": "Detect message language from the chat"
+    "detectMessageLanguage": "Detect message language from the chat",
+    "privacy": "Privacy and my data"
   },
   "consent": {
     "title": "About screen reading",
@@ -207,5 +208,25 @@
     "credited": "Your messages were added.",
     "restored": "Your unfinished purchases were completed.",
     "nothing": "No unfinished purchase found. Your messages are safe in your account."
+  },
+  "privacy": {
+    "title": "Privacy and my data",
+    "consentsTitle": "Your consents",
+    "consentsIntro": "Generating reply suggestions needs three explicit consents. You can withdraw any of them at any time; once withdrawn, Generate stops working until you give it again.",
+    "screenCapture": "Screen capture",
+    "screenCaptureBody": "Taking a single image of your screen when you tap the bubble and press Generate.",
+    "aiProcessing": "AI processing",
+    "aiProcessingBody": "Processing the image and the options you choose with an AI model to generate suggestions.",
+    "crossBorder": "Transfer abroad",
+    "crossBorderBody": "Transferring the data to our AI provider abroad for processing.",
+    "grantedAt": "Given: {{date}}",
+    "withdrawn": "Withdrawn",
+    "withdraw": "Withdraw consent",
+    "withdrawConfirm": "If you withdraw, Generate stops working and the open bubble closes. Are you sure?",
+    "withdrawYes": "Yes, withdraw",
+    "withdrawCancel": "Cancel",
+    "withdrawFailed": "Couldn’t withdraw consent. Check your connection and try again.",
+    "missing": "Withdrawn or missing consent: {{names}}. Generate won’t work without these consents.",
+    "regrant": "Give consent again"
   }
 }
