@@ -1,7 +1,7 @@
 # İlerleme
 ## Şu an
 Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son commit: bu commit
-Üzerinde çalışılan: F9 ücretsiz kısım: hesap silme, rıza, Bildir, veri envanteri/Data Safety, Ayarlar'da rıza geri çekme, veri dışa aktarma ve uygulama içi hesap silme tamam; taslak PR #17. Kalan F9: aydınlatma metni ve gizlilik politikası (veri sorumlusu bilgisi + hukukçu), hesap silme web sayfası ve canlı URL'ler (alan adı), Play beyan metinleri ve demo video senaryosu (`docs/play/`), mağaza metinleri, ikon/görseller, closed test
+Üzerinde çalışılan: F9 ücretsiz kısım: hesap silme, rıza, Bildir, veri envanteri/Data Safety, Ayarlar'da rıza geri çekme, veri dışa aktarma, uygulama içi hesap silme, Play beyan metinleri, demo video senaryosu ve mağaza metin taslakları (`docs/play/`) tamam; taslak PR #17. Kalan F9: aydınlatma metni ve gizlilik politikası (veri sorumlusu bilgisi + hukukçu), hesap silme web sayfası ve canlı URL'ler (alan adı), demo videonun çekimi (cihaz denemesi + gerçek öneri istemcisinden sonra), inceleme test hesabı, ikon/görseller ve ekran görüntüleri, closed test
 ## Sıradaki (öncelik sırasıyla)
 1. F8 Sertleştirme ve ölçek (PRODUCT_PROMPT §5, §8, §12): sertifika pinleme, MASVS L2 kontrol listesi, ZAP taraması, k6 yük testi, otomatik ölçekleme doğrulaması
 2. Gerçek satın alma denemesi için Play Console: tüketilebilir ürünler `credits_50`/`credits_150`/`credits_500`/`credits_1000` (ID'ler config ile aynı), lisans test kullanıcısı; Play Developer API servis hesabı (`Subscriptions:ServiceAccountJson`, Key Vault) ve API erişimi; RTDN Pub/Sub konusu + push aboneliği (OIDC, `Subscriptions:Rtdn:*`), dead-letter konusu önerilir
@@ -14,6 +14,7 @@ Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son co
 9. F9 Play hazırlığı, sonra F7 Spotlight Tour (ADR-043; §9 adımları güncel panele göre 9 adım)
 10. Sonra: kalıcı hesap silme job'ı (30 gün, F9; Play aboneliği iptal hatırlatması), "beyanı yanlış çıkan hesap kapatılır" yönetici akışı, Play Age Signals; RTDN için Outbox + Service Bus (ADR-008, F8); KVKK açık rıza kaydı (ekran yakalama, AI işleme, yurt dışı aktarım) ve öneri uçlarında rıza kontrolü; "Bildir" (AI içerik geri bildirimi) ucu; kullanım agregasyonu (UsageCounters) Outbox ile
 ## Yapıldı (en yeni üstte)
+- 2026-11-28 F9: `docs/play/izin-beyanlari.md` (mediaProjection ön plan hizmeti TR/EN beyanı, SYSTEM_ALERT_WINDOW açıklaması, prominent disclosure, hedef kitle/derecelendirme/AI içerik notları), `demo-video.md` (8 sahne, çekim kuralları), `magaza-metinleri.md` (TR/EN başlık, kısa ve tam açıklama, karakter sayıları, ekran görüntüsü planı)
 - 2026-11-28 F9: Gizlilik ve verilerim ekranına iki adımlı "Hesabımı sil" (DELETE /v1/me; başarıda baloncuk durur, token ve hesaba bağlı yerel durum silinir, giriş ekranına dönülür; hata olursa oturum kalır); `http.ts` 202 boş gövde düzeltmesi; ADR-051; Jest 131
 - 2026-11-28 F9 veri dışa aktarma (ADR-050): `IAccountDataExporter` modül bölümleri (identity, credits, consents, suggestions, usage), `GET /v1/me/export` tek JSON (sır/token özeti/blind index/ham cihaz kimliği yok), `data-export` saatte 3, denetim kaydı; mobil Gizlilik ekranında "Verilerimi indir" (RN `Share`, diske yazılmaz, 500 bin karakter sınırı). `docs/privacy/veri-envanteri.md` ve `docs/play/data-safety.md` kullanıcı hakları güncellendi. 347 backend, 126 Jest testi
 - 2026-11-28 F9 rıza geri çekme arayüzü: Ayarlar → Gizlilik ve verilerim; üç rıza sunucudan okunur (skeleton), onayla tek tek geri çekilir (yerel onay silinir, açık baloncuk kapanır), eksik rıza ve Üret uyarısı, `capture-consent?mode=grant` ile oturum başlatmadan yeniden verme (a95f3e8)
@@ -60,6 +61,7 @@ Faz: F9 Play hazırlığı (ücretsiz kısım) | Dal: feat/f9-play-prep | Son co
 - 2026-11-26 F0: docs/versions.md (Expo 58, RN 0.88, .NET 10 LTS, EF Core 10, SQL Server 2025, targetSdk 36, Billing 9.1, action SHA pinleri)
 - 2026-11-26 F0: gitleaks 8.30.1 ve gh 2.106.0 winget ile kuruldu; monorepo iskeleti, .claude/settings.json, ADR-001
 ## Açık sorular / kullanıcıdan beklenenler
+- Alan adı: copcatan.ai alınmış; kullanıcı copcatanai.com düşünüyor, sonra alacak. Gizlilik politikası ve hesap silme web sayfası buna bağlı
 - Ücretli testler (gerçek modelle eval, duman testi, token ölçümü) kullanıcı kararıyla en sona kaldı. Açık riskler: gerçek modelin yeni alanlara (turns, goal_applied, profil notları) şema uyumu, linter ret oranı (502 riski), konuşan ayrımı ve dokunma konumu doğruluğu, `claude-haiku-5-5` kimliği ve ADR-039 maliyet tahminleri. Önce `--ids/--limit` ile birkaç vakalık duman testi önerilir
 - Hukukçu: dijital içerikte cayma hakkı istisnası ve kullanım koşullarına "haklar anında tanımlanır, iadeler Google Play politikasına tabidir" maddesi; satın alma öncesi onay kutusu gerekip gerekmediği.
 - Kullanılmayan `subscriptions.Subscriptions` ve `usage.QuotaPools` tabloları kullanıcı kararıyla şimdilik silinmiyor (ADR-038).
