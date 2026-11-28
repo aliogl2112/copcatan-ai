@@ -41,6 +41,13 @@
 
 ## Kullanıcı hakları
 
-- Hesabı silme: uygulamada Ayarlar → Hesabı sil; web: hesap silme sayfası (F9, canlı URL gerekli). Kalıcı silme talepten en geç 30 gün içinde (varsayılan 7 gün).
-- Rızayı geri çekme: `DELETE /v1/me/consents/{tür}`; uygulama içi arayüz F9'da Ayarlar'a eklenecek.
-- Veri dışa aktarma: **açık iş** (§8).
+KVKK md. 11 ve GDPR md. 15–21 hakları. Başvuru kanalı ve yanıt süresi (KVKK'da 30 gün) aydınlatma metninde yer alacak (veri sorumlusu bilgisi bekleniyor).
+
+| Hak | Nasıl kullanılır | Durum |
+| --- | --- | --- |
+| Erişim ve taşınabilirlik (veri dışa aktarma) | Ayarlar → Gizlilik ve verilerim → Verilerimi indir. `GET /v1/me/export` tek JSON belge döner: profil, çözülmüş e-posta, tercihler, cihaz kayıtları, hak defteri ve bakiye, paket satın almaları, verilen ve geri çekilen rızalar, oylar, çözülmüş bildirim metinleri, günlük kullanım sayaçları. Belge paylaşım sayfasıyla verilir, cihazda diske yazılmaz. Kullanıcı başına saatte 3 istek, her dışa aktarma denetim kaydına yazılır (ADR-050) | Var |
+| Dışa aktarılmayanlar | Token'lar ve özetleri, blind index'ler, şifreli ham bayt, ham cihaz tanımlayıcısı, yaş kilidi ve kara liste kayıtları (özetle tutulur, kötüye kullanım önleme). Ekran görüntüsü, sohbet içeriği ve öneriler saklanmadığı için dosyada da yoktur | **Hukukçu onaylamalı** |
+| Rızayı geri çekme | Ayarlar → Gizlilik ve verilerim: ekran yakalama, yapay zekâ işleme ve yurt dışı aktarım rızaları ayrı ayrı geri çekilir (`DELETE /v1/me/consents/{tür}`). Geri çekince öneri uçları `403 consent_required` döner, açık baloncuk kapanır. Rıza aynı ekrandan, açıklama metni yeniden gösterilerek verilir. Geçmiş kayıtlar ispat için kalır (ADR-048) | Var |
+| Düzeltme | Profilde düzenlenebilir alan yalnızca tercihlerdir (dil, tema, mesaj dili), Ayarlar'dan değişir. E-posta Google hesabından gelir; Google hesabında değişince bir sonraki girişte güncellenir | Var |
+| Silme | `DELETE /v1/me` ile talep; kalıcı silme talepten en geç 30 gün içinde (varsayılan 7 gün, ADR-047). Web hesap silme sayfası: alan adı bekleniyor | Uç var; **uygulama içi "Hesabı sil" düğmesi ve web sayfası açık iş** |
+| İtiraz, kısıtlama, şikâyet | Başvuru kanalı (e-posta/form) ve KVKK Kurulu'na şikâyet hakkı aydınlatma metninde | **Açık iş** (veri sorumlusu bilgisi) |
