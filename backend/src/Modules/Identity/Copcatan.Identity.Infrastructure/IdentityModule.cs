@@ -33,6 +33,7 @@ public sealed class IdentityModule : IModule
             .Validate(o => o.SweepInterval > TimeSpan.Zero && o.BatchSize is > 0 and <= 500, "Identity:Deletion ayarları geçersiz.")
             .ValidateOnStart();
         services.AddScoped<Deletion.AccountPurgeService>();
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataExporter, Export.IdentityExporter>();
         services.AddHostedService<Deletion.AccountPurgeWorker>();
     }
 

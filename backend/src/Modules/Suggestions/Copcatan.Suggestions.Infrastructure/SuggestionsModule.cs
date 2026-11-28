@@ -64,6 +64,7 @@ public sealed class SuggestionsModule : IModule
             sp.GetRequiredService<IOptions<SuggestionEngineOptions>>().Value,
             sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IAccountDataEraser, FeedbackEraser>();
+        services.AddScoped<IAccountDataExporter, FeedbackExporter>();
         services.AddOptions<ContentReportOptions>()
             .Bind(configuration.GetSection(ContentReportOptions.SectionName))
             .Validate(o => o.Retention > TimeSpan.Zero && o.Retention <= TimeSpan.FromDays(365) && o.SweepInterval > TimeSpan.Zero, "Suggestions:Reports ayarları geçersiz.")

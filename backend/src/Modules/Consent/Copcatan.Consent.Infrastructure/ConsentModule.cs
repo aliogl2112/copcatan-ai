@@ -14,6 +14,7 @@ public sealed class ConsentModule : IModule
     {
         services.AddModuleDbContext<ConsentDbContext>(ConsentDbContext.Schema);
         services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataEraser, ConsentEraser>();
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataExporter, ConsentExporter>();
         services.AddOptions<ConsentOptions>()
             .Bind(configuration.GetSection(ConsentOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.RequiredVersion) && o.RequiredVersion.Length <= Domain.ConsentRecord.PolicyVersionMaxLength, "Consent:RequiredVersion geçersiz.")

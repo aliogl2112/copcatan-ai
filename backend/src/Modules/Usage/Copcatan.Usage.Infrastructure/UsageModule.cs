@@ -20,5 +20,6 @@ public sealed class UsageModule : IModule
             .ValidateOnStart();
         services.AddSingleton<IUsageQuota, UsageQuota>();
         services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataEraser, Persistence.UsageEraser>();
+        services.AddScoped<Copcatan.BuildingBlocks.Accounts.IAccountDataExporter, Persistence.UsageExporter>();
     }
 }

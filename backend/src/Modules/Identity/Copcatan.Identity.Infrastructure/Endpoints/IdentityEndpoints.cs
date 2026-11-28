@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Copcatan.BuildingBlocks.Accounts;
+using Copcatan.BuildingBlocks.Auditing;
 using Copcatan.BuildingBlocks.Security;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
@@ -26,6 +28,9 @@ public sealed record PreferencesRequest(string? Language, string? Theme, bool? D
 
 public sealed record PreferencesResponse(string? Language, string? Theme, bool DetectMessageLanguage);
 
+/// <summary><c>GET /v1/me/export</c> belgesi (ADR-050): bölüm adı → modülün verisi.</summary>
+public sealed record DataExportResponse(int FormatVersion, DateTimeOffset ExportedAt, Guid UserId, IReadOnlyDictionary<string, object> Sections);
+
 public sealed record DeviceResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsCurrent);
 
 /// <summary>
@@ -34,6 +39,9 @@ public sealed record DeviceResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeO
 /// </summary>
 internal static class IdentityEndpoints
 {
+    /// <summary>Belge şeması değişince artar; istemci ve kullanıcı eski dosyayı ayırt eder.</summary>
+    public const int DataExportFormatVersion = 1;
+
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/v1/auth").WithTags("Auth");
@@ -150,6 +158,30 @@ internal static class IdentityEndpoints
             await service.RequestDeletionAsync(user.GetUserId(), user.GetDeviceId(), ct)
                 ? (IResult)TypedResults.Accepted((string?)null)
                 : ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound));
+
+        // KVKK md. 11 / GDPR md. 15, 20: kullanıcının sunucudaki tüm verisi tek JSON belgede (ADR-050).
+        me.MapGet("/export", async Task<IResult> (
+            ClaimsPrincipal user, HttpContext http, IdentityDbContext db, IEnumerable<IAccountDataExporter> exporters,
+            IAuditLog audit, TimeProvider clock, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            if (!await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.DeletionRequestedAt == null, ct))
+            {
+                return ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound);
+            }
+
+            // Modüller sırayla: her biri kendi DbContext'ini kullanır, paralel sorgu gerekmez.
+            var sections = new SortedDictionary<string, object>(StringComparer.Ordinal);
+            foreach (var exporter in exporters)
+            {
+                sections.Add(exporter.Section, await exporter.ExportAsync(userId, ct));
+            }
+
+            await audit.WriteAsync(new AuditEvent(AuditEventTypes.DataExported, AuditOutcome.Success, userId, user.GetDeviceId()), ct);
+            http.Response.Headers.CacheControl = "no-store";
+            http.Response.Headers.ContentDisposition = "attachment; filename=\"copcatan-export.json\"";
+            return TypedResults.Ok(new DataExportResponse(DataExportFormatVersion, clock.GetUtcNow(), userId, sections));
+        }).RequireRateLimit(RateLimitPolicies.DataExport, RateLimitDimension.User);
 
         me.MapGet("/devices", async (ClaimsPrincipal user, IdentityDbContext db, CancellationToken ct) =>
         {
