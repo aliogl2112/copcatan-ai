@@ -112,3 +112,23 @@ jobs:
         run: docker build --pull --build-context prompts=../prompts -t copcatan-api:ci .
       - if: steps.detect.outputs.has == 'false'
         run: echo "Henüz backend projesi yok (F1'de eklenecek)."
+
+  infra:
+    name: Altyapı (Bicep derleme ve lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Azure'a bağlanmaz, kaynak oluşturmaz: yalnızca şablon ve parametre dosyaları derlenir (ADR-046).
+      - name: Bicep derle ve lint
+        env:
+          COPCATAN_API_IMAGE: ghcr.io/example/copcatan-api:ci
+          COPCATAN_SQL_ADMIN_GROUP_NAME: ci-sql-admins
+          COPCATAN_SQL_ADMIN_GROUP_ID: 00000000-0000-0000-0000-000000000000
+        run: |
+          az bicep install
+          az bicep lint --file infra/bicep/main.bicep
+          az bicep build --file infra/bicep/main.bicep --stdout > /dev/null
+          for p in infra/bicep/*.bicepparam; do az bicep build-params --file "$p" --stdout > /dev/null; done

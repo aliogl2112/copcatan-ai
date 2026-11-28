@@ -1,0 +1,2 @@
+# ZAP API taraması kural ayarları (F8, ADR-045). Biçim: <kural kimliği>	<IGNORE|WARN|FAIL>	<gerekçe>
+# Varsayılan: tüm uyarılar FAIL (fail_action). Yalnızca gerekçesi yazılmış yanlış pozitifler burada gevşetilir.

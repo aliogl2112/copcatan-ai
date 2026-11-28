@@ -11,6 +11,8 @@ internal static class SecurityHeaders
             headers.XFrameOptions = "DENY";
             headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
             headers["Referrer-Policy"] = "no-referrer";
+            // Yanıtlar başka kökenlerce gömülemez (ZAP 90004, ADR-045); mobil istemci tarayıcı değil, etkilenmez.
+            headers["Cross-Origin-Resource-Policy"] = "same-origin";
             headers.StrictTransportSecurity = "max-age=31536000; includeSubDomains";
             headers.CacheControl = "no-store";
             return next(context);
