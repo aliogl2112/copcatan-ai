@@ -9,6 +9,7 @@ using Copcatan.BuildingBlocks.Security.Envelope;
 using Copcatan.BuildingBlocks.Security.Integrity;
 using Copcatan.BuildingBlocks.Security.RateLimiting;
 using Copcatan.BuildingBlocks.Security.Tokens;
+using Copcatan.Identity.Infrastructure.Admin;
 using Copcatan.Subscriptions.Infrastructure.Billing;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +51,12 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 if (args.Contains("generate-data-key", StringComparer.OrdinalIgnoreCase))
 {
     return await KeyCommand.RunAsync(app);
+}
+
+// Yaş beyanı yanlış çıkan hesabı kapatma yalnızca yöneticide (ADR-054): `account-close-underage <userId>`
+if (args.Contains(UnderageAccountClosure.Verb, StringComparer.OrdinalIgnoreCase))
+{
+    return await UnderageAccountClosure.RunAsync(app.Services, args, Console.Out, app.Lifetime.ApplicationStopping);
 }
 
 // Kara liste yönetimi yalnızca yöneticide (ADR-038): `credits-blocklist`, `credits-unblock <index-hex>`

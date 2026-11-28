@@ -5,6 +5,7 @@
 1. **F9 (PR #17):** Hesabımı sil, Play beyan metinleri, demo video senaryosu ve mağaza metinleri (`docs/play/`). F8 dalı F9'a birleştirildi, PROGRESS çakışması çözüldü, eski kayıtlar `docs/progress-archive/` altına taşındı.
 2. **F8 (PR #16):** Ücretsiz kısım bitti, CI yeşil. Kalanlar staging, alan adı veya ücret istiyor.
 3. **Gerçek öneri istemcisi (PR #18, ADR-053):** Overlay artık gerçek API'yi şifreli çağırabiliyor. Release'te imza anahtarı yoksa öneri üretilmiyor; debug'da varsayılan kaynak hâlâ önizleme.
+4. **Yaş beyanı yanlış hesap kapatma (PR #18 içinde, ADR-054):** Sunucu yöneticisi komutu `account-close-underage <userId>`.
 
 **Senden beklenen:**
 - **Merge:** #16 → #17 → #18 sırasıyla. Otomatik mod merge'e izin vermedi.
