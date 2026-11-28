@@ -18,6 +18,7 @@ import {
   type ConsentType,
 } from '../overlay/consent';
 import { useOverlaySession } from '../overlay/overlaySession';
+import { ExportSection } from '../privacy/ExportSection';
 import { useTheme } from '../theme/ThemeProvider';
 
 const CONSENT_TEXT = {
@@ -169,6 +170,7 @@ export default function PrivacyScreen() {
       </AppText>
       <AppText tone="muted">{t('privacy.consentsIntro')}</AppText>
       {renderConsents()}
+      <ExportSection />
     </Screen>
   );
 }

@@ -227,6 +227,13 @@
     "withdrawCancel": "Vazgeç",
     "withdrawFailed": "Rıza geri çekilemedi. Bağlantını kontrol edip tekrar dene.",
     "missing": "Geri çekilen ya da eksik rıza: {{names}}. Bu rızalar olmadan Üret çalışmaz.",
-    "regrant": "Rızayı yeniden ver"
+    "regrant": "Rızayı yeniden ver",
+    "exportTitle": "Verilerimi indir",
+    "exportBody": "Sunucuda senin için tuttuğumuz verinin (profil, cihazlar, tercihler, hak geçmişi, satın almalar, rızalar, oylar ve bildirimler, kullanım sayıları) bir kopyasını JSON metni olarak al. Ekran görüntüleri ve sohbet içerikleri saklanmadığı için dosyada yoktur.",
+    "export": "Verilerimi indir",
+    "exportShared": "Verilerin paylaşım için hazırlandı.",
+    "exportRateLimited": "Kısa sürede çok fazla istek yapıldı. Biraz sonra tekrar dene.",
+    "exportTooLarge": "Verin paylaşım sayfasıyla gönderilemeyecek kadar büyük. Destek ekibimize yazarsan sana başka yoldan iletiriz.",
+    "exportFailed": "Verilerin alınamadı. Bağlantını kontrol edip tekrar dene."
   }
 }

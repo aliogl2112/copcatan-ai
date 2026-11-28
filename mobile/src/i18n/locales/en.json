@@ -227,6 +227,13 @@
     "withdrawCancel": "Cancel",
     "withdrawFailed": "Couldn’t withdraw consent. Check your connection and try again.",
     "missing": "Withdrawn or missing consent: {{names}}. Generate won’t work without these consents.",
-    "regrant": "Give consent again"
+    "regrant": "Give consent again",
+    "exportTitle": "Download my data",
+    "exportBody": "Get a copy of the data we keep for you on our servers (profile, devices, preferences, credit history, purchases, consents, votes and reports, usage counts) as JSON text. Screenshots and chat contents aren’t stored, so they aren’t in the file.",
+    "export": "Download my data",
+    "exportShared": "Your data is ready to share.",
+    "exportRateLimited": "Too many requests in a short time. Try again a bit later.",
+    "exportTooLarge": "Your data is too large to send through the share sheet. Contact our support team and we’ll send it another way.",
+    "exportFailed": "Couldn’t get your data. Check your connection and try again."
   }
 }

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Share } from 'react-native';
 
 import * as overlay from '../modules/overlay';
 import { ApiError } from '../src/api/http';
@@ -13,6 +14,7 @@ import {
   type ConsentsStatus,
 } from '../src/overlay/consent';
 import { useOverlaySession } from '../src/overlay/overlaySession';
+import { MAX_SHARE_CHARS } from '../src/privacy/dataExport';
 import { kv, prefKeys } from '../src/storage/kv';
 import { renderWithProviders } from './helpers/render';
 
@@ -61,6 +63,7 @@ function serve(initial: ConsentsStatus) {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  jest.restoreAllMocks();
   kv.setString(prefKeys.captureConsentVersion, CAPTURE_CONSENT_VERSION);
   kv.remove(prefKeys.consentSyncPending);
   useOverlaySession.setState({ status: 'inactive', notice: null, overlayPermission: true });
@@ -146,5 +149,69 @@ describe('Gizlilik ekranı: rıza geri çekme (§8, ADR-048)', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(router.back).toHaveBeenCalled();
+  });
+});
+
+describe('Verilerimi indir (§8, ADR-050)', () => {
+  const exportDoc = { formatVersion: 1, sections: { identity: { email: 'a@example.com' } } };
+
+  function serveExport(result: unknown) {
+    request.mockImplementation(async (path: string) => {
+      if (path === '/v1/me/consents') return all();
+      if (path === '/v1/me/export') {
+        if (result instanceof Error) throw result;
+        return result;
+      }
+      return undefined;
+    });
+  }
+
+  it('JSON belgesini paylaşım sayfasıyla verir, diske yazmaz', async () => {
+    serveExport(exportDoc);
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-export'));
+
+    expect(await screen.findByTestId('privacy-export-result')).toHaveTextContent(/hazırlandı/);
+    expect(request).toHaveBeenCalledWith('/v1/me/export');
+    const [content] = share.mock.calls[0]!;
+    expect(JSON.parse((content as { message: string }).message)).toEqual(exportDoc);
+  });
+
+  it('paylaşım kapatılırsa mesaj göstermez', async () => {
+    serveExport(exportDoc);
+    jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-export'));
+    await act(async () => undefined);
+    expect(screen.queryByTestId('privacy-export-result')).toBeNull();
+  });
+
+  it('429 hız sınırı ve ağ hatası ayrı mesajla gösterilir', async () => {
+    const share = jest.spyOn(Share, 'share');
+    serveExport(new ApiError(429, 'rate_limited'));
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-export'));
+    expect(await screen.findByTestId('privacy-export-result')).toHaveTextContent(/çok fazla istek/);
+
+    serveExport(new Error('network'));
+    await fireEvent.press(screen.getByTestId('privacy-export'));
+    await waitFor(() =>
+      expect(screen.getByTestId('privacy-export-result')).toHaveTextContent(/alınamadı/),
+    );
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('paylaşım sınırını aşan belge gönderilmez', async () => {
+    serveExport({ big: 'x'.repeat(MAX_SHARE_CHARS) });
+    const share = jest.spyOn(Share, 'share');
+    await renderWithProviders(<PrivacyScreen />);
+    await fireEvent.press(screen.getByTestId('privacy-export'));
+    expect(await screen.findByTestId('privacy-export-result')).toHaveTextContent(/büyük/);
+    expect(share).not.toHaveBeenCalled();
   });
 });
