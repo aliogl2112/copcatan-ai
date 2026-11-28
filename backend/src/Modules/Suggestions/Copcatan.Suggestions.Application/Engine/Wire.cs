@@ -135,6 +135,18 @@ public static class Wire
 
     public const string CorrectSpeakerAction = "correct_speaker";
 
+    /// <summary>
+    /// İstemcinin seçtiği mod için allowlist (ADR-055). Bilinmeyen veya boş değer hata değil, null (seçim yok) sayılır;
+    /// eski istemciler mevcut davranışı korur. <c>unsupported</c> seçilebilir bir mod değildir.
+    /// </summary>
+    public static DetectedMode? ParseRequestedMode(string? value) => value switch
+    {
+        "image" => DetectedMode.Image,
+        "chat" => DetectedMode.Chat,
+        "profile" => DetectedMode.Profile,
+        _ => null,
+    };
+
     public static string Target(ChatTarget target) => target == ChatTarget.Selected ? "selected" : "general";
 
     public static ChatTarget? ParseTarget(string? value) => value switch
