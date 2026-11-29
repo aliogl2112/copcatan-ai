@@ -33,4 +33,6 @@ export type Preferences = {
   language: string | null;
   theme: string | null;
   detectMessageLanguage: boolean;
+  /** İlk açılış öğreticisi bitirildi/atlandı (§9). Eski sunucu alanı göndermeyebilir. */
+  tourCompleted?: boolean;
 };

@@ -27,6 +27,17 @@ public sealed class F2DomainTests
     }
 
     [Fact]
+    public void Tur_tamamlanma_zamani_ilk_degerinde_kalir()
+    {
+        var user = User.Register("g-2", Now);
+        Assert.Null(user.TourCompletedAt);
+
+        user.CompleteTour(Now);
+        user.CompleteTour(Now.AddDays(1));
+        Assert.Equal(Now, user.TourCompletedAt);
+    }
+
+    [Fact]
     public void Kosul_surumu_degisince_kabul_zamani_guncellenir()
     {
         var user = User.Register("sub", Now);

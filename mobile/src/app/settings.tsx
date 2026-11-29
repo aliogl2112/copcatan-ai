@@ -113,6 +113,12 @@ export default function SettingsScreen() {
           { value: 'dark', label: t('settings.themeDark') },
         ]}
       />
+      <Button
+        testID="settings-replay-tour"
+        variant="secondary"
+        label={t('settings.replayTour')}
+        onPress={() => router.push('/tour?replay=1')}
+      />
       <AppText variant="heading">{t('credits.title')}</AppText>
       <Button
         testID="settings-credit-history"

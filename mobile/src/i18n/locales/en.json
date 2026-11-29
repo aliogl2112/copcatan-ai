@@ -65,7 +65,8 @@
     "themeDark": "Dark",
     "signOut": "Sign out",
     "detectMessageLanguage": "Detect message language from the chat",
-    "privacy": "Privacy and my data"
+    "privacy": "Privacy and my data",
+    "replayTour": "Show the tutorial again"
   },
   "consent": {
     "title": "About screen reading",
@@ -242,5 +243,38 @@
     "deleteYes": "Yes, delete my account",
     "deleteCancel": "Cancel",
     "deleteFailed": "Couldn’t send your deletion request. Check your connection and try again."
+  },
+  "tour": {
+    "regionLabel": "Tutorial",
+    "counter": "{{current}}/{{total}}",
+    "counterLabel": "Step {{current}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Finish",
+    "mockNotice": "Sample screen: no permissions asked, nothing is read, no credits used.",
+    "sampleDistant": "Nice idea, let’s see about the weekend.",
+    "sampleBold": "Coffee’s on me, and I’m not taking no for an answer.",
+    "sampleFlirty": "Hard to say no when you ask with that smile.",
+    "steps": {
+      "introTitle": "What does çöpçatan.ai do?",
+      "introBody": "It looks at a chat, photo or profile screen and suggests three replies: Distant, Bold, Flirty. You always send the message yourself.",
+      "startTitle": "Start and the floating bubble",
+      "startBody": "Tap Start to grant the required permissions and a bubble appears at the edge of the screen. The app never reads anything on its own.",
+      "optionsTitle": "Options panel",
+      "optionsBody": "Tapping the bubble opens this panel. Pick the mode (Chat, Image, Profile) and the other person’s age. The screen isn’t read and no credits are used yet.",
+      "targetGoalTitle": "Target and goal",
+      "targetGoalBody": "In a chat you can reply to the conversation in general or to a specific message; for a specific message you tap it on the frozen screen. With a goal you can steer toward flirting, go bolder or revive the chat. If the other person seems uncomfortable, no steering happens.",
+      "generateTitle": "Generate and credits left",
+      "generateBody": "When ready, tap Generate; the screen is read once at that moment. A credit is used only on a successful result. If it’s unclear who wrote the last message, we ask “Is the last message from them?”.",
+      "profileTitle": "Profile mode",
+      "profileBody": "Browse the profile and tap Add screen on each page. The counter shows the screens added and how many credits Generate will cost.",
+      "cardsTitle": "Three tone cards",
+      "cardsBody": "A skeleton shows while suggestions are prepared, then three cards arrive. Use Edit, Copy, Regenerate or the tone buttons to make a reply more flirty, distant, friendly or bold.",
+      "settingsTitle": "Language and theme",
+      "settingsBody": "Change the language and light/dark theme in Settings; the app doesn’t restart. You can replay this tour from there too.",
+      "creditsTitle": "Message credits and store",
+      "creditsBody": "Your remaining credits are on the home screen. When they run out, buy a pack in the store; there’s no subscription."
+    }
   }
 }

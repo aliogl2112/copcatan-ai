@@ -92,6 +92,12 @@ public sealed class User
 
     public DateTimeOffset? PreferencesUpdatedAt { get; private set; }
 
+    /// <summary>İlk açılış öğreticisi bitirildi veya atlandı (§9). Tek yönlüdür: yeniden kurulumda/başka cihazda tur tekrar çıkmaz.</summary>
+    public DateTimeOffset? TourCompletedAt { get; private set; }
+
+    /// <summary>İlk tamamlanma zamanı korunur; Ayarlar'dan tekrar izlemek sunucu kaydını değiştirmez.</summary>
+    public void CompleteTour(DateTimeOffset now) => TourCompletedAt ??= now;
+
     /// <summary>Yalnızca verilen alanları günceller. Geçersiz değer <see cref="ArgumentException"/> fırlatır, hiçbir alan yazılmaz.</summary>
     public void UpdatePreferences(string? language, string? theme, bool? detectMessageLanguage, DateTimeOffset now)
     {

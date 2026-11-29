@@ -74,6 +74,18 @@ export const colors: Record<ColorScheme, ColorTokens> = {
   },
 };
 
+/**
+ * Spotlight Tour karartma zemini (§9). Yarı saydam olduğu için native token üreticisine (hex) girmez,
+ * `colors` dışında tutulur.
+ */
+export const scrim: Record<ColorScheme, string> = {
+  light: 'rgba(27, 17, 36, 0.72)',
+  dark: 'rgba(0, 0, 0, 0.78)',
+};
+
+/** Tur geçiş süresi (ms); reduce-motion açıkken 0 (§9). */
+export const tourMotion = { durationMs: 280 } as const;
+
 /** 8 pt grid. */
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 

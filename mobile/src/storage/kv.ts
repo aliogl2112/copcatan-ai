@@ -16,6 +16,8 @@ export const prefKeys = {
   captureConsentVersion: 'pref.captureConsent',
   /** Rıza sunucuya henüz yazılamadı (ADR-048). */
   consentSyncPending: 'pref.consentSyncPending',
+  /** '1' ise ilk açılış öğreticisi bitirildi veya atlandı (§9); sunucuda da `tourCompleted` tutulur. */
+  tourCompleted: 'pref.tourCompleted',
 } as const;
 
 export type PrefKey = (typeof prefKeys)[keyof typeof prefKeys];

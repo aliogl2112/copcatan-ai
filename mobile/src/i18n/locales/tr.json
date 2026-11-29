@@ -65,7 +65,8 @@
     "themeDark": "Koyu",
     "signOut": "Çıkış yap",
     "detectMessageLanguage": "Mesaj dilini sohbetten algıla",
-    "privacy": "Gizlilik ve verilerim"
+    "privacy": "Gizlilik ve verilerim",
+    "replayTour": "Öğreticiyi tekrar göster"
   },
   "consent": {
     "title": "Ekran okuma hakkında",
@@ -242,5 +243,38 @@
     "deleteYes": "Evet, hesabımı sil",
     "deleteCancel": "Vazgeç",
     "deleteFailed": "Silme talebin gönderilemedi. Bağlantını kontrol edip tekrar dene."
+  },
+  "tour": {
+    "regionLabel": "Öğretici",
+    "counter": "{{current}}/{{total}}",
+    "counterLabel": "Adım {{current}} / {{total}}",
+    "next": "İleri",
+    "back": "Geri",
+    "skip": "Atla",
+    "finish": "Bitir",
+    "mockNotice": "Örnek ekran: izin istenmez, ekran okunmaz, hak harcanmaz.",
+    "sampleDistant": "Güzel fikir, hafta sonu bir bakarız.",
+    "sampleBold": "Kahveyi ben ısmarlıyorum, itiraz kabul etmiyorum.",
+    "sampleFlirty": "Bu gülüşle davet edersen hayır demek zor.",
+    "steps": {
+      "introTitle": "çöpçatan.ai ne yapar?",
+      "introBody": "Sohbet, fotoğraf ya da profil ekranına bakıp sana üç cevap önerir: Mesafeli, Cüretkar, Flörtöz. Mesajı her zaman sen gönderirsin.",
+      "startTitle": "Başlat ve yüzen baloncuk",
+      "startBody": "Başlat’a basınca gerekli izinler istenir ve ekranın kenarında bir baloncuk belirir. Uygulama kendiliğinden hiçbir şey okumaz.",
+      "optionsTitle": "Seçenek paneli",
+      "optionsBody": "Baloncuğa dokununca bu panel açılır. Modu (Sohbet, Görsel, Profil) ve karşı tarafın yaşını seç. Bu aşamada ekran okunmaz, hak harcanmaz.",
+      "targetGoalTitle": "Hedef ve amaç",
+      "targetGoalBody": "Sohbette genel sohbete ya da belirli bir mesaja cevap verebilirsin; belirli mesajda donmuş ekranda o mesaja dokunursun. Amaçla sohbeti flörte kaydırabilir, daha cüretkar yapabilir ya da canlandırabilirsin. Karşı taraf rahatsızsa yönlendirme yapılmaz.",
+      "generateTitle": "Üret ve kalan hak",
+      "generateBody": "Hazır olunca Üret’e bas; ekran o an bir kez okunur. Hak yalnızca başarılı üretimde düşer. Son mesajı kimin yazdığı belirsizse “Son mesaj karşı taraftan mı?” diye sorarız.",
+      "profileTitle": "Profil modu",
+      "profileBody": "Profilde gezin, her ekranda Ekran ekle’ye bas. Sayaç eklenen ekranları ve Üret’in kaç hak tutacağını gösterir.",
+      "cardsTitle": "Üç ton kartı",
+      "cardsBody": "Öneriler hazırlanırken iskelet görünür, sonra üç kart gelir. Düzenle, Kopyala, Tekrar üret ya da ton düğmeleriyle cevabı daha flörtöz, mesafeli, arkadaşça veya cüretkar yap.",
+      "settingsTitle": "Dil ve tema",
+      "settingsBody": "Ayarlar’dan dili ve açık/koyu temayı değiştirebilirsin; uygulama yeniden başlamaz. Bu turu da oradan tekrar izleyebilirsin.",
+      "creditsTitle": "Mesaj hakkı ve mağaza",
+      "creditsBody": "Kalan hakkını ana ekranda görürsün. Hak bitince mağazadan paket alırsın; abonelik yok."
+    }
   }
 }

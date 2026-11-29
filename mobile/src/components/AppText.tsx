@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react';
 import { Text, type TextProps } from 'react-native';
 
 import { useTheme } from '../theme/ThemeProvider';
@@ -6,6 +7,8 @@ import type { TypographyVariant } from '../theme/tokens';
 type Props = TextProps & {
   variant?: TypographyVariant;
   tone?: 'default' | 'muted' | 'primary' | 'danger' | 'onPrimary';
+  /** TalkBack odağını taşımak için (ör. tur başlığı, §9). */
+  ref?: Ref<ComponentRef<typeof Text>>;
 };
 
 /**

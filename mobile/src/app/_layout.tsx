@@ -126,6 +126,7 @@ function RootStack() {
           <Stack.Screen name="store" />
           <Stack.Screen name="credit-history" />
           <Stack.Screen name="privacy" />
+          <Stack.Screen name="tour" options={{ gestureEnabled: false, animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" />
