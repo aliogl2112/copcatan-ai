@@ -24,9 +24,10 @@ public sealed record TokenResponse(string AccessToken, string TokenType, int Exp
 public sealed record MeResponse(Guid Id, DateTimeOffset? AdultConfirmedAt, string? TermsVersion, DateTimeOffset CreatedAt, PreferencesResponse Preferences);
 
 /// <summary><c>PATCH /v1/me/preferences</c> gövdesi; verilmeyen alan değişmez.</summary>
-public sealed record PreferencesRequest(string? Language, string? Theme, bool? DetectMessageLanguage);
+/// <remarks><c>TourCompleted</c> tek yönlüdür (§9): yalnızca <c>true</c> kabul edilir, <c>false</c> 400 döner.</remarks>
+public sealed record PreferencesRequest(string? Language, string? Theme, bool? DetectMessageLanguage, bool? TourCompleted = null);
 
-public sealed record PreferencesResponse(string? Language, string? Theme, bool DetectMessageLanguage);
+public sealed record PreferencesResponse(string? Language, string? Theme, bool DetectMessageLanguage, bool TourCompleted);
 
 /// <summary><c>GET /v1/me/export</c> belgesi (ADR-050): bölüm adı → modülün verisi.</summary>
 public sealed record DataExportResponse(int FormatVersion, DateTimeOffset ExportedAt, Guid UserId, IReadOnlyDictionary<string, object> Sections);
@@ -116,7 +117,7 @@ internal static class IdentityEndpoints
                     u.AdultConfirmedAt,
                     u.TermsVersion,
                     u.CreatedAt,
-                    new PreferencesResponse(u.PreferredLanguage, u.ThemePreference, u.DetectMessageLanguage)))
+                    new PreferencesResponse(u.PreferredLanguage, u.ThemePreference, u.DetectMessageLanguage, u.TourCompletedAt != null)))
                 .SingleOrDefaultAsync(ct);
             return profile is null ? ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound) : (IResult)TypedResults.Ok(profile);
         });
@@ -124,7 +125,8 @@ internal static class IdentityEndpoints
         // §10: dil/tema istemcide MMKV'de durur; sunucuya yalnızca tercih olarak yazılır (kısmi güncelleme).
         me.MapPatch("/preferences", async Task<IResult> (PreferencesRequest? request, ClaimsPrincipal user, IdentityDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
-            if (request is null || (request.Language is null && request.Theme is null && request.DetectMessageLanguage is null)
+            if (request is null || (request.Language is null && request.Theme is null && request.DetectMessageLanguage is null && request.TourCompleted is null)
+                || request.TourCompleted == false
                 || (request.Language is not null && !Domain.User.SupportedLanguages.Contains(request.Language))
                 || (request.Theme is not null && !Domain.User.SupportedThemes.Contains(request.Theme)))
             {
@@ -140,11 +142,17 @@ internal static class IdentityEndpoints
                     return ApiProblem.Result(StatusCodes.Status404NotFound, AuthErrors.NotFound);
                 }
 
-                entity.UpdatePreferences(request.Language, request.Theme, request.DetectMessageLanguage, clock.GetUtcNow());
+                var now = clock.GetUtcNow();
+                entity.UpdatePreferences(request.Language, request.Theme, request.DetectMessageLanguage, now);
+                if (request.TourCompleted == true)
+                {
+                    entity.CompleteTour(now);
+                }
+
                 try
                 {
                     await db.SaveChangesAsync(ct);
-                    return TypedResults.Ok(new PreferencesResponse(entity.PreferredLanguage, entity.ThemePreference, entity.DetectMessageLanguage));
+                    return TypedResults.Ok(new PreferencesResponse(entity.PreferredLanguage, entity.ThemePreference, entity.DetectMessageLanguage, entity.TourCompletedAt is not null));
                 }
                 catch (DbUpdateConcurrencyException) when (attempt == 0)
                 {

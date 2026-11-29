@@ -57,7 +57,7 @@ describe('çeviri anahtarları (§10)', () => {
   const used = new Set(
     [
       ...sources.matchAll(
-        /['"`]((?:common|ageGate|ageLocked|signIn|home|settings|consent|store|credits|privacy)\.[\w.]+)['"`]/g,
+        /['"`]((?:common|ageGate|ageLocked|signIn|home|settings|consent|store|credits|privacy|tour)\.[\w.]+)['"`]/g,
       ),
     ].map((m) => m[1]),
   );

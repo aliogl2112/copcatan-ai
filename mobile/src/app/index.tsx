@@ -18,6 +18,7 @@ import { Wordmark } from '../components/Wordmark';
 import { formatDate } from '../i18n';
 import { useOverlaySession } from '../overlay/overlaySession';
 import { useTheme } from '../theme/ThemeProvider';
+import { shouldAutoStartTour } from '../tour/tourState';
 
 /** Profil kartı yüklenirken aynı yerleşimde skeleton (§10: giriş sonrası profil). */
 function ProfileSkeleton() {
@@ -78,6 +79,13 @@ export default function HomeScreen() {
       expire();
     }
   }, [me.error, expire]);
+
+  useEffect(() => {
+    // §2/§9: girişten sonraki ilk açılışta tur otomatik başlar; sunucu tamamlandı diyorsa bir daha çıkmaz.
+    if (me.data && shouldAutoStartTour(me.data.preferences.tourCompleted)) {
+      router.replace('/tour');
+    }
+  }, [me.data]);
 
   useEffect(() => {
     // Kullanıcı izin sayfasından dönünce izin/oturum durumu yeniden okunur.

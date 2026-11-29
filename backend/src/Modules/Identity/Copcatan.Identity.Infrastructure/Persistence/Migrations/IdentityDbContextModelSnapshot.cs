@@ -199,6 +199,9 @@ namespace Copcatan.Identity.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(8)");
 
+                    b.Property<DateTimeOffset?>("TourCompletedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EmailBlindIndex");

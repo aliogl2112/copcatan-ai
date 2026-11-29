@@ -12,6 +12,8 @@ export type PreferencesBody = {
   language?: string;
   theme?: string;
   detectMessageLanguage: boolean;
+  /** Tek yönlü (§9): yalnızca `true` gönderilir, sunucu `false`u reddeder. */
+  tourCompleted?: true;
 };
 
 export function readDetectMessageLanguage(): boolean {
@@ -39,6 +41,7 @@ export function currentPreferences(): PreferencesBody {
     ...(isLanguage(language) ? { language } : {}),
     ...(theme === 'system' || theme === 'light' || theme === 'dark' ? { theme } : {}),
     detectMessageLanguage: readDetectMessageLanguage(),
+    ...(kv.getString(prefKeys.tourCompleted) === '1' ? { tourCompleted: true as const } : {}),
   };
 }
 

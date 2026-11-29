@@ -18,7 +18,7 @@ public sealed record IdentityExport(
     IdentityPreferencesExport Preferences,
     IReadOnlyList<IdentityDeviceExport> Devices);
 
-public sealed record IdentityPreferencesExport(string? Language, string? Theme, bool DetectMessageLanguage, DateTimeOffset? UpdatedAt);
+public sealed record IdentityPreferencesExport(string? Language, string? Theme, bool DetectMessageLanguage, DateTimeOffset? UpdatedAt, DateTimeOffset? TourCompletedAt);
 
 public sealed record IdentityDeviceExport(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, DateTimeOffset? RevokedAt);
 
@@ -51,7 +51,7 @@ internal sealed class IdentityExporter(IdentityDbContext db, IFieldEncryptor enc
             user.TermsVersion,
             user.TermsAcceptedAt,
             user.DeletionRequestedAt,
-            new IdentityPreferencesExport(user.PreferredLanguage, user.ThemePreference, user.DetectMessageLanguage, user.PreferencesUpdatedAt),
+            new IdentityPreferencesExport(user.PreferredLanguage, user.ThemePreference, user.DetectMessageLanguage, user.PreferencesUpdatedAt, user.TourCompletedAt),
             devices);
     }
 }
