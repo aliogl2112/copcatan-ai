@@ -12,7 +12,7 @@ RUN dotnet publish src/Api/Copcatan.Api.csproj -c Release --no-restore -o /app/p
 
 # Chiseled-extra: kabuk ve paket yöneticisi yok, root olmayan kullanıcı; ICU + tzdata var
 # (SqlClient invariant globalization modunu desteklemez).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra@sha256:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra@sha256:34effe1dcde0312696c4d45bcb8782f8b3f8dbc7b05510e4c80b3d7ba23252b6 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
 # Sürümlü prompt paketi salt okunur dosya olarak; uygulama açılışta yükleyip doğrular.
