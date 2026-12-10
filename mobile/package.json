@@ -34,7 +34,7 @@
     "@expo/app-integrity": "^58.0.2",
     "@hookform/resolvers": "^7.0.9",
     "@tanstack/react-query": "^5.108.4",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",
