@@ -21,7 +21,7 @@
     <PackageVersion Include="Google.Apis.AndroidPublisher.v3" Version="1.78.0.4333" />
   </ItemGroup>
   <ItemGroup Label="AI motoru (Apache-2.0 / BSD-3-Clause, ADR-017)">
-    <PackageVersion Include="Anthropic" Version="13.14.0" />
+    <PackageVersion Include="Anthropic" Version="13.16.0" />
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
   </ItemGroup>
   <ItemGroup Label="Gözlemlenebilirlik (Apache-2.0)">
