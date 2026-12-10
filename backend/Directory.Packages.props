@@ -18,7 +18,7 @@
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
     <PackageVersion Include="Google.Apis.PlayIntegrity.v1" Version="1.78.0.4270" />
-    <PackageVersion Include="Google.Apis.AndroidPublisher.v3" Version="1.78.0.4333" />
+    <PackageVersion Include="Google.Apis.AndroidPublisher.v3" Version="1.78.0.4338" />
   </ItemGroup>
   <ItemGroup Label="AI motoru (Apache-2.0 / BSD-3-Clause, ADR-017)">
     <PackageVersion Include="Anthropic" Version="13.14.0" />
