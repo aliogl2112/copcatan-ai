@@ -156,7 +156,10 @@ public sealed partial class ProfileEngine(
                     break;
                 }
 
-                suggestions.Add(new Suggestion(SuggestionEngine.NewId(), tone, CasualText.Apply(TextFeatures.Normalize(s.Text), session.Language)));
+#pragma warning disable CA5394 // Üslup kararı, güvenlik amaçlı değil.
+                var keepQuestionMark = _random.NextDouble() < CasualText.QuestionMarkKeepRate;
+#pragma warning restore CA5394
+                suggestions.Add(new Suggestion(SuggestionEngine.NewId(), tone, CasualText.Apply(TextFeatures.Normalize(s.Text), session.Language, keepQuestionMark)));
             }
 
             suggestions.Sort((a, b) => Array.IndexOf(SuggestionEngine.AnalysisTones, a.Tone).CompareTo(Array.IndexOf(SuggestionEngine.AnalysisTones, b.Tone)));

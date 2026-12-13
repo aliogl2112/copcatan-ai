@@ -6,19 +6,32 @@ namespace Copcatan.Suggestions.Application.Style;
 
 /// <summary>
 /// Gündelik DM yazımı (ADR-061): öneriler resmî yazışma değildir. Model ne yazarsa yazsın sunucu son biçimi uygular:
-/// Türkçede şapkalı harf kullanılmaz (hikâye → hikaye, kâr → kar) ve mesaj sonundaki tek nokta atılır. Soru ve ünlem
-/// işaretine, üç noktaya dokunulmaz.
+/// Türkçede şapkalı harf kullanılmaz (hikâye → hikaye, kâr → kar), mesaj sonundaki tek nokta atılır ve soru işareti
+/// çoğu mesajda atılır (gerçek sohbette soruların çoğu işaretsiz yazılır; kullanıcı gözlemi: 10 sorudan en fazla 2).
+/// Ünlem ve üç noktaya dokunulmaz.
 /// </summary>
 public static class CasualText
 {
     private static readonly SearchValues<char> Circumflex = SearchValues.Create("âÂîÎûÛ");
 
-    public static string Apply(string text, ReplyLanguage language)
+    /// <summary>Soru işaretinin korunacağı mesaj oranı; karar mesaj başına rastgele verilir.</summary>
+    public const double QuestionMarkKeepRate = 0.2;
+
+    public static string Apply(string text, ReplyLanguage language, bool keepQuestionMark = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         var result = language == ReplyLanguage.Tr ? StripCircumflex(text) : text;
+        if (!keepQuestionMark)
+        {
+            result = DropQuestionMarks(result);
+        }
+
         return DropFinalPeriod(result);
     }
+
+    /// <summary>"mı?" → "mı"; cümle içindeki "? " tek boşluğa iner. Art arda işaretler ("?!") de atılır, ünlem kalır.</summary>
+    private static string DropQuestionMarks(string text) =>
+        text.Contains('?', StringComparison.Ordinal) ? string.Join(' ', text.Replace("?", " ", StringComparison.Ordinal).Split(' ', StringSplitOptions.RemoveEmptyEntries)) : text;
 
     private static string StripCircumflex(string text)
     {

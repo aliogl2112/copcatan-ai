@@ -153,7 +153,7 @@ public sealed partial class SuggestionEngine(
 
             var parsed = response.Stop == LlmStopKind.Completed ? ModelJson.TryParse<RefineOutput>(response.Json) : null;
             var safety = parsed?.Safety?.ToFlags();
-            var text = parsed?.Text is { } t ? CasualText.Apply(TextFeatures.Normalize(t), context.Language) : null;
+            var text = parsed?.Text is { } t ? CasualText.Apply(TextFeatures.Normalize(t), context.Language, KeepQuestionMark()) : null;
             if (parsed is null || safety is null || text is null || parsed.CeilingNote is null)
             {
                 schemaErrors = ["schema: return text, safety and ceiling_note exactly as the JSON schema says"];
@@ -304,7 +304,7 @@ public sealed partial class SuggestionEngine(
                 break;
             }
 
-            suggestions.Add(new Suggestion(NewId(), tone.Value, CasualText.Apply(TextFeatures.Normalize(s.Text), outLanguage)));
+            suggestions.Add(new Suggestion(NewId(), tone.Value, CasualText.Apply(TextFeatures.Normalize(s.Text), outLanguage, KeepQuestionMark())));
         }
 
         if (suggestions.Count != allowed.Length || suggestions.Select(s => s.Tone).Distinct().Count() != allowed.Length)
@@ -353,6 +353,11 @@ public sealed partial class SuggestionEngine(
         };
         return (result, []);
     }
+
+    /// <summary>Mesaj başına soru işaretini koruma kararı (≈ %20, <see cref="CasualText.QuestionMarkKeepRate"/>).</summary>
+#pragma warning disable CA5394 // Üslup kararı, güvenlik amaçlı değil; testte tohumlanabilir olmalı (StyleBudget ile aynı).
+    internal bool KeepQuestionMark() => _random.NextDouble() < CasualText.QuestionMarkKeepRate;
+#pragma warning restore CA5394
 
     public const int MaxTurns = 8;
     public const int MaxTurnLength = 80;

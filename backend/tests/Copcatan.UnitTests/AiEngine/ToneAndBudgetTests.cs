@@ -65,11 +65,16 @@ public sealed class ToneAndBudgetTests
 
     [Theory]
     [InlineData("bu fotoğraf iyi bir hafta sonu hikâyesine benziyor, anlatsana.", "bu fotoğraf iyi bir hafta sonu hikayesine benziyor, anlatsana")]
-    [InlineData("Kâr mı zarar mı, hâlâ karar veremedin mi?", "Kar mı zarar mı, hala karar veremedin mi?")]
+    [InlineData("Kâr mı zarar mı, hâlâ karar veremedin mi?", "Kar mı zarar mı, hala karar veremedin mi")]
+    [InlineData("napıyosun? ben evdeyim", "napıyosun ben evdeyim")]
     [InlineData("bekliyorum...", "bekliyorum...")]
     [InlineData("tamam!", "tamam!")]
     public void Turkce_gundelik_yazim_sapka_ve_son_nokta_atilir(string input, string expected) =>
         Assert.Equal(expected, CasualText.Apply(input, ReplyLanguage.Tr));
+
+    [Fact]
+    public void Soru_isareti_yalnizca_secilen_mesajlarda_kalir() =>
+        Assert.Equal("hangi konserdi bu?", CasualText.Apply("hangi konserdi bu?", ReplyLanguage.Tr, keepQuestionMark: true));
 
     [Fact]
     public void Ingilizcede_yalnizca_son_nokta_atilir() =>

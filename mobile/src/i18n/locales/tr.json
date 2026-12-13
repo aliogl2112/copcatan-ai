@@ -253,8 +253,8 @@
     "skip": "Atla",
     "finish": "Bitir",
     "mockNotice": "Örnek ekran: izin istenmez, ekran okunmaz, hak harcanmaz.",
-    "sampleBold": "Kahveyi ben ısmarlıyorum, itiraz kabul etmiyorum.",
-    "sampleFlirty": "Bu gülüşle davet edersen hayır demek zor.",
+    "sampleBold": "kahveyi ben ısmarlıyorum itiraz kabul etmiyorum",
+    "sampleFlirty": "bu gülüşle davet edersen hayır demek zor",
     "steps": {
       "introTitle": "çöpçatan.ai ne yapar?",
       "introBody": "Sohbet ya da fotoğraf ekranına bakıp sana üç cevap önerir: Arkadaşça, Flörtöz, Cüretkar. Mesajı her zaman sen gönderirsin.",
@@ -275,6 +275,6 @@
       "creditsTitle": "Mesaj hakkı ve mağaza",
       "creditsBody": "Kalan hakkını ana ekranda görürsün. Hak bitince mağazadan paket alırsın; abonelik yok."
     },
-    "sampleFriendly": "güzel fikir, hafta sonu bi bakarız bence"
+    "sampleFriendly": "güzel fikir hafta sonu bi bakarız bence"
   }
 }

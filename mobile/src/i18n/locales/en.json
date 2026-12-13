@@ -253,8 +253,8 @@
     "skip": "Skip",
     "finish": "Finish",
     "mockNotice": "Sample screen: no permissions asked, nothing is read, no credits used.",
-    "sampleBold": "Coffee’s on me, and I’m not taking no for an answer.",
-    "sampleFlirty": "Hard to say no when you ask with that smile.",
+    "sampleBold": "coffee’s on me and I’m not taking no for an answer",
+    "sampleFlirty": "hard to say no when you ask with that smile",
     "steps": {
       "introTitle": "What does çöpçatan.ai do?",
       "introBody": "It looks at a chat or photo screen and suggests three replies: Friendly, Flirty, Bold. You always send the message yourself.",
@@ -275,6 +275,6 @@
       "creditsTitle": "Message credits and store",
       "creditsBody": "Your remaining credits are on the home screen. When they run out, buy a pack in the store; there’s no subscription."
     },
-    "sampleFriendly": "nice idea, maybe this weekend then"
+    "sampleFriendly": "nice idea maybe this weekend then"
   }
 }
