@@ -16,7 +16,7 @@ public sealed class ContextTokenTests
     private static SuggestionContext Context(DateTimeOffset expires) => new(
         ReplyLanguage.Tr, DetectedMode.Chat, "whatsapp", AgeBand.From25To34, AgeSource.User, ConversationStage.Flowing, OtherPartySignal.Engaged,
         "Karşı taraf kahve seviyor, son mesaj: hafta sonu ne yapıyorsun.", true,
-        [new SuggestionCard("a1b2c3d4e5f6", 2, 1)], [new StyleTrace(SuggestionStyle.Flirty, true, false, false, "hafta sonu")], expires);
+        [new SuggestionCard("a1b2c3d4e5f6", SuggestionStyle.Flirty, 2)], [new StyleTrace(SuggestionStyle.Flirty, true, false, false, "hafta sonu")], expires);
 
     private static ContextTokenService Service(MutableTime time, string kid = "k1", string? key = null, params (string Kid, string Key)[] extra)
     {

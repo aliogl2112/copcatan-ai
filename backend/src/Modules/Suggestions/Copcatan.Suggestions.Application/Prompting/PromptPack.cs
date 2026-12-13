@@ -11,10 +11,10 @@ public sealed record PromptPack(
 public sealed record LanguagePack(ReplyLanguage Language, string Style, IReadOnlyList<FewShotExample> Examples);
 
 /// <summary>Bir örnek: ekran bağlamı (görselin veya sohbetin metin tarifi) ve her tondan bir öneri.</summary>
-public sealed record FewShotExample(string Id, DetectedMode Mode, string AgeBand, string Stage, string Context, string Distant, string Bold, string Flirty)
+public sealed record FewShotExample(string Id, DetectedMode Mode, string AgeBand, string Stage, string Context, string Friendly, string Flirty, string Bold)
 {
     public IReadOnlyList<(SuggestionStyle Tone, string Text)> Suggestions =>
-        [(SuggestionStyle.Distant, Distant), (SuggestionStyle.Bold, Bold), (SuggestionStyle.Flirty, Flirty)];
+        [(SuggestionStyle.Friendly, Friendly), (SuggestionStyle.Flirty, Flirty), (SuggestionStyle.Bold, Bold)];
 }
 
 public interface IPromptLibrary

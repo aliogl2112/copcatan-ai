@@ -1,6 +1,6 @@
 # çöpçatan.ai: Claude çalışma kılavuzu
 
-Android'e özel AI sohbet/fotoğraf/profil cevap asistanı. Kullanıcı yüzen baloncuğa dokunur, seçenekleri belirleyip Üret'e basar; uygulama ekranı okur, 3 cevap önerir (Mesafeli, Cüretkar, Flörtöz) ve ton düzeltme sunar. Kullanıcı mesaj hakkı (kredi paketi) satın alır, abonelik yok. Mesajı kullanıcı gönderir, uygulama göndermez.
+Android'e özel AI sohbet/fotoğraf/profil cevap asistanı. Kullanıcı yüzen baloncuğa dokunur, seçenekleri belirleyip Üret'e basar; uygulama ekranı okur, 3 cevap önerir (Arkadaşça, Flörtöz, Cüretkar) ve ton düzeltme sunar. Kullanıcı mesaj hakkı (kredi paketi) satın alır, abonelik yok. Mesajı kullanıcı gönderir, uygulama göndermez.
 
 Ürünün tek doğruluk kaynağı: `docs/PRODUCT_PROMPT.md`. Tamamını okuma. Gereken bölümü bul: `grep -n "^## " docs/PRODUCT_PROMPT.md`, sonra yalnızca o bölümü `offset/limit` ile oku.
 

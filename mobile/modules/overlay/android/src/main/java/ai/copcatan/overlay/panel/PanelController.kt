@@ -6,7 +6,6 @@ import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
-import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
@@ -14,7 +13,6 @@ import ai.copcatan.overlay.model.FailureReason
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import kotlinx.coroutines.CancellationException
@@ -36,6 +34,8 @@ data class ProfileProgress(
   val full: Boolean = false,
   /** Son "Ekran ekle"nin sorunu (sayılmadı, FLAG_SECURE, hata). */
   val notice: FailureReason? = null,
+  /** Yalnızca debug önizleme: son eklenen ekrandan cihazda okunanlar. */
+  val readout: String? = null,
 )
 
 data class PanelOptions(
@@ -45,7 +45,6 @@ data class PanelOptions(
   val ageError: Boolean = false,
   /** Yalnızca sohbet modunda (§2.3). */
   val target: ChatTarget = ChatTarget.GENERAL,
-  val goal: ChatGoal = ChatGoal.REPLY,
   val profile: ProfileProgress = ProfileProgress(),
 )
 
@@ -84,12 +83,9 @@ sealed interface PanelState {
     val modeHint: AnalysisMode?,
     /** Rahatsızlık sinyali: uyarı gösterilir, flörtöz/cüretkar düzeltme kapalı (§4.8). */
     val repair: Boolean = false,
-    /** Konuşan belirsiz: "Son mesaj karşı taraftan mı?" sorusu gösterilir (§4.3). */
-    val speakerQuestion: Boolean = false,
-    val lastSpeaker: Speaker = Speaker.UNKNOWN,
-    /** İstenen yönlendirme uygulanmadı; neden gösterilir (§4.9). */
-    val goalBlocked: Boolean = false,
     val lowPersonalContent: Boolean = false,
+    /** Yalnızca debug önizleme: ekrandan cihazda okunanlar. */
+    val readout: String? = null,
   ) : PanelState
 
   /** Kesin sınır: öneri yok (§4.8). */
@@ -170,6 +166,7 @@ class PanelController(
               maxScreens = outcome.maxScreens,
               full = outcome.full || outcome.screens >= outcome.maxScreens,
               notice = if (outcome.counted) null else FailureReason.UNSUPPORTED,
+              readout = outcome.readout,
             ),
           )
         }
@@ -213,8 +210,6 @@ class PanelController(
   fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
 
   fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
-
-  fun selectGoal(goal: ChatGoal) = updateOptions { it.copy(goal = goal) }
 
   fun selectAgeMode(ageMode: AgeMode) = updateOptions { it.copy(ageMode = ageMode, ageError = false) }
 
@@ -271,7 +266,6 @@ class PanelController(
       prefs.language,
       prefs.detectLanguage,
       target = if (chat) options.target else ChatTarget.GENERAL,
-      goal = if (chat) options.goal else ChatGoal.REPLY,
     )
     analyzeJob = scope.launch {
       val next = try {
@@ -310,35 +304,6 @@ class PanelController(
     analyzeJob = scope.launch {
       val next = try {
         current.image.use { source.analyze(it, request) }.toState(options)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Exception) {
-        PanelState.Failed(options, FailureReason.GENERIC)
-      }
-      if (mutableState.value is PanelState.Working) mutableState.value = next
-    }
-  }
-
-  /**
-   * "Son mesaj karşı taraftan mı?" cevabı. Model zaten öyle belirlediyse yalnızca soru kapanır; değilse ekran
-   * yeniden gönderilmeden düzeltilmiş konuşanla öneriler yeniden üretilir (§4.3).
-   */
-  fun answerSpeaker(lastFromOther: Boolean) {
-    val current = mutableState.value as? PanelState.Results ?: return
-    if (!current.speakerQuestion) return
-    val desired = if (lastFromOther) Speaker.OTHER else Speaker.USER
-    val token = current.contextToken
-    if (desired == current.lastSpeaker || token == null) {
-      mutableState.value = current.copy(speakerQuestion = false)
-      return
-    }
-    refineJobs.values.forEach { it.cancel() }
-    refineJobs.clear()
-    val options = current.options
-    mutableState.value = PanelState.Working(options)
-    analyzeJob = scope.launch {
-      val next = try {
-        source.correctSpeaker(token, desired).toState(options)
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {
@@ -407,7 +372,8 @@ class PanelController(
     val token = current.contextToken ?: return
     if (current.repair && action in LOCKED_IN_REPAIR) return
     val card = current.cards.firstOrNull { it.suggestion.id == id } ?: return
-    if (card.refining) return
+    // Kartın tonu sabit: yalnızca o kartın düğmeleri geçerlidir (ADR-061).
+    if (card.refining || (action != RefineAction.REGENERATE && action !in card.suggestion.tone.actions)) return
     updateCard(id) { it.copy(editing = false, refining = true, error = null) }
     refineJobs[id] = scope.launch {
       val outcome = try {
@@ -457,10 +423,8 @@ class PanelController(
           contextToken = contextToken,
           modeHint = detectedMode?.takeIf { it != options.mode },
           repair = repair,
-          speakerQuestion = speakerUncertain,
-          lastSpeaker = lastSpeaker,
-          goalBlocked = goalBlocked,
           lowPersonalContent = lowPersonalContent,
+          readout = previewReadout,
         ).also { onGenerated() }
       }
     is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)

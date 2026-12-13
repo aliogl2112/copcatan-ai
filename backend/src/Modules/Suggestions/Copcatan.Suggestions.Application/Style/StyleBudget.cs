@@ -13,7 +13,7 @@ public sealed class StyleBudget(StyleBudgetOptions options)
 {
     public const int HistoryLimit = 6;
 
-    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty];
+    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Friendly, SuggestionStyle.Flirty, SuggestionStyle.Bold];
 
     public StyleBudgetOptions Options { get; } = options;
 

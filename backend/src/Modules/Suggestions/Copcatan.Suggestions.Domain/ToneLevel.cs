@@ -1,51 +1,65 @@
 namespace Copcatan.Suggestions.Domain;
 
 /// <summary>
-/// Ton düzeltme merdiveni (§4.7): her "daha X" bir kademe kaydırır. Sıcaklık 0 (mesafeli) → 3 (tavan: imalı, olgun
-/// flört; açık cinsellik asla, §4.6). Cüretkârlık 0 → 2. Kaç kez uygulanırsa uygulansın tavan aşılmaz.
+/// Ton düzeltme (§4.7, ADR-061): kartın tonu sabittir, düğmeler yalnızca o tonun yoğunluğunu değiştirir. "Daha flörtöz"
+/// flörtöz kartı bir kademe güçlendirir; "Daha mesafeli" flörtöz kartı flörtöz bırakıp yumuşatır, düz mesafeli bir mesaja
+/// çevirmez. Yoğunluk 0 (tonun en yumuşak hâli) → 3 (tavan; flörtte imalı ve olgun, açık cinsellik asla, §4.6).
 /// </summary>
 public readonly record struct ToneLevel
 {
-    public const int MaxWarmth = 3;
-    public const int MaxBoldness = 2;
+    public const int MinIntensity = 0;
+    public const int MaxIntensity = 3;
 
-    public ToneLevel(int warmth, int boldness)
+    /// <summary>İlk üretimde her kartın yoğunluğu: iki yönde de yer kalır.</summary>
+    public const int InitialIntensity = 1;
+
+    public ToneLevel(SuggestionStyle style, int intensity)
     {
-        Warmth = Math.Clamp(warmth, 0, MaxWarmth);
-        Boldness = Math.Clamp(boldness, 0, MaxBoldness);
+        Style = style;
+        Intensity = Math.Clamp(intensity, MinIntensity, MaxIntensity);
     }
 
-    public int Warmth { get; }
+    public SuggestionStyle Style { get; }
 
-    public int Boldness { get; }
+    public int Intensity { get; }
 
-    public bool AtFlirtCeiling => Warmth == MaxWarmth;
+    public bool AtCeiling => Intensity == MaxIntensity;
 
-    /// <summary>Kademeden türeyen ton etiketi.</summary>
-    public SuggestionStyle Style => this switch
+    public bool AtFloor => Intensity == MinIntensity;
+
+    public static ToneLevel For(SuggestionStyle style) => new(style, InitialIntensity);
+
+    /// <summary>Kartta gösterilen düğmeler (§2.4): her kartta yalnızca kendi tonunu güçlendiren düğme ve "Daha mesafeli".</summary>
+    public static IReadOnlyList<RefineAction> ActionsFor(SuggestionStyle style) => style switch
     {
-        { Warmth: >= 2 } => SuggestionStyle.Flirty,
-        { Boldness: >= 1 } => SuggestionStyle.Bold,
-        { Warmth: 1 } => SuggestionStyle.Friendly,
-        _ => SuggestionStyle.Distant,
+        SuggestionStyle.Friendly => [RefineAction.Regenerate, RefineAction.MoreFriendly, RefineAction.MoreDistant],
+        SuggestionStyle.Flirty => [RefineAction.Regenerate, RefineAction.MoreDistant, RefineAction.MoreFlirty],
+        SuggestionStyle.Bold => [RefineAction.Regenerate, RefineAction.MoreDistant, RefineAction.MoreBold],
+
+        // Yalnızca toparlama (§4.8) kartı: "Daha mesafeli" daha ölçülü ve saygılı yapar.
+        _ => [RefineAction.Regenerate, RefineAction.MoreDistant],
     };
 
-    public static ToneLevel For(SuggestionStyle style) => style switch
+    public bool Allows(RefineAction action) => ActionsFor(Style).Contains(action);
+
+    /// <summary>Düğme sınırda mı (tavan veya taban): metin aynı kademede, yeni bir açıyla yazılır.</summary>
+    public bool AtLimitFor(RefineAction action) => Direction(action) switch
     {
-        SuggestionStyle.Distant => new(0, 0),
-        SuggestionStyle.Friendly => new(1, 0),
-        SuggestionStyle.Bold => new(1, 2),
-        SuggestionStyle.Flirty => new(2, 1),
-        _ => throw new ArgumentOutOfRangeException(nameof(style)),
+        > 0 => AtCeiling,
+        < 0 => AtFloor,
+        _ => false,
     };
 
-    public ToneLevel Apply(RefineAction action) => action switch
+    /// <summary>Ton asla değişmez; yalnızca yoğunluk kayar. İzin verilmeyen düğme <see cref="ArgumentException"/>.</summary>
+    public ToneLevel Apply(RefineAction action) => Allows(action)
+        ? new(Style, Intensity + Direction(action))
+        : throw new ArgumentException($"{action} bu kartta yok.", nameof(action));
+
+    /// <summary>+1 tonu güçlendirir, -1 yumuşatır. Mesafeli (toparlama) kartında "Daha mesafeli" o tonu güçlendirir.</summary>
+    private int Direction(RefineAction action) => action switch
     {
-        RefineAction.Regenerate => this,
-        RefineAction.MoreFlirty => new(Warmth + 1, Boldness),
-        RefineAction.MoreDistant => new(Warmth - 1, Boldness - 1),
-        RefineAction.MoreFriendly => new(1, 0),
-        RefineAction.MoreBold => new(Math.Min(Warmth, 1), Boldness + 1),
-        _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        RefineAction.Regenerate => 0,
+        RefineAction.MoreDistant => Style == SuggestionStyle.Distant ? 1 : -1,
+        _ => 1,
     };
 }

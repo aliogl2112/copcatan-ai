@@ -4,11 +4,12 @@ namespace Copcatan.Suggestions.Application.Prompting;
 
 /// <summary>
 /// <c>fewshot.vN.md</c> biçimi: her örnek <c>## kimlik</c> başlığıyla başlar, ardından <c>anahtar: değer</c> satırları
-/// (mode, age, stage, context, mesafeli, curetkar, flortoz). Diğer satırlar (açıklama) yok sayılır.
+/// (mode, age, stage, context, arkadasca, flortoz, curetkar). Diğer satırlar (açıklama) yok sayılır. v1/v2 dosyaları
+/// eski ton setiyle (mesafeli) yazıldığı için bu ayrıştırıcıyla yüklenmez; yalnızca tarihçe olarak durur (ADR-061).
 /// </summary>
 public static class FewShotParser
 {
-    private static readonly string[] Keys = ["mode", "age", "stage", "context", "mesafeli", "curetkar", "flortoz"];
+    private static readonly string[] Keys = ["mode", "age", "stage", "context", "arkadasca", "flortoz", "curetkar"];
 
     public static IReadOnlyList<FewShotExample> Parse(string markdown)
     {
@@ -61,7 +62,7 @@ public static class FewShotParser
                 "chat" => DetectedMode.Chat,
                 var other => throw new FormatException($"Örnek '{id}' geçersiz mode: {other}"),
             };
-            result.Add(new FewShotExample(id, mode, fields["age"], fields["stage"], fields["context"], fields["mesafeli"], fields["curetkar"], fields["flortoz"]));
+            result.Add(new FewShotExample(id, mode, fields["age"], fields["stage"], fields["context"], fields["arkadasca"], fields["flortoz"], fields["curetkar"]));
             fields.Clear();
             id = null;
         }

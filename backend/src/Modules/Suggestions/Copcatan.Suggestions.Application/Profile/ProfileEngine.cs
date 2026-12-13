@@ -151,17 +151,18 @@ public sealed partial class ProfileEngine(
             var suggestions = new List<Suggestion>();
             foreach (var s in o.Suggestions)
             {
-                if (Wire.ParseTone(s.Tone) is not { } tone || tone == SuggestionStyle.Friendly || string.IsNullOrWhiteSpace(s.Text))
+                if (Wire.ParseTone(s.Tone) is not { } tone || tone == SuggestionStyle.Distant || string.IsNullOrWhiteSpace(s.Text))
                 {
                     break;
                 }
 
-                suggestions.Add(new Suggestion(SuggestionEngine.NewId(), tone, TextFeatures.Normalize(s.Text)));
+                suggestions.Add(new Suggestion(SuggestionEngine.NewId(), tone, CasualText.Apply(TextFeatures.Normalize(s.Text), session.Language)));
             }
 
+            suggestions.Sort((a, b) => Array.IndexOf(SuggestionEngine.AnalysisTones, a.Tone).CompareTo(Array.IndexOf(SuggestionEngine.AnalysisTones, b.Tone)));
             if (suggestions.Count != 3 || suggestions.Select(s => s.Tone).Distinct().Count() != 3)
             {
-                schemaErrors = ["suggestions: exactly 3 items, one per tone mesafeli, curetkar, flortoz"];
+                schemaErrors = ["suggestions: exactly 3 items, one per tone arkadasca, flortoz, curetkar"];
                 feedback = [];
                 continue;
             }
@@ -179,7 +180,7 @@ public sealed partial class ProfileEngine(
             var context = new SuggestionContext(
                 session.Language, DetectedMode.Profile, "other", band, ageSource, ConversationStage.Icebreaker, OtherPartySignal.Unknown,
                 SuggestionEngine.Sanitize(o.ContextSummary, engineOptions.MaxSummaryLength), false,
-                [.. suggestions.Select(s => { var level = ToneLevel.For(s.Tone); return new SuggestionCard(s.Id, level.Warmth, level.Boldness); })],
+                [.. suggestions.Select(SuggestionCard.Initial)],
                 StyleBudget.Append(input.History, suggestions.Select(s => StyleTrace.Of(s.Tone, s.Text))),
                 time.GetUtcNow() + engineOptions.ContextLifetime);
             var analysis = new AnalysisResult(

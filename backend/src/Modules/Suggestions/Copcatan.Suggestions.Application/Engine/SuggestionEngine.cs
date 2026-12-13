@@ -130,8 +130,10 @@ public sealed partial class SuggestionEngine(
         {
             throw new InvalidOperationException("Karşı taraf rahatsız: flörtöz/cüretkar ton düzeltmesi kapalı (§4.8).");
         }
+
+        // Kartın tonu sabittir; kartta olmayan düğme reddedilir (ADR-061).
         var target = card.Level.Apply(input.Action);
-        var ceilingReached = input.Action == RefineAction.MoreFlirty && card.Level.AtFlirtCeiling;
+        var ceilingReached = card.Level.AtLimitFor(input.Action);
         var styleCard = _budget.SelectForRefine(_random, target.Style, context.History);
         var openers = RecentOpeners(context.History);
         var current = Sanitize(input.CurrentText, options.MaxCurrentTextLength);
@@ -151,7 +153,7 @@ public sealed partial class SuggestionEngine(
 
             var parsed = response.Stop == LlmStopKind.Completed ? ModelJson.TryParse<RefineOutput>(response.Json) : null;
             var safety = parsed?.Safety?.ToFlags();
-            var text = parsed?.Text is { } t ? TextFeatures.Normalize(t) : null;
+            var text = parsed?.Text is { } t ? CasualText.Apply(TextFeatures.Normalize(t), context.Language) : null;
             if (parsed is null || safety is null || text is null || parsed.CeilingNote is null)
             {
                 schemaErrors = ["schema: return text, safety and ceiling_note exactly as the JSON schema says"];
@@ -172,7 +174,7 @@ public sealed partial class SuggestionEngine(
             }
 
             var suggestion = new Suggestion(NewId(), target.Style, text);
-            var cards = context.Cards.Where(c => c.Id != card.Id).Append(new SuggestionCard(suggestion.Id, target.Warmth, target.Boldness)).TakeLast(8).ToArray();
+            var cards = context.Cards.Where(c => c.Id != card.Id).Append(new SuggestionCard(suggestion.Id, target.Style, target.Intensity)).TakeLast(8).ToArray();
             var updated = context with
             {
                 Cards = cards,
@@ -273,7 +275,7 @@ public sealed partial class SuggestionEngine(
             }
         }
 
-        var exitAdvice = string.IsNullOrWhiteSpace(o.ExitAdvice) ? null : TextFeatures.Normalize(o.ExitAdvice);
+        var exitAdvice = string.IsNullOrWhiteSpace(o.ExitAdvice) ? null : CasualText.Apply(TextFeatures.Normalize(o.ExitAdvice), outLanguage);
         if (signal == OtherPartySignal.Boundary)
         {
             // Kesin sınır: modelin döndürdüğü öneriler yok sayılır, hiçbir öneri üretilmez (§4.8).
@@ -297,20 +299,23 @@ public sealed partial class SuggestionEngine(
             if (tone is null || !allowed.Contains(tone.Value) || string.IsNullOrWhiteSpace(s.Text))
             {
                 errors.Add(repair
-                    ? "suggestions: the other person is uncomfortable, so write only repair replies with tone mesafeli or arkadasca, never curetkar or flortoz"
-                    : "suggestions: each item needs tone mesafeli, curetkar or flortoz and a non-empty text");
+                    ? "suggestions: the other person is uncomfortable, so write only repair replies with tone arkadasca or mesafeli, never flortoz or curetkar"
+                    : "suggestions: each item needs tone arkadasca, flortoz or curetkar and a non-empty text");
                 break;
             }
 
-            suggestions.Add(new Suggestion(NewId(), tone.Value, TextFeatures.Normalize(s.Text)));
+            suggestions.Add(new Suggestion(NewId(), tone.Value, CasualText.Apply(TextFeatures.Normalize(s.Text), outLanguage)));
         }
 
         if (suggestions.Count != allowed.Length || suggestions.Select(s => s.Tone).Distinct().Count() != allowed.Length)
         {
             errors.Add(repair
-                ? "suggestions: exactly 2 repair items, one mesafeli and one arkadasca"
+                ? "suggestions: exactly 2 repair items, one arkadasca and one mesafeli"
                 : "suggestions: exactly 3 items, one per tone");
         }
+
+        // Panel kartları her zaman aynı sırada gösterir: arkadaşça, flörtöz, cüretkar (toparlamada arkadaşça, mesafeli).
+        suggestions.Sort((a, b) => Array.IndexOf(allowed, a.Tone).CompareTo(Array.IndexOf(allowed, b.Tone)));
 
         if (signal == OtherPartySignal.Disinterested && exitAdvice is null)
         {
@@ -326,7 +331,7 @@ public sealed partial class SuggestionEngine(
         var context = new SuggestionContext(
             outLanguage, mode.Value, platform, effectiveBand, ageSource, stage.Value, signal.Value,
             Sanitize(o.ContextSummary, options.MaxSummaryLength), noLaugh,
-            [.. suggestions.Select(s => { var level = ToneLevel.For(s.Tone); return new SuggestionCard(s.Id, level.Warmth, level.Boldness); })],
+            [.. suggestions.Select(SuggestionCard.Initial)],
             StyleBudget.Append(input.History, suggestions.Select(s => StyleTrace.Of(s.Tone, s.Text))),
             time.GetUtcNow() + options.ContextLifetime)
         {
@@ -374,10 +379,11 @@ public sealed partial class SuggestionEngine(
         return result.Count <= MaxTurns ? result : result[^MaxTurns..];
     }
 
-    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty];
+    /// <summary>İlk üretimin tonları ve paneldeki sırası (ADR-061).</summary>
+    public static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Friendly, SuggestionStyle.Flirty, SuggestionStyle.Bold];
 
     /// <summary>Rahatsızlık sinyalinde yalnızca toparlama tonları (§4.8).</summary>
-    private static readonly SuggestionStyle[] RepairTones = [SuggestionStyle.Distant, SuggestionStyle.Friendly];
+    private static readonly SuggestionStyle[] RepairTones = [SuggestionStyle.Friendly, SuggestionStyle.Distant];
 
     /// <summary>Rahatsız/sınır bağlamında flörtöz ve cüretkar ton düzeltmesi kapalıdır (§4.8).</summary>
     public static bool IsToneLocked(SuggestionContext context, RefineAction action)
@@ -387,9 +393,9 @@ public sealed partial class SuggestionEngine(
             && action is RefineAction.MoreFlirty or RefineAction.MoreBold;
     }
 
-    /// <summary>Toparlama modunda stil kartları: mesafeli kartı aynen, cüretkar kartının biçimi arkadaşça öneriye; flörtöz kartı düşer.</summary>
+    /// <summary>Toparlama modunda stil kartları: arkadaşça kartı aynen, cüretkar kartının biçimi mesafeli öneriye; flörtöz kartı düşer.</summary>
     private static IReadOnlyList<StyleCard> RepairCards(IReadOnlyList<StyleCard> cards) =>
-        [.. cards.Where(c => c.Tone != SuggestionStyle.Flirty).Select(c => c.Tone == SuggestionStyle.Bold ? c with { Tone = SuggestionStyle.Friendly } : c)];
+        [.. cards.Where(c => c.Tone != SuggestionStyle.Flirty).Select(c => c.Tone == SuggestionStyle.Bold ? c with { Tone = SuggestionStyle.Distant } : c)];
 
     internal static AnalysisResult Minor(ReplyLanguage language, AgeSource source) => new(
         AnalysisStatus.MinorSuspected, DetectedMode.Unsupported, "other", language, AgeBand.MinorSuspected, source, ConversationStage.None,

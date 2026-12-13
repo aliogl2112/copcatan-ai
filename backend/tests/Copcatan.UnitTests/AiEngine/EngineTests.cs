@@ -13,7 +13,7 @@ public sealed class EngineTests
 
     internal static readonly object[] GoodSuggestions =
     [
-        new { tone = "mesafeli", text = "Bu dağ hangisi, rota zor muydu?" },
+        new { tone = "arkadasca", text = "Bu dağ hangisi, rota zor muydu?" },
         new { tone = "curetkar", text = "bence asıl rehber sensin, haritayı da sen çizmişsindir kesin" },
         new { tone = "flortoz", text = "Zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum" },
     ];
@@ -75,7 +75,7 @@ public sealed class EngineTests
         var result = await Engine(llm).AnalyzeAsync(Input(), Ct);
 
         Assert.Equal(AnalysisStatus.Ok, result.Status);
-        Assert.Equal([SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty], result.Suggestions.Select(s => s.Tone));
+        Assert.Equal([SuggestionStyle.Friendly, SuggestionStyle.Flirty, SuggestionStyle.Bold], result.Suggestions.Select(s => s.Tone));
         Assert.Equal(AgeBand.From25To34, result.AgeBand);
         Assert.Equal(AgeSource.Estimated, result.AgeSource);
         Assert.NotNull(result.Context);
@@ -106,7 +106,7 @@ public sealed class EngineTests
     {
         object[] bad =
         [
-            new { tone = "mesafeli", text = "Elbette — harika bir fotoğraf!!" },
+            new { tone = "arkadasca", text = "Elbette — harika bir fotoğraf!!" },
             new { tone = "curetkar", text = "rota; zor" },
             new { tone = "flortoz", text = "selam naber" },
         ];
@@ -309,10 +309,11 @@ public sealed class EngineTests
         }
 
         Assert.True(last!.CeilingReached);
-        Assert.Equal(ToneLevel.MaxWarmth, context.Cards.Single(c => c.Id == id).Warmth);
+        Assert.Equal(ToneLevel.MaxIntensity, context.Cards.Single(c => c.Id == id).Intensity);
+        Assert.Equal(SuggestionStyle.Flirty, context.Cards.Single(c => c.Id == id).Style);
         Assert.Equal(analysis.Context!.ExpiresAt, context.ExpiresAt);
-        Assert.Contains("warmth 3 of 3", llm.Requests[^1].UserText, StringComparison.Ordinal);
-        Assert.Contains("ceiling is reached", llm.Requests[^1].UserText, StringComparison.Ordinal);
+        Assert.Contains("intensity: 3 of 3", llm.Requests[^1].UserText, StringComparison.Ordinal);
+        Assert.Contains("already at its limit", llm.Requests[^1].UserText, StringComparison.Ordinal);
         Assert.Null(llm.Requests[^1].Image);
     }
 

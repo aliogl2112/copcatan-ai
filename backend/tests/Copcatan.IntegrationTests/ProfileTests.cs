@@ -47,7 +47,7 @@ public sealed class ProfileTests(SqlServerFixture fixture)
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.Equal("ok", body!.Status);
         Assert.Equal("profile", body.DetectedMode);
-        Assert.Equal(["mesafeli", "curetkar", "flortoz"], body.Suggestions.Select(s => s.Tone));
+        Assert.Equal(["arkadasca", "flortoz", "curetkar"], body.Suggestions.Select(s => s.Tone));
         Assert.StartsWith("ct1.", body.ContextToken, StringComparison.Ordinal);
         Assert.Equal(before - 2, await client.BalanceAsync(Ct));
 

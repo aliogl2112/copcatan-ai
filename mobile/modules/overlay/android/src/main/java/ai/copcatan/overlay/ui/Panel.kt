@@ -5,7 +5,6 @@ import ai.copcatan.overlay.generated.OverlayRadius
 import ai.copcatan.overlay.generated.OverlaySpacing
 import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
-import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
@@ -240,9 +239,10 @@ private fun ProfileOptions(progress: ai.copcatan.overlay.panel.ProfileProgress, 
     val message = if (it == FailureReason.UNSUPPORTED) R.string.overlay_profile_unsupported else failureText(it)
     BasicText(text(message), style = OverlayText.caption.copy(color = colors.danger))
   }
+  progress.readout?.let { PreviewReadout(it) }
 }
 
-/** Sohbet hedefi ve amacı (§4.3, §4.9). */
+/** Sohbet hedefi (§4.3). Amaç seçimi kalktı: sohbeti canlandırmaya model kendisi karar verir (ADR-061). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatOptions(options: PanelOptions, controller: PanelController) {
@@ -256,16 +256,6 @@ private fun ChatOptions(options: PanelOptions, controller: PanelController) {
     selected = options.target,
     onSelect = controller::selectTarget,
   )
-  BasicText(text(R.string.overlay_goal_title), style = OverlayText.label.copy(color = colors.text))
-  FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
-    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
-  ) {
-    GOALS.forEach { (goal, label) -> ChoiceChip(text(label), selected = options.goal == goal, onClick = { controller.selectGoal(goal) }) }
-  }
-  if (options.goal != ChatGoal.REPLY) {
-    BasicText(text(R.string.overlay_goal_hint), style = OverlayText.caption.copy(color = colors.textMuted))
-  }
 }
 
 /**
@@ -333,25 +323,7 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
   if (state.lowPersonalContent) {
     Notice(text(R.string.overlay_low_personal_content), colors.border)
   }
-  if (state.goalBlocked) {
-    Notice(text(R.string.overlay_goal_blocked), colors.border)
-  }
-  if (state.speakerQuestion) {
-    Column(
-      Modifier
-        .fillMaxWidth()
-        .border(1.dp, colors.accent, RoundedCornerShape(OverlayRadius.sm))
-        .padding(OverlaySpacing.sm)
-        .semantics { liveRegion = LiveRegionMode.Polite },
-      verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
-    ) {
-      BasicText(text(R.string.overlay_speaker_question), style = OverlayText.label.copy(color = colors.text))
-      Row(horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm)) {
-        OverlayButton(text(R.string.overlay_speaker_yes), onClick = { controller.answerSpeaker(lastFromOther = true) })
-        OverlayButton(text(R.string.overlay_speaker_no), onClick = { controller.answerSpeaker(lastFromOther = false) })
-      }
-    }
-  }
+  state.readout?.let { PreviewReadout(it) }
   state.modeHint?.let { hint ->
     Row(
       Modifier
@@ -427,15 +399,17 @@ private fun SuggestionCard(card: CardState, canRefine: Boolean, repair: Boolean,
           OverlayButton(text(R.string.overlay_edit_done), onClick = { controller.finishEdit(id) })
         } else {
           OverlayButton(text(R.string.overlay_edit), onClick = { controller.startEdit(id) })
+          if (canRefine) OverlayButton(text(R.string.overlay_regenerate), onClick = { controller.refine(id, RefineAction.REGENERATE) })
         }
       }
       if (canRefine && !card.editing) {
+        // Kartın tonu sabit (ADR-061): yalnızca o tonu güçlendiren düğme ve "Daha mesafeli" (tonu korur, yumuşatır).
         FlowRow(
           horizontalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
           verticalArrangement = Arrangement.spacedBy(OverlaySpacing.sm),
         ) {
-          REFINE_ACTIONS.filterNot { repair && it.first in PanelController.LOCKED_IN_REPAIR }.forEach { (action, label) ->
-            Chip(text(label), onClick = { controller.refine(id, action) })
+          card.suggestion.tone.actions.filterNot { repair && it in PanelController.LOCKED_IN_REPAIR }.forEach { action ->
+            Chip(text(refineLabel(action)), onClick = { controller.refine(id, action) })
           }
         }
       }
@@ -562,20 +536,29 @@ private fun FailedContent(reason: FailureReason, controller: PanelController, ef
 
 private const val COPIED_FEEDBACK_MS = 1_500L
 
-private val GOALS = listOf(
-  ChatGoal.REPLY to R.string.overlay_goal_reply,
-  ChatGoal.STEER_FLIRTY to R.string.overlay_goal_steer_flirty,
-  ChatGoal.STEER_BOLD to R.string.overlay_goal_steer_bold,
-  ChatGoal.REVIVE to R.string.overlay_goal_revive,
-)
+private fun refineLabel(action: RefineAction): Int = when (action) {
+  RefineAction.REGENERATE -> R.string.overlay_regenerate
+  RefineAction.MORE_FLIRTY -> R.string.overlay_more_flirty
+  RefineAction.MORE_DISTANT -> R.string.overlay_more_distant
+  RefineAction.MORE_FRIENDLY -> R.string.overlay_more_friendly
+  RefineAction.MORE_BOLD -> R.string.overlay_more_bold
+}
 
-private val REFINE_ACTIONS = listOf(
-  RefineAction.REGENERATE to R.string.overlay_regenerate,
-  RefineAction.MORE_FLIRTY to R.string.overlay_more_flirty,
-  RefineAction.MORE_DISTANT to R.string.overlay_more_distant,
-  RefineAction.MORE_FRIENDLY to R.string.overlay_more_friendly,
-  RefineAction.MORE_BOLD to R.string.overlay_more_bold,
-)
+/** Yalnızca debug önizleme (ADR-061): cihazda ekrandan okunanlar, gerçekten tarandığı görülsün diye. */
+@Composable
+private fun PreviewReadout(readout: String) {
+  val colors = LocalOverlayColors.current
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .background(colors.surface2, RoundedCornerShape(OverlayRadius.sm))
+      .padding(OverlaySpacing.sm),
+    verticalArrangement = Arrangement.spacedBy(OverlaySpacing.xs),
+  ) {
+    BasicText(text(R.string.overlay_preview_read_title), style = OverlayText.label.copy(color = colors.text))
+    BasicText(readout, style = OverlayText.caption.copy(color = colors.text))
+  }
+}
 
 private fun toneLabel(tone: Tone): Int = when (tone) {
   Tone.DISTANT -> R.string.overlay_tone_distant

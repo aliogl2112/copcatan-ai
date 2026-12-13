@@ -29,7 +29,7 @@ public sealed class PromptPackTests
     [MemberData(nameof(Languages))]
     public void Her_ornek_linterdan_gecer(ReplyLanguage language)
     {
-        var cards = new[] { SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty }
+        var cards = new[] { SuggestionStyle.Friendly, SuggestionStyle.Bold, SuggestionStyle.Flirty }
             .Select(t => new StyleCard(t, Laugh: true, Emoji: true, Slang: true, LengthHint.Extended, StructureHint.BoldClaim)).ToArray();
         var failures = new List<string>();
         foreach (var e in TestPrompts.Current.Languages[language].Examples)

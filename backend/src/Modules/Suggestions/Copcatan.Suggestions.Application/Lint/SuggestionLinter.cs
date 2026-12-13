@@ -162,7 +162,7 @@ public static partial class SuggestionLinter
         var tones = suggestions.Select(s => s.Tone).Order().ToArray();
         if (!tones.SequenceEqual(cards.Select(c => c.Tone).Order()))
         {
-            v.Add(new(LintCodes.ToneSet, "her tondan tam bir öneri (mesafeli, curetkar, flortoz)", Hard: true));
+            v.Add(new(LintCodes.ToneSet, "her tondan tam bir öneri (arkadasca, flortoz, curetkar)", Hard: true));
             return v;
         }
 

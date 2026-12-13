@@ -14,7 +14,7 @@ public sealed class ChatTargetTests
     /// <summary>İkinci üretim için farklı açılışlı öneriler (linter son açılışları tekrar ettirmez).</summary>
     private static readonly object[] Fresh =
     [
-        new { tone = "mesafeli", text = "çadırı kurarken en çok ne zorladı seni?" },
+        new { tone = "arkadasca", text = "çadırı kurarken en çok ne zorladı seni?" },
         new { tone = "curetkar", text = "ilk kampta çadır kurduysan bence doğuştan yeteneklisin, kanıtla" },
         new { tone = "flortoz", text = "bir dahaki kampa beni de alırsan ateşi ben yakarım, söz" },
     ];

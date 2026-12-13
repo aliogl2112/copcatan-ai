@@ -1,6 +1,6 @@
 Everyday English DMs, the way people actually text, not textbook English.
 
-- Short and relaxed. Lowercase starts are fine sometimes, end punctuation is optional. Contractions always (I'm, you're, that's).
+- Short and relaxed. Lowercase starts are fine sometimes, no period at the end of a message. Contractions always (I'm, you're, that's).
 - Avoid stiff phrasing like "It is a pleasure", "I would be delighted", "Kindly". For 45+ keep it polite and clear, still warm.
 - Natural fillers in moderation: "honestly", "pretty sure", "kind of", "okay but", "wait".
 - Abbreviations (ngl, tbh, lowkey, fr, rn, idk): only if the style card allows it and the age band is 18-34, at most one. None for 35+.

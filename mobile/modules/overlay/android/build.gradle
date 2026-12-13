@@ -56,6 +56,11 @@ dependencies {
   implementation 'androidx.savedstate:savedstate-ktx:1.5.0'
   implementation 'androidx.core:core-ktx:1.19.1'
 
+  // YALNIZCA debug önizleme: ekranı cihazda okuyan ML Kit gömülü modelleri (ADR-061). Release'e girmez; sürümler
+  // developers.google.com/ml-kit/release-notes ile doğrulandı (docs/versions.md).
+  debugImplementation 'com.google.mlkit:text-recognition:16.0.1'
+  debugImplementation 'com.google.mlkit:image-labeling:17.0.9'
+
   testImplementation 'junit:junit:4.13.2'
   // Android'in org.json'u JVM birim testinde gövdesiz (stub); gerçek uygulama testte (ADR-053).
   testImplementation 'org.json:json:20260814'

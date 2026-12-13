@@ -211,7 +211,9 @@ internal static partial class SuggestionsEndpoints
             return ApiProblem.Result(StatusCodes.Status400BadRequest, status == ContextTokenStatus.Expired ? SuggestionErrors.ContextTokenExpired : SuggestionErrors.ContextTokenInvalid);
         }
 
-        if (!context!.Cards.Any(c => string.Equals(c.Id, request.SuggestionId, StringComparison.Ordinal)))
+        // Kart yoksa veya düğme o kartta yoksa (ör. arkadaşça kartta "daha cüretkar", ADR-061) hak harcanmadan 400.
+        var card = context!.Cards.FirstOrDefault(c => string.Equals(c.Id, request.SuggestionId, StringComparison.Ordinal));
+        if (card is null)
         {
             return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
         }
@@ -219,6 +221,11 @@ internal static partial class SuggestionsEndpoints
         if (SuggestionEngine.IsToneLocked(context, action))
         {
             return ApiProblem.Result(StatusCodes.Status409Conflict, SuggestionErrors.ToneLocked);
+        }
+
+        if (!card.Level.Allows(action))
+        {
+            return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
         }
 
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);

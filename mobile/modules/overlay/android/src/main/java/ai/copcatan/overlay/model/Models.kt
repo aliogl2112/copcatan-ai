@@ -13,14 +13,23 @@ enum class AnalysisMode(val wire: String) {
   }
 }
 
-/** Üç sabit ton (§1): her istekte her tondan tam bir öneri. */
+/** Üç kart tonu (ADR-061): Arkadaşça, Flörtöz, Cüretkar. Kartın tonu ton düzeltmede değişmez. */
 enum class Tone(val wire: String) {
-  DISTANT("distant"),
-  BOLD("bold"),
+  FRIENDLY("friendly"),
   FLIRTY("flirty"),
+  BOLD("bold"),
 
-  /** Yalnızca toparlama önerilerinde ve "Daha arkadaşça" düzeltmesinde (§4.8). */
-  FRIENDLY("friendly");
+  /** Yalnızca karşı taraf rahatsızken toparlama önerisi (§4.8). */
+  DISTANT("distant");
+
+  /** Kartta gösterilen ton düğmeleri: yalnızca kendi tonunu güçlendiren düğme ve "Daha mesafeli" (sunucu da denetler). */
+  val actions: List<RefineAction>
+    get() = when (this) {
+      FRIENDLY -> listOf(RefineAction.MORE_FRIENDLY, RefineAction.MORE_DISTANT)
+      FLIRTY -> listOf(RefineAction.MORE_DISTANT, RefineAction.MORE_FLIRTY)
+      BOLD -> listOf(RefineAction.MORE_DISTANT, RefineAction.MORE_BOLD)
+      DISTANT -> listOf(RefineAction.MORE_DISTANT)
+    }
 
   companion object {
     fun fromWire(value: String?): Tone? = entries.firstOrNull { it.wire == value }
@@ -57,24 +66,6 @@ enum class ChatTarget(val wire: String) {
   SELECTED("selected"),
 }
 
-/** Sohbetin yönü (§4.9); izin kararı sunucuda. */
-enum class ChatGoal(val wire: String) {
-  REPLY("reply"),
-  STEER_FLIRTY("steer_flirty"),
-  STEER_BOLD("steer_bold"),
-  REVIVE("revive"),
-}
-
-enum class Speaker(val wire: String) {
-  USER("user"),
-  OTHER("other"),
-  UNKNOWN("unknown");
-
-  companion object {
-    fun fromWire(value: String?): Speaker = entries.firstOrNull { it.wire == value } ?: UNKNOWN
-  }
-}
-
 /** Donmuş karede dokunulan nokta: sol üstten 0..1 oranı. Kare değil, yalnızca bu iki sayı gönderilir. */
 data class NormalizedPoint(val x: Float, val y: Float) {
   init {
@@ -90,7 +81,6 @@ data class AnalyzeRequest(
   val detectLanguage: Boolean,
   val target: ChatTarget = ChatTarget.GENERAL,
   val selectedPoint: NormalizedPoint? = null,
-  val goal: ChatGoal = ChatGoal.REPLY,
 )
 
 /** LLM çıktısı: arayüzde yalnızca düz metin olarak gösterilir (CLAUDE.md §3). */
@@ -121,14 +111,10 @@ sealed interface AnalyzeOutcome {
     val detectedMode: AnalysisMode?,
     /** Karşı taraf rahatsız: öneriler toparlama amaçlı, flörtöz/cüretkar düzeltme kapalı (§4.8). */
     val repair: Boolean = false,
-    /** Konuşan ipuçları belirsiz: panel "Son mesaj karşı taraftan mı?" diye sorar (§4.3). */
-    val speakerUncertain: Boolean = false,
-    /** Modelin son sıra için belirlediği konuşan. */
-    val lastSpeaker: Speaker = Speaker.UNKNOWN,
-    /** İstenen yönlendirme karşı tarafın sinyali nedeniyle uygulanmadı (§4.9). */
-    val goalBlocked: Boolean = false,
     /** Profilde az kişisel içerik: öneriler daha genel (§4.10). */
     val lowPersonalContent: Boolean = false,
+    /** Yalnızca debug önizleme: cihazda ekrandan okunanların kısa özeti (ADR-061); gerçek kaynakta null. */
+    val previewReadout: String? = null,
   ) : AnalyzeOutcome
 
   /** Karşı taraf kesin dille konuşmak istemiyor: öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8). */
@@ -147,6 +133,8 @@ sealed interface ProfileScreenOutcome {
     val maxScreens: Int,
     val counted: Boolean,
     val full: Boolean = false,
+    /** Yalnızca debug önizleme: eklenen ekrandan cihazda okunanlar (ADR-061). */
+    val readout: String? = null,
   ) : ProfileScreenOutcome
 
   /** Reşit olmama işareti: oturum kilitlendi, öneri üretilmez (§4.6). */

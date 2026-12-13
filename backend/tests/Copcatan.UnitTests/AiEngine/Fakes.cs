@@ -15,7 +15,7 @@ internal sealed class MutableTime(DateTimeOffset now) : TimeProvider
 
 internal static class TestPrompts
 {
-    private static readonly Lazy<PromptPack> Pack = new(() => FilePromptLibrary.Load(FilePromptLibrary.ResolveRoot(null), "v2"));
+    private static readonly Lazy<PromptPack> Pack = new(() => FilePromptLibrary.Load(FilePromptLibrary.ResolveRoot(null), "v3"));
 
     public static PromptPack Current => Pack.Value;
 
@@ -65,7 +65,7 @@ internal sealed partial class CardFollowingLlm(bool userLastHadLaugh = false) : 
     {
         _call++;
         var suggestions = new List<object>();
-        var tones = new[] { "mesafeli", "curetkar", "flortoz" };
+        var tones = new[] { "arkadasca", "flortoz", "curetkar" };
         for (var i = 0; i < 3; i++)
         {
             var line = CardLine().Matches(request.UserText).First(m => m.Groups["tone"].Value == tones[i]).Value;
@@ -86,6 +86,6 @@ internal sealed partial class CardFollowingLlm(bool userLastHadLaugh = false) : 
         return Task.FromResult(ScriptedLlm.Json(EngineTests.Output(suggestions, userLastHadLaugh: userLastHadLaugh)));
     }
 
-    [GeneratedRegex(@"^  - (?<tone>mesafeli|curetkar|flortoz): .*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^  - (?<tone>arkadasca|flortoz|curetkar): .*$", RegexOptions.Multiline)]
     private static partial Regex CardLine();
 }

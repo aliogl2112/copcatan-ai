@@ -79,7 +79,7 @@ internal sealed partial class CreditWallet(
         }
     }
 
-    public async Task OnSignInAsync(Guid userId, bool isNewUser, string googleSubject, string deviceSignal, CancellationToken cancellationToken)
+    public async Task OnSignInAsync(Guid userId, bool isNewUser, string googleSubject, string deviceSignal, bool hasDeviceSignal, CancellationToken cancellationToken)
     {
         var subjectIndex = encryptor.BlindIndex(googleSubject, SubjectPurpose);
         var deviceIndex = encryptor.BlindIndex(deviceSignal, DevicePurpose);
@@ -106,8 +106,9 @@ internal sealed partial class CreditWallet(
                 return;
             }
 
+            // Cihaz başına tek hoş geldin hakkı (ADR-061): Android ID yoksa kurulum kimliğine güvenilmez, hak verilmez.
             var amount = options.CurrentValue.WelcomeCredits;
-            if (amount <= 0 || await db.WelcomeGrants.AsNoTracking()
+            if (amount <= 0 || !hasDeviceSignal || await db.WelcomeGrants.AsNoTracking()
                     .AnyAsync(g => g.SubjectIndex == subjectIndex || g.DeviceIndex == deviceIndex, cancellationToken).ConfigureAwait(false))
             {
                 return;

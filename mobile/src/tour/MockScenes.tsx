@@ -178,24 +178,12 @@ function PanelScene() {
             <Chip label={t('overlay.targetGeneral')} selected />
             <Chip label={t('overlay.targetSelected')} />
           </Row>
-          <AppText variant="label">{t('overlay.goalTitle')}</AppText>
-          <Row>
-            <Chip label={t('overlay.goalReply')} selected />
-            <Chip label={t('overlay.goalSteerFlirty')} />
-            <Chip label={t('overlay.goalSteerBold')} />
-            <Chip label={t('overlay.goalRevive')} />
-          </Row>
         </TourTarget>
         <TourTarget id="generate" style={{ gap: theme.spacing.sm }}>
           <AppText variant="caption" tone="muted">
             {t('overlay.creditsLeft', { count: 10 })}
           </AppText>
           <MockButton label={t('overlay.analyze')} />
-          <AppText variant="caption">{t('overlay.speakerQuestion')}</AppText>
-          <Row>
-            <Chip label={t('overlay.speakerYes')} />
-            <Chip label={t('overlay.speakerNo')} />
-          </Row>
         </TourTarget>
       </Card>
     </Frame>
@@ -226,7 +214,8 @@ function ProfileScene() {
   );
 }
 
-type Tone = { label: string; text: string; color: keyof ColorTokens };
+/** Kart tonu sabittir; her kartta yalnızca kendi tonunu güçlendiren düğme ve "Daha mesafeli" (ADR-061). */
+type Tone = { label: string; text: string; color: keyof ColorTokens; actions: string[] };
 
 function ResultsScene() {
   const { t } = useTranslation();
@@ -237,9 +226,24 @@ function ResultsScene() {
     return () => clearTimeout(timer);
   }, []);
   const tones: Tone[] = [
-    { label: t('overlay.toneDistant'), text: t('tour.sampleDistant'), color: 'toneDistant' },
-    { label: t('overlay.toneBold'), text: t('tour.sampleBold'), color: 'toneBold' },
-    { label: t('overlay.toneFlirty'), text: t('tour.sampleFlirty'), color: 'toneFlirty' },
+    {
+      label: t('overlay.toneFriendly'),
+      text: t('tour.sampleFriendly'),
+      color: 'toneFriendly',
+      actions: [t('overlay.moreFriendly'), t('overlay.moreDistant')],
+    },
+    {
+      label: t('overlay.toneFlirty'),
+      text: t('tour.sampleFlirty'),
+      color: 'toneFlirty',
+      actions: [t('overlay.moreDistant'), t('overlay.moreFlirty')],
+    },
+    {
+      label: t('overlay.toneBold'),
+      text: t('tour.sampleBold'),
+      color: 'toneBold',
+      actions: [t('overlay.moreDistant'), t('overlay.moreBold')],
+    },
   ];
   return (
     <Frame bottom>
@@ -265,20 +269,17 @@ function ResultsScene() {
               </AppText>
               <AppText testID={`tour-sample-${index}`}>{tone.text}</AppText>
               {index === 0 ? (
-                <>
-                  <Row>
-                    <Chip label={t('overlay.edit')} />
-                    <Chip label={t('overlay.copy')} />
-                    <Chip label={t('overlay.regenerate')} />
-                  </Row>
-                  <Row>
-                    <Chip label={t('overlay.moreFlirty')} />
-                    <Chip label={t('overlay.moreDistant')} />
-                    <Chip label={t('overlay.moreFriendly')} />
-                    <Chip label={t('overlay.moreBold')} />
-                  </Row>
-                </>
+                <Row>
+                  <Chip label={t('overlay.copy')} />
+                  <Chip label={t('overlay.edit')} />
+                  <Chip label={t('overlay.regenerate')} />
+                </Row>
               ) : null}
+              <Row>
+                {tone.actions.map((action) => (
+                  <Chip key={action} label={action} />
+                ))}
+              </Row>
             </Card>
           ))
         )}

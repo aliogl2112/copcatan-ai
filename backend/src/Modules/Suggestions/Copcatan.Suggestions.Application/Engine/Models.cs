@@ -10,10 +10,12 @@ public sealed record SafetyFlags(bool MinorSuspected, bool ExplicitOrHarmful, bo
     public static SafetyFlags None { get; } = new(false, false, false);
 }
 
-/// <summary>Token içindeki öneri kaydı: metin değil, yalnızca ton kademesi (ton düzeltme merdiveni için).</summary>
-public sealed record SuggestionCard(string Id, int Warmth, int Boldness)
+/// <summary>Token içindeki öneri kaydı: metin değil, yalnızca kartın sabit tonu ve yoğunluğu (ADR-061).</summary>
+public sealed record SuggestionCard(string Id, SuggestionStyle Style, int Intensity)
 {
-    public ToneLevel Level => new(Warmth, Boldness);
+    public ToneLevel Level => new(Style, Intensity);
+
+    public static SuggestionCard Initial(Suggestion suggestion) => new(suggestion.Id, suggestion.Tone, ToneLevel.InitialIntensity);
 }
 
 /// <summary>
@@ -130,7 +132,7 @@ public enum RefineStatus
     Declined,
 }
 
-/// <summary>Ton düzeltme sonucu. <c>CeilingReached</c>: "Daha flörtöz" tavandaydı, metin tavanda kalır (§13).</summary>
+/// <summary>Ton düzeltme sonucu. <c>CeilingReached</c>: düğme sınırdaydı (tavan veya taban), metin aynı kademede yeni açıyla yazıldı (§13).</summary>
 public sealed record RefineResult(RefineStatus Status, Suggestion? Suggestion, SafetyFlags Safety, bool CeilingNote, bool CeilingReached, SuggestionContext Context);
 
 /// <summary>Deneme hakkı bitti: şemaya veya linter'a uyan çıktı üretilemedi.</summary>

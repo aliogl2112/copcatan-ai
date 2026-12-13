@@ -27,9 +27,11 @@ public interface ICreditWallet
 
     /// <summary>
     /// Her başarılı girişte: hesabı ve cihazı (Android ID) bağlar; kara listede değilse ilk girişte hoş geldin hakkı (Google hesabı
-    /// ve cihaz başına bir kez), kara listeli cihazda açılan yeni hesaba cihaz borcu. İdempotent.
+    /// ve cihaz başına bir kez), kara listeli cihazda açılan yeni hesaba cihaz borcu. İdempotent. <paramref name="hasDeviceSignal"/> false ise
+    /// (istemci Android ID göndermedi, yalnızca kurulum kimliği var) hoş geldin hakkı verilmez: kurulum kimliği yeniden kurulumda değişir ve
+    /// cihaz başına tek hak kuralı (ADR-061) aşılabilirdi.
     /// </summary>
-    Task OnSignInAsync(Guid userId, bool isNewUser, string googleSubject, string deviceSignal, CancellationToken cancellationToken);
+    Task OnSignInAsync(Guid userId, bool isNewUser, string googleSubject, string deviceSignal, bool hasDeviceSignal, CancellationToken cancellationToken);
 
     /// <summary>Günlük üretim sınırı: son satın alımdan sonraki iade penceresinde (48 sa) sınırlı, sonra yok (<c>null</c>).</summary>
     Task<int?> DailyLimitAsync(Guid userId, CancellationToken cancellationToken);

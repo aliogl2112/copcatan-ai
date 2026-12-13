@@ -10,7 +10,6 @@ import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.Tone
 import java.nio.ByteBuffer
@@ -22,6 +21,7 @@ import javax.crypto.KeyAgreement
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,9 +86,9 @@ class RemoteSuggestionSourceTest {
     .put(
       "suggestions",
       org.json.JSONArray()
-        .put(JSONObject().put("id", "s1").put("tone", "mesafeli").put("text", "Merhaba"))
-        .put(JSONObject().put("id", "s2").put("tone", "curetkar").put("text", "Selam"))
-        .put(JSONObject().put("id", "s3").put("tone", "flortoz").put("text", "Hey")),
+        .put(JSONObject().put("id", "s1").put("tone", "arkadasca").put("text", "Merhaba"))
+        .put(JSONObject().put("id", "s2").put("tone", "flortoz").put("text", "Hey"))
+        .put(JSONObject().put("id", "s3").put("tone", "curetkar").put("text", "Selam")),
     )
     .put("turns", org.json.JSONArray().put(JSONObject().put("speaker", "other").put("text_short", "x")))
     .toString()
@@ -108,6 +108,7 @@ class RemoteSuggestionSourceTest {
     assertEquals("selected", head.getString("target"))
     assertEquals(0.25, head.getJSONObject("selected_point").getDouble("x"), 1e-6)
     assertTrue(head.isNull("other_party_age"))
+    assertFalse(head.has("goal"))
     assertEquals(listOf<Byte>(9, 8, 7), frame.takeLast(3))
 
     val (path, headers, body) = server.requests.last()
@@ -117,11 +118,11 @@ class RemoteSuggestionSourceTest {
     assertEquals("pi", headers["X-Play-Integrity"])
     assertTrue(ApiClient.requestHash("POST", path, "device-1", body).isNotEmpty())
 
-    assertEquals(listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY), outcome.suggestions.map { it.tone })
+    assertEquals(listOf(Tone.FRIENDLY, Tone.FLIRTY, Tone.BOLD), outcome.suggestions.map { it.tone })
     assertEquals("ctx-1", outcome.contextToken)
     assertNull(outcome.detectedMode)
-    assertTrue(outcome.repair && outcome.speakerUncertain && outcome.goalBlocked)
-    assertEquals(Speaker.OTHER, outcome.lastSpeaker)
+    assertTrue(outcome.repair)
+    assertNull(outcome.previewReadout)
   }
 
   @Test
@@ -158,21 +159,16 @@ class RemoteSuggestionSourceTest {
   }
 
   @Test
-  fun `ton duzeltme ve konusan duzeltmesi`() = runBlocking {
-    val server = FakeServer { _, plaintext ->
-      val body = JSONObject(String(plaintext))
-      if (body.getString("action") == "correct_speaker") 200 to okAnalysis
-      else 200 to """{"status":"ok","suggestion":{"id":"s9","tone":"arkadasca","text":"Yeni"},"context_token":"ctx-2","ceiling_reached":true}"""
+  fun `ton duzeltme`() = runBlocking {
+    val server = FakeServer { _, _ ->
+      200 to """{"status":"ok","suggestion":{"id":"s9","tone":"arkadasca","text":"Yeni"},"context_token":"ctx-2","ceiling_reached":true}"""
     }
-    val card = Suggestion("s1", Tone.DISTANT, "Merhaba")
+    val card = Suggestion("s1", Tone.FRIENDLY, "Merhaba")
     val refined = source(server).refine("ctx-1", card, "Merhaba!", RefineAction.MORE_FRIENDLY) as RefineOutcome.Success
     assertEquals(Tone.FRIENDLY, refined.suggestion.tone)
     assertEquals("ctx-2", refined.contextToken)
     assertTrue(refined.ceilingReached)
     assertEquals("more_friendly", JSONObject(String(server.lastPlaintext)).getString("action"))
-
-    source(server).correctSpeaker("ctx-1", Speaker.USER)
-    assertEquals("user", JSONObject(String(server.lastPlaintext)).getString("speaker"))
   }
 
   @Test

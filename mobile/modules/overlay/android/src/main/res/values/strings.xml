@@ -37,7 +37,7 @@
   <string name="overlay_more_friendly">Friendlier</string>
   <string name="overlay_more_bold">Bolder</string>
   <string name="overlay_send_hint">Copy the reply you like and send it yourself.</string>
-  <string name="overlay_ceiling_reached">That’s as far as this tone goes.</string>
+  <string name="overlay_ceiling_reached">That is as far as this tone goes, so here is a fresh reply at the same level.</string>
   <string name="overlay_detected_chat">This looks like a chat. Switch to chat analysis?</string>
   <string name="overlay_detected_image">This looks like a photo. Switch to photo analysis?</string>
   <string name="overlay_switch_mode">Switch</string>
@@ -51,7 +51,7 @@
   <string name="overlay_age_info_label">Why do we ask this?</string>
   <string name="overlay_age_info_title">Why do we ask this?</string>
   <string name="overlay_age_info_body">Replies are written to suit the other person\'s age.</string>
-  <string name="overlay_preview_notice">Preview: these are sample replies, the screen wasn\'t really analysed. Real analysis arrives once the suggestion service is connected.</string>
+  <string name="overlay_preview_notice">Preview: the screen was really read on this device, but the messages come from sample texts. Real generation arrives once the suggestion service is connected.</string>
   <string name="overlay_tone_friendly">Friendly</string>
   <string name="overlay_uncomfortable_warning">They seem uncomfortable. Flirty and bold replies are off; here are replies to smooth things over.</string>
   <string name="overlay_boundary_title">Best to stop here</string>
@@ -60,21 +60,11 @@
   <string name="overlay_target_title">What should I reply to?</string>
   <string name="overlay_target_general">Whole chat</string>
   <string name="overlay_target_selected">A specific message</string>
-  <string name="overlay_goal_title">Goal</string>
-  <string name="overlay_goal_reply">Reply</string>
-  <string name="overlay_goal_steer_flirty">Turn it flirty</string>
-  <string name="overlay_goal_steer_bold">Bolder</string>
-  <string name="overlay_goal_revive">Revive the chat</string>
-  <string name="overlay_goal_hint">The direction changes step by step. No steering if they seem uncomfortable.</string>
   <string name="overlay_credits_left">Credits left: %1$s</string>
   <string name="overlay_select_title">Tap the message to reply to</string>
   <string name="overlay_select_body">This image stays in this panel only and is deleted after you choose. Only the spot you tap is sent.</string>
   <string name="overlay_select_image_label">Captured screen, tap the message to reply to</string>
   <string name="overlay_cancel">Cancel</string>
-  <string name="overlay_speaker_question">Is the last message from them?</string>
-  <string name="overlay_speaker_yes">Yes</string>
-  <string name="overlay_speaker_no">No, it\'s mine</string>
-  <string name="overlay_goal_blocked">Their recent replies don\'t fit a change of direction, so these are normal replies.</string>
   <string name="overlay_buy_credits">Buy credits</string>
   <string name="overlay_mode_profile">Profile</string>
   <string name="overlay_profile_hint">Go to any profile screen, then tap Add screen. Bio, posts and highlights work best. Credits are used only when you tap Generate.</string>
@@ -100,4 +90,14 @@
   <string name="overlay_reason_self_harm">Self-harm</string>
   <string name="overlay_reason_other">Other</string>
   <string name="overlay_reported">Report received, thank you. We will review it.</string>
+  <string name="overlay_preview_read_title">Read from the screen (on this device only, nothing was sent)</string>
+  <string name="overlay_preview_speaker_user">from you</string>
+  <string name="overlay_preview_speaker_other">from them</string>
+  <string name="overlay_preview_read_chat">%1$s chat turns read. Last message %2$s: %3$s</string>
+  <string name="overlay_preview_read_selected">Message you picked: %1$s</string>
+  <string name="overlay_preview_read_dull">The chat looks dull, so these replies try to revive it.</string>
+  <string name="overlay_preview_read_nothing">Found nothing to read on this screen, not counted.</string>
+  <string name="overlay_preview_read_profile">Added from the profile: %1$s</string>
+  <string name="overlay_preview_read_labels">In the image: %1$s</string>
+  <string name="overlay_preview_read_text">Text in the image: %1$s</string>
 </resources>

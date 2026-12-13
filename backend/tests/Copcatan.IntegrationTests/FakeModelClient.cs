@@ -43,7 +43,7 @@ public sealed class FakeModelClient : ILlmModelClient
                 context_summary = "Kaya tırmanışı yapıyor.",
                 suggestions = new object[]
                 {
-                    new { tone = "mesafeli", text = $"{opener} tırmanışa yeni mi başladın?" },
+                    new { tone = "arkadasca", text = $"{opener} tırmanışa yeni mi başladın?" },
                     new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} bence duvarda benden hızlısın ama bunu kanıtlaman lazım" },
                     new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} bir gün beraber tırmanırsak ipi gözüm kapalı sana emanet ederim, ama inişte kahveler senden" },
                 },
@@ -74,7 +74,7 @@ public sealed class FakeModelClient : ILlmModelClient
                 goal_applied = false,
                 suggestions = new object[]
                 {
-                    new { tone = "mesafeli", text = $"{opener} bu dağ hangisi, rota zor muydu?" },
+                    new { tone = "arkadasca", text = $"{opener} bu dağ hangisi, rota zor muydu?" },
                     new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} bence asıl rehber sensin, haritayı da sen çizmişsindir kesin" },
                     new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum" },
                 },

@@ -37,7 +37,7 @@
   <string name="overlay_more_friendly">Daha arkadaşça</string>
   <string name="overlay_more_bold">Daha cüretkar</string>
   <string name="overlay_send_hint">Beğendiğin cevabı kopyala ve kendin gönder.</string>
-  <string name="overlay_ceiling_reached">Bu ton bu kadar; daha ileri gitmiyoruz.</string>
+  <string name="overlay_ceiling_reached">Bu tonda gidebileceğimiz sınır bu, aynı ayarda yeni bir cevap yazdım.</string>
   <string name="overlay_detected_chat">Bu bir sohbete benziyor. Sohbet analizine geçelim mi?</string>
   <string name="overlay_detected_image">Bu bir fotoğrafa benziyor. Görsel analizine geçelim mi?</string>
   <string name="overlay_switch_mode">Geç</string>
@@ -51,7 +51,7 @@
   <string name="overlay_age_info_label">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_title">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_body">Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.</string>
-  <string name="overlay_preview_notice">Önizleme: bunlar örnek önerilerdir, ekran gerçekte analiz edilmedi. Gerçek analiz öneri servisi bağlanınca gelir.</string>
+  <string name="overlay_preview_notice">Önizleme: ekran cihazda gerçekten okundu, ama mesajlar örnek metinlerden geliyor. Gerçek üretim öneri servisi bağlanınca gelir.</string>
   <string name="overlay_tone_friendly">Arkadaşça</string>
   <string name="overlay_uncomfortable_warning">Karşı taraf rahatsız görünüyor. Flörtöz ve cüretkar öneriler kapalı; durumu toparlayacak cevaplar hazırladım.</string>
   <string name="overlay_boundary_title">Burada durmak en iyisi</string>
@@ -60,21 +60,11 @@
   <string name="overlay_target_title">Neye cevap verilsin?</string>
   <string name="overlay_target_general">Genel sohbet</string>
   <string name="overlay_target_selected">Belirli mesaj</string>
-  <string name="overlay_goal_title">Amaç</string>
-  <string name="overlay_goal_reply">Cevap ver</string>
-  <string name="overlay_goal_steer_flirty">Flörte kaydır</string>
-  <string name="overlay_goal_steer_bold">Daha cüretkar</string>
-  <string name="overlay_goal_revive">Sohbeti canlandır</string>
-  <string name="overlay_goal_hint">Yön kademeli değişir. Karşı taraf rahatsız görünüyorsa yönlendirme yapılmaz.</string>
   <string name="overlay_credits_left">Kalan hak: %1$s</string>
   <string name="overlay_select_title">Cevaplanacak mesaja dokun</string>
   <string name="overlay_select_body">Bu görüntü yalnızca bu panelde durur ve seçimden sonra silinir. Yalnızca dokunduğun konum gönderilir.</string>
   <string name="overlay_select_image_label">Yakalanan ekran, cevaplanacak mesaja dokun</string>
   <string name="overlay_cancel">Vazgeç</string>
-  <string name="overlay_speaker_question">Son mesaj karşı taraftan mı?</string>
-  <string name="overlay_speaker_yes">Evet</string>
-  <string name="overlay_speaker_no">Hayır, benim</string>
-  <string name="overlay_goal_blocked">Karşı tarafın son tepkileri yön değiştirmeye uygun değil; normal cevaplar hazırladım.</string>
   <string name="overlay_buy_credits">Hak satın al</string>
   <string name="overlay_mode_profile">Profil</string>
   <string name="overlay_profile_hint">Profilde istediğin ekrana git, sonra Ekran ekle. Biyografi, gönderiler ve öne çıkarılanlar en iyi sonucu verir. Hak yalnızca Üret ile düşer.</string>
@@ -100,4 +90,14 @@
   <string name="overlay_reason_self_harm">Kendine zarar</string>
   <string name="overlay_reason_other">Diğer</string>
   <string name="overlay_reported">Bildirimin alındı, teşekkürler. İnceleyeceğiz.</string>
+  <string name="overlay_preview_read_title">Ekrandan okunanlar (yalnızca cihazda, hiçbir yere gönderilmedi)</string>
+  <string name="overlay_preview_speaker_user">senden</string>
+  <string name="overlay_preview_speaker_other">karşı taraftan</string>
+  <string name="overlay_preview_read_chat">%1$s mesaj sırası okundu. Son mesaj %2$s: %3$s</string>
+  <string name="overlay_preview_read_selected">Seçtiğin mesaj: %1$s</string>
+  <string name="overlay_preview_read_dull">Sohbet sıkıcılaşmış görünüyor, öneriler sohbeti canlandırmak için.</string>
+  <string name="overlay_preview_read_nothing">Bu ekranda okunacak bir şey bulamadım, sayılmadı.</string>
+  <string name="overlay_preview_read_profile">Profilden eklenenler: %1$s</string>
+  <string name="overlay_preview_read_labels">Görselde: %1$s</string>
+  <string name="overlay_preview_read_text">Görseldeki yazı: %1$s</string>
 </resources>

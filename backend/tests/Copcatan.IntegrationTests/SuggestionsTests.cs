@@ -34,7 +34,7 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
         var raw = await response.Content.ReadAsStringAsync(Ct);
         Assert.DoesNotContain("mesafeli", raw, StringComparison.Ordinal);
         Assert.Equal("ok", body!.Status);
-        Assert.Equal(["mesafeli", "curetkar", "flortoz"], body.Suggestions.Select(s => s.Tone));
+        Assert.Equal(["arkadasca", "flortoz", "curetkar"], body.Suggestions.Select(s => s.Tone));
         Assert.Equal("estimated", body.AgeSource);
         Assert.StartsWith("ct1.", body.ContextToken, StringComparison.Ordinal);
         Assert.InRange(body.ContextExpiresIn!.Value, 890, 900);

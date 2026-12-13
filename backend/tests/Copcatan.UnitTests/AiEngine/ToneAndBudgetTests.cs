@@ -5,43 +5,75 @@ namespace Copcatan.UnitTests.AiEngine;
 
 public sealed class ToneAndBudgetTests
 {
-    [Fact]
-    public void Daha_flortoz_zinciri_tavani_asmaz()
+    [Theory]
+    [InlineData(SuggestionStyle.Flirty, RefineAction.MoreFlirty)]
+    [InlineData(SuggestionStyle.Bold, RefineAction.MoreBold)]
+    [InlineData(SuggestionStyle.Friendly, RefineAction.MoreFriendly)]
+    public void Kendi_tonunu_guclendiren_zincir_tavani_asmaz_ve_ton_degismez(SuggestionStyle style, RefineAction action)
     {
-        var level = ToneLevel.For(SuggestionStyle.Distant);
+        var level = ToneLevel.For(style);
+        Assert.Equal(ToneLevel.InitialIntensity, level.Intensity);
         for (var i = 0; i < 50; i++)
         {
-            level = level.Apply(RefineAction.MoreFlirty);
-            Assert.InRange(level.Warmth, 0, ToneLevel.MaxWarmth);
+            level = level.Apply(action);
+            Assert.Equal(style, level.Style);
         }
 
-        Assert.True(level.AtFlirtCeiling);
-        Assert.Equal(SuggestionStyle.Flirty, level.Style);
-        Assert.Equal(level, level.Apply(RefineAction.MoreFlirty));
+        Assert.True(level.AtCeiling);
+        Assert.True(level.AtLimitFor(action));
+        Assert.Equal(level, level.Apply(action));
     }
 
     [Theory]
-    [InlineData(SuggestionStyle.Flirty, RefineAction.MoreDistant, SuggestionStyle.Friendly)]
-    [InlineData(SuggestionStyle.Bold, RefineAction.MoreDistant, SuggestionStyle.Bold)]
-    [InlineData(SuggestionStyle.Distant, RefineAction.MoreFriendly, SuggestionStyle.Friendly)]
-    [InlineData(SuggestionStyle.Flirty, RefineAction.MoreBold, SuggestionStyle.Bold)]
-    [InlineData(SuggestionStyle.Distant, RefineAction.MoreFlirty, SuggestionStyle.Friendly)]
-    [InlineData(SuggestionStyle.Friendly, RefineAction.MoreFlirty, SuggestionStyle.Flirty)]
-    [InlineData(SuggestionStyle.Bold, RefineAction.Regenerate, SuggestionStyle.Bold)]
-    public void Her_daha_x_bir_kademe_kaydirir(SuggestionStyle from, RefineAction action, SuggestionStyle expected) =>
-        Assert.Equal(expected, ToneLevel.For(from).Apply(action).Style);
-
-    [Fact]
-    public void Daha_mesafeli_zinciri_mesafeliye_iner()
+    [InlineData(SuggestionStyle.Flirty)]
+    [InlineData(SuggestionStyle.Bold)]
+    [InlineData(SuggestionStyle.Friendly)]
+    public void Daha_mesafeli_tonu_korur_yalnizca_yumusatir(SuggestionStyle style)
     {
-        var level = ToneLevel.For(SuggestionStyle.Flirty);
+        var level = ToneLevel.For(style);
         for (var i = 0; i < 5; i++)
         {
             level = level.Apply(RefineAction.MoreDistant);
+            Assert.Equal(style, level.Style);
         }
 
-        Assert.Equal(SuggestionStyle.Distant, level.Style);
+        Assert.Equal(ToneLevel.MinIntensity, level.Intensity);
+        Assert.True(level.AtLimitFor(RefineAction.MoreDistant));
     }
+
+    [Theory]
+    [InlineData(SuggestionStyle.Friendly, RefineAction.MoreBold)]
+    [InlineData(SuggestionStyle.Friendly, RefineAction.MoreFlirty)]
+    [InlineData(SuggestionStyle.Flirty, RefineAction.MoreBold)]
+    [InlineData(SuggestionStyle.Flirty, RefineAction.MoreFriendly)]
+    [InlineData(SuggestionStyle.Bold, RefineAction.MoreFlirty)]
+    [InlineData(SuggestionStyle.Bold, RefineAction.MoreFriendly)]
+    [InlineData(SuggestionStyle.Distant, RefineAction.MoreFlirty)]
+    public void Kartta_olmayan_dugme_reddedilir(SuggestionStyle style, RefineAction action)
+    {
+        Assert.False(ToneLevel.For(style).Allows(action));
+        Assert.Throws<ArgumentException>(() => ToneLevel.For(style).Apply(action));
+    }
+
+    [Fact]
+    public void Kart_dugmeleri_istenen_setle_ayni()
+    {
+        Assert.Equal([RefineAction.Regenerate, RefineAction.MoreFriendly, RefineAction.MoreDistant], ToneLevel.ActionsFor(SuggestionStyle.Friendly));
+        Assert.Equal([RefineAction.Regenerate, RefineAction.MoreDistant, RefineAction.MoreFlirty], ToneLevel.ActionsFor(SuggestionStyle.Flirty));
+        Assert.Equal([RefineAction.Regenerate, RefineAction.MoreDistant, RefineAction.MoreBold], ToneLevel.ActionsFor(SuggestionStyle.Bold));
+    }
+
+    [Theory]
+    [InlineData("bu fotoğraf iyi bir hafta sonu hikâyesine benziyor, anlatsana.", "bu fotoğraf iyi bir hafta sonu hikayesine benziyor, anlatsana")]
+    [InlineData("Kâr mı zarar mı, hâlâ karar veremedin mi?", "Kar mı zarar mı, hala karar veremedin mi?")]
+    [InlineData("bekliyorum...", "bekliyorum...")]
+    [InlineData("tamam!", "tamam!")]
+    public void Turkce_gundelik_yazim_sapka_ve_son_nokta_atilir(string input, string expected) =>
+        Assert.Equal(expected, CasualText.Apply(input, ReplyLanguage.Tr));
+
+    [Fact]
+    public void Ingilizcede_yalnizca_son_nokta_atilir() =>
+        Assert.Equal("sounds like a plan, see you there", CasualText.Apply("sounds like a plan, see you there.", ReplyLanguage.En));
 
     [Fact]
     public void Kart_secimi_bir_istekte_gulme_ve_emojiyi_ayri_onerilere_ve_en_fazla_birer_kez_verir()
