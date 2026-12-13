@@ -15,8 +15,8 @@ data class ChatTurnRead(val speaker: LineSpeaker, val text: String, val messages
 data class ChatRead(val messages: List<ChatMessageRead>, val turns: List<ChatTurnRead>)
 
 /**
- * YALNIZCA debug önizleme (ADR-061): cihazda okunan satırlardan kimin ne yazdığını çıkarır. Gerçek üretimde bu kararı
- * model verir (system.v3 "Who is speaking"); burada aynı kurallar basit hâliyle uygulanır ki önizleme gerçekçi olsun.
+ * Cihazda okunan satırlardan kimin ne yazdığını çıkarır: üretimden önce "ekranda mesaj var mı" kontrolü (ADR-062) ve
+ * debug önizleme (ADR-061). Asıl konuşan kararını gerçek üretimde model verir (system.v3 "Who is speaking").
  *
  * - Üst başlık (kişi adı, kullanıcı adı, yarım görünen balon) ve alttaki yazı kutusu ("Mesaj", "Message") sayılmaz.
  * - Baloncuk uygulamaları: sağa yaslı satır kullanıcının, sola yaslı satır karşı tarafın. Ortalanmış satırlar (tarih,

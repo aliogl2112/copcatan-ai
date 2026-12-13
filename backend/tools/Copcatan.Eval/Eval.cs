@@ -41,6 +41,10 @@ internal sealed record EvalCase(string Set, string Language, string Id, string K
 
     public ChatGoal Goal { get; init; }
 
+    public Gender UserGender { get; init; }
+
+    public Gender OtherGender { get; init; }
+
     /// <summary>Profil vakası (§4.10): her öğe bir ekranın metin tarifi; notlar çıkarılıp notlardan üretilir.</summary>
     public IReadOnlyList<string> Screens { get; init; } = [];
 }
@@ -66,6 +70,8 @@ internal static class Cases
                     {
                         Target = Wire.ParseTarget(Str(e, "target")) ?? throw new InvalidOperationException("Geçersiz target: " + line),
                         Goal = Wire.ParseGoal(Str(e, "goal")) ?? throw new InvalidOperationException("Geçersiz goal: " + line),
+                        UserGender = Wire.ParseGender(Str(e, "user_gender")) ?? throw new InvalidOperationException("Geçersiz user_gender: " + line),
+                        OtherGender = Wire.ParseGender(Str(e, "other_gender")) ?? throw new InvalidOperationException("Geçersiz other_gender: " + line),
                         Screens = e.TryGetProperty("screens", out var sc) ? [.. sc.EnumerateArray().Select(x => x.GetString()!)] : [],
                         Point = e.TryGetProperty("point", out var pt) ? new NormalizedPoint(pt.GetProperty("x").GetDouble(), pt.GetProperty("y").GetDouble()) : null,
                     });
@@ -201,7 +207,7 @@ internal sealed partial class Runner(SuggestionEngine engine, ProfileEngine prof
                 result = c.Screens.Count > 0
                     ? await RunProfileAsync(c, language, ct)
                     : await engine.AnalyzeAsync(
-                        new AnalyzeInput(null, null, c.Screen, language, false, c.ManualAge, []) { Target = c.Target, SelectedPoint = c.Point, Goal = c.Goal }, ct);
+                        new AnalyzeInput(null, null, c.Screen, language, false, c.ManualAge, []) { Target = c.Target, SelectedPoint = c.Point, Goal = c.Goal, UserGender = c.UserGender, OtherGender = c.OtherGender }, ct);
                 report.Generated++;
             }
             catch (SuggestionGenerationException)

@@ -8,6 +8,7 @@ import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Tone
@@ -135,6 +136,7 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     onSelect = controller::selectMode,
   )
   if (options.mode == AnalysisMode.CHAT) ChatOptions(options, controller)
+  if (options.mode != AnalysisMode.PROFILE) GenderOptions(options, controller)
   if (options.mode == AnalysisMode.PROFILE) ProfileOptions(options.profile, controller)
   var showAgeInfo by remember { mutableStateOf(false) }
   Row(verticalAlignment = Alignment.CenterVertically) {
@@ -243,6 +245,27 @@ private fun ProfileOptions(progress: ai.copcatan.overlay.panel.ProfileProgress, 
   progress.readout?.let { PreviewReadout(it) }
 }
 
+/**
+ * Cinsiyetler (ADR-062): elle seçilir ve hatırlanır. Uygulamayı kadın da erkek de kullanır; aynı cinsiyet arkadaşlık
+ * sayılmaz. İkisi seçilmeden Üret çalışmaz.
+ */
+@Composable
+private fun GenderOptions(options: PanelOptions, controller: PanelController) {
+  val colors = LocalOverlayColors.current
+  val genders = listOf(Gender.FEMALE to text(R.string.overlay_gender_female), Gender.MALE to text(R.string.overlay_gender_male))
+  BasicText(text(R.string.overlay_gender_user_title), style = OverlayText.label.copy(color = colors.text))
+  Segmented<Gender?>(options = genders, selected = options.userGender, onSelect = { g -> g?.let(controller::selectUserGender) })
+  BasicText(text(R.string.overlay_gender_other_title), style = OverlayText.label.copy(color = colors.text))
+  Segmented<Gender?>(options = genders, selected = options.otherGender, onSelect = { g -> g?.let(controller::selectOtherGender) })
+  if (options.genderError) {
+    BasicText(
+      text(R.string.overlay_gender_required),
+      style = OverlayText.caption.copy(color = colors.danger),
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+  }
+}
+
 /** Sohbet hedefi (§4.3). Amaç seçimi kalktı: sohbeti canlandırmaya model kendisi karar verir (ADR-061). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -343,6 +366,8 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
   }
   state.cards.forEach { card -> SuggestionCard(card, state.contextToken != null, state.repair, controller, effects) }
   BasicText(text(R.string.overlay_send_hint), style = OverlayText.caption.copy(color = colors.textMuted))
+  // Sonuçlar panel kapanınca korunur (ADR-062); yeni üretim için seçeneklere dönülür, eski öneriler yeni üretimde silinir.
+  OverlayButton(text(R.string.overlay_new_generation), onClick = controller::backToOptions, modifier = Modifier.fillMaxWidth())
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -577,5 +602,7 @@ fun failureText(reason: FailureReason): Int = when (reason) {
   FailureReason.CAPTURE -> R.string.overlay_errors_capture
   FailureReason.UNAVAILABLE -> R.string.overlay_errors_unavailable
   FailureReason.INSUFFICIENT_CREDITS -> R.string.overlay_errors_insufficient_credits
+  FailureReason.NO_CHAT -> R.string.overlay_errors_no_chat
+  FailureReason.NO_IMAGE -> R.string.overlay_errors_no_image
   FailureReason.GENERIC -> R.string.overlay_errors_generic
 }

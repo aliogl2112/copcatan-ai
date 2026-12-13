@@ -422,4 +422,17 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
 
         public Task SetAsync(string key, string value, CancellationToken cancellationToken) => Task.CompletedTask;
     }
+
+    [Fact]
+    public async Task Cinsiyet_alani_kabul_edilir_gecersiz_deger_400()
+    {
+        var client = await ClientAsync();
+
+        var (ok, body) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { UserGender = "male", OtherGender = "male" }, SuggestionsClient.Png(), Ct);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("ok", body!.Status);
+
+        var (bad, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { OtherGender = "other" }, SuggestionsClient.Png(), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+    }
 }

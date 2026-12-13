@@ -48,6 +48,8 @@
   <string name="overlay_errors_unavailable">Öneri servisi şu an kullanılamıyor.</string>
   <string name="overlay_errors_generic">Bir şeyler ters gitti. Tekrar dene.</string>
   <string name="overlay_errors_insufficient_credits">Mesaj hakkın bitti. Devam etmek için hak satın al.</string>
+  <string name="overlay_errors_no_chat">Ekranda cevaplanacak bir mesaj bulamadım. Bir sohbet açıkken tekrar dene. Hak düşmedi.</string>
+  <string name="overlay_errors_no_image">Ekranda bir görsel bulamadım. Bir fotoğraf açıkken tekrar dene. Hak düşmedi.</string>
   <string name="overlay_age_info_label">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_title">Bu bilgiyi neden istiyoruz?</string>
   <string name="overlay_age_info_body">Mesajlar, karşı tarafın yaşına hitap edecek şekilde üretilir.</string>
@@ -100,4 +102,10 @@
   <string name="overlay_preview_read_profile">Profilden eklenenler: %1$s</string>
   <string name="overlay_preview_read_labels">Görselde: %1$s</string>
   <string name="overlay_preview_read_text">Görseldeki yazı: %1$s</string>
+  <string name="overlay_gender_user_title">Sen</string>
+  <string name="overlay_gender_other_title">Karşı taraf</string>
+  <string name="overlay_gender_female">Kadın</string>
+  <string name="overlay_gender_male">Erkek</string>
+  <string name="overlay_gender_required">Üretmeden önce iki cinsiyeti de seç.</string>
+  <string name="overlay_new_generation">Yeni öneri üret</string>
 </resources>

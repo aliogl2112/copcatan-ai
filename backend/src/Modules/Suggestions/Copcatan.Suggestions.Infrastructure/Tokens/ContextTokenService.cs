@@ -253,7 +253,7 @@ public sealed class ContextTokenService
 
     private sealed record NoteDto(string S, string K, string T);
 
-    private sealed record Payload(long Exp, string L, string M, string P, string A, string As, string S, string G, string Sum, bool N, List<CardDto> C, List<TraceDto> H, int R = 0, List<TurnDto>? Tu = null, string? Sc = null, string? Tg = null, string? Go = null, string? Gs = null)
+    private sealed record Payload(long Exp, string L, string M, string P, string A, string As, string S, string G, string Sum, bool N, List<CardDto> C, List<TraceDto> H, int R = 0, List<TurnDto>? Tu = null, string? Sc = null, string? Tg = null, string? Go = null, string? Gs = null, string? Ug = null, string? Og = null)
     {
         public static Payload From(SuggestionContext c) => new(
             c.ExpiresAt.ToUnixTimeSeconds(), Wire.Language(c.Language), Wire.Mode(c.Mode), c.Platform, Wire.Age(c.AgeBand), Wire.AgeSourceName(c.AgeSource),
@@ -261,7 +261,7 @@ public sealed class ContextTokenService
             [.. c.Cards.Select(x => new CardDto(x.Id, Wire.Tone(x.Style), x.Intensity))],
             [.. c.History.Select(h => new TraceDto(Wire.Tone(h.Tone), h.Laugh, h.Emoji, h.Slang, h.Opener))], c.RefinesUsed,
             [.. c.Turns.Select(t => new TurnDto(Wire.SpeakerName(t.Speaker), t.TextShort))], Wire.Confidence(c.SpeakerConfidence),
-            Wire.Target(c.Target), Wire.Goal(c.Goal), Wire.GoalStatusName(c.GoalStatus));
+            Wire.Target(c.Target), Wire.Goal(c.Goal), Wire.GoalStatusName(c.GoalStatus), Wire.GenderName(c.UserGender), Wire.GenderName(c.OtherGender));
 
         public SuggestionContext? ToContext()
         {
@@ -323,6 +323,8 @@ public sealed class ContextTokenService
                 Target = target,
                 Goal = goal,
                 GoalStatus = Gs switch { "applied" => GoalStatus.Applied, "blocked" => GoalStatus.Blocked, _ => GoalStatus.None },
+                UserGender = Wire.ParseGender(Ug) ?? Gender.Unknown,
+                OtherGender = Wire.ParseGender(Og) ?? Gender.Unknown,
             };
         }
     }

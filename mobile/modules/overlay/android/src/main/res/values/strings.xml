@@ -48,6 +48,8 @@
   <string name="overlay_errors_unavailable">Suggestions aren’t available right now.</string>
   <string name="overlay_errors_generic">Something went wrong. Try again.</string>
   <string name="overlay_errors_insufficient_credits">You\'re out of credits. Buy more to continue.</string>
+  <string name="overlay_errors_no_chat">I couldn’t find a message to reply to on screen. Try again with a chat open. No credit was used.</string>
+  <string name="overlay_errors_no_image">I couldn’t find an image on screen. Try again with a photo open. No credit was used.</string>
   <string name="overlay_age_info_label">Why do we ask this?</string>
   <string name="overlay_age_info_title">Why do we ask this?</string>
   <string name="overlay_age_info_body">Replies are written to suit the other person\'s age.</string>
@@ -100,4 +102,10 @@
   <string name="overlay_preview_read_profile">Added from the profile: %1$s</string>
   <string name="overlay_preview_read_labels">In the image: %1$s</string>
   <string name="overlay_preview_read_text">Text in the image: %1$s</string>
+  <string name="overlay_gender_user_title">You</string>
+  <string name="overlay_gender_other_title">The other person</string>
+  <string name="overlay_gender_female">Woman</string>
+  <string name="overlay_gender_male">Man</string>
+  <string name="overlay_gender_required">Pick both genders before generating.</string>
+  <string name="overlay_new_generation">Generate new replies</string>
 </resources>

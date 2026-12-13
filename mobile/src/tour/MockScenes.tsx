@@ -166,6 +166,16 @@ function PanelScene() {
             <Chip label={t('overlay.modeImage')} />
             {/* Profil analizi şimdilik kapalı (ADR-061): <Chip label={t('overlay.modeProfile')} /> */}
           </Row>
+          <AppText variant="label">{t('overlay.genderUserTitle')}</AppText>
+          <Row>
+            <Chip label={t('overlay.genderFemale')} />
+            <Chip label={t('overlay.genderMale')} selected />
+          </Row>
+          <AppText variant="label">{t('overlay.genderOtherTitle')}</AppText>
+          <Row>
+            <Chip label={t('overlay.genderFemale')} selected />
+            <Chip label={t('overlay.genderMale')} />
+          </Row>
           <AppText variant="label">{t('overlay.ageTitle')}</AppText>
           <Row>
             <Chip label={t('overlay.ageAuto')} selected />

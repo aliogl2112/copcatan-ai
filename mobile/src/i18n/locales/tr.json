@@ -122,7 +122,9 @@
       "capture": "Ekran okunamadı. Tekrar dene.",
       "unavailable": "Öneri servisi şu an kullanılamıyor.",
       "generic": "Bir şeyler ters gitti. Tekrar dene.",
-      "insufficientCredits": "Mesaj hakkın bitti. Devam etmek için hak satın al."
+      "insufficientCredits": "Mesaj hakkın bitti. Devam etmek için hak satın al.",
+      "noChat": "Ekranda cevaplanacak bir mesaj bulamadım. Bir sohbet açıkken tekrar dene. Hak düşmedi.",
+      "noImage": "Ekranda bir görsel bulamadım. Bir fotoğraf açıkken tekrar dene. Hak düşmedi."
     },
     "ageInfoLabel": "Bu bilgiyi neden istiyoruz?",
     "ageInfoTitle": "Bu bilgiyi neden istiyoruz?",
@@ -175,7 +177,13 @@
     "previewReadNothing": "Bu ekranda okunacak bir şey bulamadım, sayılmadı.",
     "previewReadProfile": "Profilden eklenenler: {{text}}",
     "previewReadLabels": "Görselde: {{labels}}",
-    "previewReadText": "Görseldeki yazı: {{text}}"
+    "previewReadText": "Görseldeki yazı: {{text}}",
+    "genderUserTitle": "Sen",
+    "genderOtherTitle": "Karşı taraf",
+    "genderFemale": "Kadın",
+    "genderMale": "Erkek",
+    "genderRequired": "Üretmeden önce iki cinsiyeti de seç.",
+    "newGeneration": "Yeni öneri üret"
   },
   "credits": {
     "title": "Mesaj hakkın",
@@ -261,11 +269,11 @@
       "startTitle": "Başlat ve yüzen baloncuk",
       "startBody": "Başlat’a basınca gerekli izinler istenir ve ekranın kenarında bir baloncuk belirir. Uygulama kendiliğinden hiçbir şey okumaz.",
       "optionsTitle": "Seçenek paneli",
-      "optionsBody": "Baloncuğa dokununca bu panel açılır. Modu (Sohbet ya da Görsel) ve karşı tarafın yaşını seç. Bu aşamada ekran okunmaz, hak harcanmaz.",
+      "optionsBody": "Baloncuğa dokununca bu panel açılır. Modu (Sohbet ya da Görsel), kendi cinsiyetini, karşı tarafın cinsiyetini ve yaşını seç; cinsiyetler hatırlanır. Bu aşamada ekran okunmaz, hak harcanmaz.",
       "targetGoalTitle": "Neye cevap verilsin?",
       "targetGoalBody": "Sohbette genel sohbete ya da belirli bir mesaja cevap verebilirsin; belirli mesajda donmuş ekranda o mesaja dokunursun. Sohbet sıkıcılaştıysa uygulama bunu kendisi fark eder ve sohbeti canlandıracak cevaplar yazar.",
       "generateTitle": "Üret ve kalan hak",
-      "generateBody": "Hazır olunca Üret’e bas; ekran o an bir kez okunur. Hak yalnızca başarılı üretimde düşer. Kimin ne yazdığını ekrandaki düzenden anlar: sağdaki mesajlar senin, soldakiler karşı tarafın.",
+      "generateBody": "Hazır olunca Üret’e bas; ekran o an bir kez okunur. Ekranda mesaj ya da görsel yoksa üretim yapılmaz, hak düşmez. Hak yalnızca başarılı üretimde düşer. Kimin ne yazdığını ekrandaki düzenden anlar: sağdaki mesajlar senin, soldakiler karşı tarafın.",
       "profileTitle": "Profil modu",
       "profileBody": "Profilde gezin, her ekranda Ekran ekle’ye bas. Sayaç eklenen ekranları ve Üret’in kaç hak tutacağını gösterir.",
       "cardsTitle": "Üç ton kartı",

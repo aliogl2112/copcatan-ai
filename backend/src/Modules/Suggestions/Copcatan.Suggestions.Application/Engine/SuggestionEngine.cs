@@ -109,6 +109,8 @@ public sealed partial class SuggestionEngine(
         {
             Target = context.Target,
             Goal = context.Goal,
+            UserGender = context.UserGender,
+            OtherGender = context.OtherGender,
             Correction = context with { Turns = turns },
         };
         return AnalyzeAsync(input, cancellationToken);
@@ -338,6 +340,8 @@ public sealed partial class SuggestionEngine(
             Turns = turns,
             SpeakerConfidence = confidence.Value,
             Target = chat ? input.Target : ChatTarget.General,
+            UserGender = input.UserGender,
+            OtherGender = input.OtherGender,
             Goal = goal,
             GoalStatus = goalStatus,
         };

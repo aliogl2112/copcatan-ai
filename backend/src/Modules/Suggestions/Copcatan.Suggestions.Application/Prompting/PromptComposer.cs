@@ -105,6 +105,7 @@ public sealed class PromptComposer(IPromptLibrary library)
             b.AppendLine(CardLine(card));
         }
 
+        AppendGenders(b, input.UserGender, input.OtherGender);
         AppendRequestedMode(b, input.RequestedMode);
         AppendChat(b, input.Target, input.SelectedPoint, input.Goal);
         AppendCommon(b, avoidOpeners, feedback, schemaErrors);
@@ -140,6 +141,7 @@ public sealed class PromptComposer(IPromptLibrary library)
         b.AppendLine(Inv($"- output_language: {Wire.Language(c.Language)}"));
         b.AppendLine(Inv($"- detected_mode: {Wire.Mode(c.Mode)}, platform_guess: {c.Platform}, other_party_age_band: {Wire.Age(c.AgeBand)}, conversation_stage: {Wire.Stage(c.Stage)}, other_party_signal: {Wire.Signal(c.Signal)}"));
         b.AppendLine(Inv($"- action: {Wire.Action(input.Action)}"));
+        AppendGenders(b, c.UserGender, c.OtherGender);
         b.AppendLine(Inv($"- tone: {Wire.Tone(target.Style)} (fixed for this card; the reply must still clearly read as {Wire.Tone(target.Style)}, never switch to another tone)"));
         b.AppendLine(Inv($"- intensity: {target.Intensity} of {ToneLevel.MaxIntensity} ({IntensityLine(target)})"));
         b.AppendLine("- " + ActionLine(target.Style, input.Action));
@@ -197,6 +199,14 @@ public sealed class PromptComposer(IPromptLibrary library)
         (_, RefineAction.MoreFlirty) => "more_flirty: one step more charming and warm.",
         _ => "more_bold: one step more confident and playful, never rude.",
     };
+
+    /// <summary>Cinsiyetler sabit metinle verilir (ADR-062); kurallar system.v3 "Who is talking to whom" bölümündedir.</summary>
+    private static void AppendGenders(StringBuilder b, Gender user, Gender other)
+    {
+        static string Name(Gender g) => g switch { Gender.Female => "a woman", Gender.Male => "a man", _ => "not given" };
+        b.AppendLine("- the user (who sends the reply) is " + Name(user) + "; the other person is " + Name(other)
+            + ". This is a dating context in every combination, also when both are the same gender. Follow \"Who is talking to whom\".");
+    }
 
     /// <summary>Seçilen mod yalnızca sabit metinle anlatılır; istemcinin ham değeri prompt'a girmez (ADR-055).</summary>
     private static void AppendRequestedMode(StringBuilder b, DetectedMode? mode)

@@ -318,6 +318,33 @@ public sealed class EngineTests
     }
 
     [Fact]
+    public async Task Cinsiyetler_prompta_girer_ve_ton_duzeltmede_baglamdan_gelir()
+    {
+        var llm = new ScriptedLlm(_ => ScriptedLlm.Json(Output()));
+        var analysis = await Engine(llm).AnalyzeAsync(Input() with { UserGender = Gender.Male, OtherGender = Gender.Female }, Ct);
+        Assert.Contains("the user (who sends the reply) is a man; the other person is a woman", llm.Requests[0].UserText, StringComparison.Ordinal);
+        Assert.Equal(Gender.Male, analysis.Context!.UserGender);
+        Assert.Equal(Gender.Female, analysis.Context.OtherGender);
+
+        var refine = new ScriptedLlm(_ => ScriptedLlm.Json(new
+        {
+            text = "kahveyi ben ısmarlarım manzarayı sen anlat yeter",
+            safety = new { minor_suspected = false, explicit_or_harmful = false, sensitive_unrelated_screen = false },
+            ceiling_note = false,
+        }));
+        await Engine(refine).RefineAsync(new RefineInput(analysis.Context, analysis.Suggestions[0].Id, analysis.Suggestions[0].Text, RefineAction.Regenerate), Ct);
+        Assert.Contains("is a man; the other person is a woman", refine.Requests[0].UserText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sistem_promptu_esgenderli_sohbeti_arkadaslik_saymaz()
+    {
+        var system = new PromptComposer(TestPrompts.Library).System(ReplyLanguage.Tr, detectLanguage: false);
+        Assert.Contains("Same-gender chats", system, StringComparison.Ordinal);
+        Assert.Contains("Do not push to meet", system, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Ton_duzeltmede_guvenilmez_metin_etiket_kapatamaz()
     {
         var analysis = await Engine(new ScriptedLlm(_ => ScriptedLlm.Json(Output()))).AnalyzeAsync(Input(), Ct);

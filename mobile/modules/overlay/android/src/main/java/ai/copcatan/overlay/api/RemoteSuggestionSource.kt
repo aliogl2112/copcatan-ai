@@ -29,6 +29,8 @@ internal class RemoteSuggestionSource(private val client: ApiClient) : Suggestio
       .put("other_party_age", request.otherPartyAge ?: JSONObject.NULL)
       .put("mode", request.mode.wire)
       .put("target", request.target.wire)
+    request.userGender?.let { header.put("user_gender", it.wire) }
+    request.otherGender?.let { header.put("other_gender", it.wire) }
     if (request.target == ChatTarget.SELECTED) {
       val point = request.selectedPoint ?: return AnalyzeOutcome.Failure(FailureReason.GENERIC)
       header.put("selected_point", JSONObject().put("x", point.x.toDouble()).put("y", point.y.toDouble()))

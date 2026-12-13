@@ -10,6 +10,8 @@ import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.Gender
+import ai.copcatan.overlay.model.ScreenCheck
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
@@ -45,6 +47,10 @@ data class PanelOptions(
   val ageError: Boolean = false,
   /** Yalnızca sohbet modunda (§2.3). */
   val target: ChatTarget = ChatTarget.GENERAL,
+  /** Elle seçilir ve hatırlanır (ADR-062); ikisi seçilmeden Üret çalışmaz. */
+  val userGender: Gender? = null,
+  val otherGender: Gender? = null,
+  val genderError: Boolean = false,
   val profile: ProfileProgress = ProfileProgress(),
 )
 
@@ -102,6 +108,11 @@ interface ModeStore {
   fun load(): AnalysisMode
 
   fun save(mode: AnalysisMode)
+
+  /** Son seçilen cinsiyetler (kullanıcı, karşı taraf). */
+  fun loadGenders(): Pair<Gender?, Gender?> = null to null
+
+  fun saveGenders(user: Gender?, other: Gender?) {}
 }
 
 /**
@@ -118,6 +129,8 @@ class PanelController(
   private val onGenerated: () -> Unit = {},
   /** Seçilebilir modlar; profil şimdilik kapalı (ADR-061). Testler tüm modlarla kurar. */
   private val availableModes: List<AnalysisMode> = AnalysisMode.available,
+  /** Üretimden önce cihazda ekran kontrolü (ADR-062); boşsa istek gitmez. */
+  private val screenCheck: suspend (CapturedImage, AnalysisMode) -> ScreenCheck = { _, _ -> ScreenCheck.OK },
 ) {
   /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
   val isPreview: Boolean get() = source.isPreview
@@ -132,10 +145,31 @@ class PanelController(
   private var profileToken: String? = null
   private var profileProgress = ProfileProgress()
 
+  /**
+   * Panel kapanınca (boşluğa dokunma, baloncuk, Kapat) son sonuç ve süren üretim bellekte korunur; açılınca aynen döner
+   * (ADR-062). Hak düşmüş bir üretim kaybolmaz. Diske yazılmaz (öneri geçmişi varsayılan kapalı, CLAUDE.md §3).
+   */
+  private var retained: PanelState? = null
+
   fun open() {
     if (mutableState.value !is PanelState.Hidden) return
+    retained?.let {
+      retained = null
+      mutableState.value = it
+      return
+    }
     val mode = modeStore.load().takeIf { it in availableModes } ?: AnalysisMode.CHAT
-    mutableState.value = PanelState.Options(PanelOptions(mode = mode, profile = profileProgress))
+    val (user, other) = modeStore.loadGenders()
+    mutableState.value = PanelState.Options(PanelOptions(mode = mode, userGender = user, otherGender = other, profile = profileProgress))
+  }
+
+  /** Arka planda biten iş: panel açıksa ekrana, kapalıysa saklanan duruma yazılır. */
+  private fun deliver(next: PanelState) {
+    when {
+      mutableState.value is PanelState.Working -> mutableState.value = next
+      mutableState.value is PanelState.Hidden && retained is PanelState.Working -> retained = next
+      next is PanelState.Selecting -> next.image.close()
+    }
   }
 
   /**
@@ -195,10 +229,13 @@ class PanelController(
   }
 
   fun close() {
+    val current = mutableState.value
     releaseSelection()
-    analyzeJob?.cancel()
-    refineJobs.values.forEach { it.cancel() }
-    refineJobs.clear()
+    // Süren üretim iptal edilmez: sunucu hakkı düşürebilir; sonuç saklanır ve panel açılınca gösterilir.
+    retained = when (current) {
+      is PanelState.Working, is PanelState.Results, is PanelState.Boundary -> current
+      else -> null
+    }
     mutableState.value = PanelState.Hidden
   }
 
@@ -215,6 +252,15 @@ class PanelController(
   }
 
   fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
+
+  fun selectUserGender(gender: Gender) = updateGenders { it.copy(userGender = gender, genderError = false) }
+
+  fun selectOtherGender(gender: Gender) = updateGenders { it.copy(otherGender = gender, genderError = false) }
+
+  private fun updateGenders(transform: (PanelOptions) -> PanelOptions) {
+    updateOptions(transform)
+    (mutableState.value as? PanelState.Options)?.options?.let { modeStore.saveGenders(it.userGender, it.otherGender) }
+  }
 
   fun selectAgeMode(ageMode: AgeMode) = updateOptions { it.copy(ageMode = ageMode, ageError = false) }
 
@@ -242,7 +288,12 @@ class PanelController(
           return
         }
     }
+    if (options.mode != AnalysisMode.PROFILE && (options.userGender == null || options.otherGender == null)) {
+      mutableState.value = PanelState.Options(options.copy(genderError = true))
+      return
+    }
     modeStore.save(options.mode)
+    retained = null
     refineJobs.values.forEach { it.cancel() }
     refineJobs.clear()
     val prefs = settings()
@@ -259,7 +310,7 @@ class PanelController(
         } catch (_: Exception) {
           PanelState.Failed(options, FailureReason.GENERIC)
         }
-        if (mutableState.value is PanelState.Working) mutableState.value = next
+        deliver(next)
       }
       return
     }
@@ -271,16 +322,23 @@ class PanelController(
       prefs.language,
       prefs.detectLanguage,
       target = if (chat) options.target else ChatTarget.GENERAL,
+      userGender = options.userGender,
+      otherGender = options.otherGender,
     )
     analyzeJob = scope.launch {
       val next = try {
         when (val captured = capture()) {
-          is CaptureResult.Ok ->
-            if (request.target == ChatTarget.SELECTED) {
-              PanelState.Selecting(options, captured.image).also { pendingRequest = request }
-            } else {
-              captured.image.use { source.analyze(it, request) }.toState(options)
-            }
+          is CaptureResult.Ok -> when (screenCheck(captured.image, options.mode)) {
+            // Boş ekran: istek gitmez, hak ve token harcanmaz (ADR-062).
+            ScreenCheck.NO_CHAT -> PanelState.Failed(options, FailureReason.NO_CHAT).also { captured.image.close() }
+            ScreenCheck.NO_IMAGE -> PanelState.Failed(options, FailureReason.NO_IMAGE).also { captured.image.close() }
+            ScreenCheck.OK ->
+              if (request.target == ChatTarget.SELECTED) {
+                PanelState.Selecting(options, captured.image).also { pendingRequest = request }
+              } else {
+                captured.image.use { source.analyze(it, request) }.toState(options)
+              }
+          }
           CaptureResult.Secure -> PanelState.Failed(options, FailureReason.SECURE_CONTENT)
           CaptureResult.Failed -> PanelState.Failed(options, FailureReason.CAPTURE)
         }
@@ -289,11 +347,7 @@ class PanelController(
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
       }
-      if (mutableState.value is PanelState.Working) {
-        mutableState.value = next
-      } else if (next is PanelState.Selecting) {
-        next.image.close()
-      }
+      deliver(next)
     }
   }
 
@@ -314,7 +368,7 @@ class PanelController(
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
       }
-      if (mutableState.value is PanelState.Working) mutableState.value = next
+      deliver(next)
     }
   }
 
@@ -395,26 +449,19 @@ class PanelController(
 
   private fun applyRefine(id: String, outcome: RefineOutcome) {
     if (outcome is RefineOutcome.Success) onGenerated()
-    mutableState.update { state ->
-      if (state !is PanelState.Results) return@update state
-      when (outcome) {
-        is RefineOutcome.Success -> state.copy(
-          contextToken = outcome.contextToken,
-          cards = state.cards.map {
-            if (it.suggestion.id == id) {
-              CardState(outcome.suggestion, ceilingReached = outcome.ceilingReached)
-            } else {
-              it
-            }
-          },
-        )
-        is RefineOutcome.Failure -> state.copy(
-          cards = state.cards.map {
-            if (it.suggestion.id == id) it.copy(refining = false, error = outcome.reason) else it
-          },
-        )
-      }
-    }
+    // Panel kapalıyken biten ton düzeltmesi saklanan sonuca yazılır.
+    (retained as? PanelState.Results)?.let { retained = refined(it, id, outcome) }
+    mutableState.update { state -> if (state is PanelState.Results) refined(state, id, outcome) else state }
+  }
+
+  private fun refined(state: PanelState.Results, id: String, outcome: RefineOutcome): PanelState.Results = when (outcome) {
+    is RefineOutcome.Success -> state.copy(
+      contextToken = outcome.contextToken,
+      cards = state.cards.map { if (it.suggestion.id == id) CardState(outcome.suggestion, ceilingReached = outcome.ceilingReached) else it },
+    )
+    is RefineOutcome.Failure -> state.copy(
+      cards = state.cards.map { if (it.suggestion.id == id) it.copy(refining = false, error = outcome.reason) else it },
+    )
   }
 
   private fun AnalyzeOutcome.toState(options: PanelOptions): PanelState = when (this) {

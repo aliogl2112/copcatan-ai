@@ -57,6 +57,19 @@ enum class RefineAction(val wire: String) {
 
 enum class AgeMode { AUTO, MANUAL }
 
+/** Kullanıcının ve karşı tarafın cinsiyeti (ADR-062): panelde elle seçilir, yalnızca üslup için sunucuya gider. */
+enum class Gender(val wire: String) {
+  FEMALE("female"),
+  MALE("male");
+
+  companion object {
+    fun fromWire(value: String?): Gender? = entries.firstOrNull { it.wire == value }
+  }
+}
+
+/** Üretimden önce cihazda yapılan ekran kontrolünün sonucu (ADR-062): boş ekranda istek gitmez, hak ve token harcanmaz. */
+enum class ScreenCheck { OK, NO_CHAT, NO_IMAGE }
+
 /** "Bildir" nedeni (§4.5, §11, ADR-049); `POST /v1/suggestions/reports`. */
 enum class ReportReason(val wire: String) {
   SEXUAL("sexual"),
@@ -91,6 +104,8 @@ data class AnalyzeRequest(
   val detectLanguage: Boolean,
   val target: ChatTarget = ChatTarget.GENERAL,
   val selectedPoint: NormalizedPoint? = null,
+  val userGender: Gender? = null,
+  val otherGender: Gender? = null,
 )
 
 /** LLM çıktısı: arayüzde yalnızca düz metin olarak gösterilir (CLAUDE.md §3). */
@@ -110,6 +125,12 @@ enum class FailureReason {
 
   /** 402 insufficient_credits: panel mağazaya yönlendirir (§7). */
   INSUFFICIENT_CREDITS,
+
+  /** Cihazda kontrol: ekranda cevaplanacak mesaj yok; istek gitmedi (ADR-062). */
+  NO_CHAT,
+
+  /** Cihazda kontrol: ekranda görsel yok; istek gitmedi (ADR-062). */
+  NO_IMAGE,
   GENERIC,
 }
 

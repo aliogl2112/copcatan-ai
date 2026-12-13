@@ -164,6 +164,22 @@ public static class Wire
         _ => "reply",
     };
 
+    public static string? GenderName(Gender gender) => gender switch
+    {
+        Gender.Female => "female",
+        Gender.Male => "male",
+        _ => null,
+    };
+
+    /// <summary>Eksik değer bilinmiyor sayılır; tanımsız değer null (400).</summary>
+    public static Gender? ParseGender(string? value) => value switch
+    {
+        null => Gender.Unknown,
+        "female" => Gender.Female,
+        "male" => Gender.Male,
+        _ => null,
+    };
+
     public static ChatGoal? ParseGoal(string? value) => value switch
     {
         null or "reply" => ChatGoal.Reply,

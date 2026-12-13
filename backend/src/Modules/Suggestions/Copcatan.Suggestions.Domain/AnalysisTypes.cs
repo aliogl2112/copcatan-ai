@@ -90,6 +90,17 @@ public static class AgeBands
     }
 }
 
+/// <summary>
+/// Kullanıcının ve karşı tarafın cinsiyeti (ADR-062): panelde elle seçilir, yalnızca üslup için kullanılır, sunucuda
+/// saklanmaz (yalnızca 15 dakikalık şifreli bağlam token'ında). Aynı cinsiyet arkadaşlık sayılmaz.
+/// </summary>
+public enum Gender
+{
+    Unknown,
+    Female,
+    Male,
+}
+
 /// <summary>Sohbet modunda neye cevap verileceği (§4.3, ADR-040).</summary>
 public enum ChatTarget
 {

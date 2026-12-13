@@ -5,6 +5,8 @@ import ai.copcatan.overlay.capture.CaptureResult
 import ai.copcatan.overlay.capture.ScreenCapturer
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.panel.ModeStore
+import ai.copcatan.overlay.source.ScreenReader
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.panel.PanelController
 import ai.copcatan.overlay.panel.PanelState
 import ai.copcatan.overlay.panel.RequestSettings
@@ -128,6 +130,7 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
       settings = { RequestSettings(OverlaySettings.language.value, OverlaySettings.detectMessageLanguage.value) },
       modeStore = PrefsModeStore(this),
       onGenerated = OverlaySettings::requestCredits,
+      screenCheck = ScreenReader::check,
     )
     controller = panelController
     windows = OverlayWindows(this, this, panelController, systemDark) { onBubbleTap() }.also { it.showBubble() }
@@ -248,6 +251,13 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
     override fun save(mode: AnalysisMode) {
       prefs.edit().putString(KEY_MODE, mode.wire).apply()
     }
+
+    override fun loadGenders(): Pair<Gender?, Gender?> =
+      Gender.fromWire(prefs.getString(KEY_USER_GENDER, null)) to Gender.fromWire(prefs.getString(KEY_OTHER_GENDER, null))
+
+    override fun saveGenders(user: Gender?, other: Gender?) {
+      prefs.edit().putString(KEY_USER_GENDER, user?.wire).putString(KEY_OTHER_GENDER, other?.wire).apply()
+    }
   }
 
   companion object {
@@ -259,6 +269,8 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
     private const val NOTIFICATION_ID = 4107
     private const val PREFS = "copcatan.overlay"
     private const val KEY_MODE = "lastMode"
+    private const val KEY_USER_GENDER = "userGender"
+    private const val KEY_OTHER_GENDER = "otherGender"
     private const val HIDE_SETTLE_MS = 120L
     const val IDLE_TIMEOUT_MS = 15 * 60_000L
 

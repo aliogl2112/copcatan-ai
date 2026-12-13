@@ -6,6 +6,7 @@ import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
@@ -99,7 +100,7 @@ class RemoteSuggestionSourceTest {
     val image = CapturedImage(byteArrayOf(9, 8, 7), 10, 20)
     val outcome = source(server).analyze(
       image,
-      AnalyzeRequest(AnalysisMode.CHAT, null, "tr", false, ChatTarget.SELECTED, NormalizedPoint(0.25f, 0.5f)),
+      AnalyzeRequest(AnalysisMode.CHAT, null, "tr", false, ChatTarget.SELECTED, NormalizedPoint(0.25f, 0.5f), userGender = Gender.MALE),
     ) as AnalyzeOutcome.Success
 
     val frame = server.lastPlaintext
@@ -109,6 +110,8 @@ class RemoteSuggestionSourceTest {
     assertEquals(0.25, head.getJSONObject("selected_point").getDouble("x"), 1e-6)
     assertTrue(head.isNull("other_party_age"))
     assertFalse(head.has("goal"))
+    assertEquals("male", head.getString("user_gender"))
+    assertFalse(head.has("other_gender"))
     assertEquals(listOf<Byte>(9, 8, 7), frame.takeLast(3))
 
     val (path, headers, body) = server.requests.last()

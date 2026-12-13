@@ -10,6 +10,8 @@ import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.ScreenCheck
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
@@ -20,6 +22,7 @@ import ai.copcatan.overlay.panel.ModeStore
 import ai.copcatan.overlay.panel.PanelController
 import ai.copcatan.overlay.panel.PanelState
 import ai.copcatan.overlay.panel.RequestSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -40,8 +43,12 @@ class PanelControllerTest {
     var refineResult: RefineOutcome? = null
     val refines = mutableListOf<Triple<String, String, RefineAction>>()
 
+    /** Doluysa analiz bu kapı açılana kadar sürer (panel kapanınca işin sürdüğünü denemek için). */
+    var analyzeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun analyze(image: CapturedImage, request: AnalyzeRequest): AnalyzeOutcome {
       imageWasOpenDuringCall = !image.isClosed
+      analyzeGate?.await()
       analyzed += request
       return analyzeResult
     }
@@ -89,12 +96,22 @@ class PanelControllerTest {
   }
 
   private class MemoryModeStore(var mode: AnalysisMode = AnalysisMode.CHAT) : ModeStore {
+    var genders: Pair<Gender?, Gender?> = Gender.MALE to Gender.FEMALE
+
     override fun load() = mode
 
     override fun save(mode: AnalysisMode) {
       this.mode = mode
     }
+
+    override fun loadGenders() = genders
+
+    override fun saveGenders(user: Gender?, other: Gender?) {
+      genders = user to other
+    }
   }
+
+  private var screenResult = ScreenCheck.OK
 
   private val source = FakeSource()
   private val modeStore = MemoryModeStore()
@@ -116,6 +133,7 @@ class PanelControllerTest {
     modeStore = modeStore,
     onGenerated = { generated++ },
     availableModes = AnalysisMode.entries,
+    screenCheck = { _, _ -> screenResult },
   )
 
   private var generated = 0
@@ -139,7 +157,7 @@ class PanelControllerTest {
     assertEquals(1, captures)
     assertTrue(source.imageWasOpenDuringCall)
     assertTrue(lastImage!!.isClosed)
-    assertEquals(AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false), source.analyzed.single())
+    assertEquals(AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false, userGender = Gender.MALE, otherGender = Gender.FEMALE), source.analyzed.single())
     assertEquals(AnalysisMode.IMAGE, modeStore.mode)
   }
 
@@ -243,11 +261,74 @@ class PanelControllerTest {
   }
 
   @Test
-  fun `kapatmak paneli gizler`() {
+  fun `kapatmak paneli gizler, acinca son oneriler aynen doner, yeni uretim eskileri siler`() {
     controller.open()
     controller.analyze()
+    val first = controller.state.value as PanelState.Results
     controller.close()
     assertTrue(controller.state.value is PanelState.Hidden)
+
+    controller.open()
+    assertEquals(first, controller.state.value)
+    assertEquals(1, captures)
+
+    controller.backToOptions()
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("yeni", Tone.FRIENDLY, "yeni metin")), "ctx-9", null)
+    controller.analyze()
+    controller.close()
+    controller.open()
+    assertEquals(listOf("yeni"), (controller.state.value as PanelState.Results).cards.map { it.suggestion.id })
+  }
+
+  @Test
+  fun `uretim surerken panel kapanirsa is iptal edilmez, sonuc acinca gorunur`() {
+    val gate = CompletableDeferred<Unit>()
+    source.analyzeGate = gate
+    controller.open()
+    controller.analyze()
+    assertTrue(controller.state.value is PanelState.Working)
+    controller.close()
+    gate.complete(Unit)
+    assertTrue(controller.state.value is PanelState.Hidden)
+    assertEquals(1, generated)
+
+    controller.open()
+    assertTrue(controller.state.value is PanelState.Results)
+  }
+
+  @Test
+  fun `cinsiyetler secilmeden uretim yok, secilince istege gider ve hatirlanir`() {
+    modeStore.genders = null to null
+    controller.open()
+    controller.analyze()
+    assertTrue((controller.state.value as PanelState.Options).options.genderError)
+    assertEquals(0, captures)
+
+    controller.selectUserGender(Gender.FEMALE)
+    controller.selectOtherGender(Gender.FEMALE)
+    assertEquals(Gender.FEMALE to Gender.FEMALE, modeStore.genders)
+    controller.analyze()
+    val request = source.analyzed.single()
+    assertEquals(Gender.FEMALE, request.userGender)
+    assertEquals(Gender.FEMALE, request.otherGender)
+  }
+
+  @Test
+  fun `ekranda mesaj veya gorsel yoksa istek gitmez ve uyari gosterilir`() {
+    screenResult = ScreenCheck.NO_CHAT
+    controller.open()
+    controller.analyze()
+    assertEquals(FailureReason.NO_CHAT, (controller.state.value as PanelState.Failed).reason)
+    assertTrue(source.analyzed.isEmpty())
+    assertTrue(lastImage!!.isClosed)
+    assertEquals(0, generated)
+
+    screenResult = ScreenCheck.NO_IMAGE
+    controller.backToOptions()
+    controller.selectMode(AnalysisMode.IMAGE)
+    controller.analyze()
+    assertEquals(FailureReason.NO_IMAGE, (controller.state.value as PanelState.Failed).reason)
+    assertTrue(source.analyzed.isEmpty())
   }
 
   @Test

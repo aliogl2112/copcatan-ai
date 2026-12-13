@@ -116,6 +116,8 @@ internal static partial class SuggestionsEndpoints
                 || header.OtherPartyAge is < 0 or > AgeBands.MaxManualAge
                 || Wire.ParseTarget(header.Target) is not { } target
                 || Wire.ParseGoal(header.Goal) is not { } goal
+                || Wire.ParseGender(header.UserGender) is not { } userGender
+                || Wire.ParseGender(header.OtherGender) is not { } otherGender
                 || !ValidPoint(target, header.SelectedPoint))
             {
                 return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
@@ -134,6 +136,8 @@ internal static partial class SuggestionsEndpoints
                 SelectedPoint = target == ChatTarget.Selected ? new NormalizedPoint(header.SelectedPoint!.X, header.SelectedPoint.Y) : null,
                 Goal = goal,
                 RequestedMode = Wire.ParseRequestedMode(header.Mode),
+                UserGender = userGender,
+                OtherGender = otherGender,
             };
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).

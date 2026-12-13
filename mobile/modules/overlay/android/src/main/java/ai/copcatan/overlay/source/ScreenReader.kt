@@ -1,6 +1,8 @@
 package ai.copcatan.overlay.source
 
 import ai.copcatan.overlay.capture.CapturedImage
+import ai.copcatan.overlay.model.AnalysisMode
+import ai.copcatan.overlay.model.ScreenCheck
 import android.graphics.BitmapFactory
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
@@ -16,13 +18,32 @@ import kotlin.coroutines.resumeWithException
 data class ScreenRead(val lines: List<ReadLine>, val labels: List<String>)
 
 /**
- * YALNIZCA debug önizleme (ADR-061): yakalanan kareyi cihaz üzerinde ML Kit ile okur (metin + görsel etiketleri).
- * Modeller uygulamaya gömülüdür, ağ kullanılmaz; kare ve okunan metin yalnızca bellekte kalır, diske yazılmaz,
- * loglanmaz, JS köprüsüne geçmez. Release derlemesinde bu dosya ve bağımlılıkları yoktur.
+ * Yakalanan kareyi cihaz üzerinde ML Kit ile okur (metin + görsel etiketleri): üretimden önce boş ekran kontrolü
+ * (ADR-062) ve debug önizleme (ADR-061). Modeller uygulamaya gömülüdür, ağ kullanılmaz; kare ve okunan metin yalnızca
+ * bellekte kalır, diske yazılmaz, loglanmaz, JS köprüsüne geçmez, sunucuya gönderilmez.
  */
 internal object ScreenReader {
   private const val MIN_LABEL_CONFIDENCE = 0.6f
   private const val MAX_LABELS = 5
+
+  /**
+   * Üretimden önce: sohbet modunda en az bir mesaj balonu, görsel modunda en az bir görsel etiketi gerekir. Okuma hata
+   * verirse engellenmez (kullanıcı yanlışlıkla durdurulmasın); profil kontrol edilmez.
+   */
+  suspend fun check(image: CapturedImage, mode: AnalysisMode): ScreenCheck {
+    val read = try {
+      read(image)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
+    } catch (_: Exception) {
+      return ScreenCheck.OK
+    }
+    return when (mode) {
+      AnalysisMode.CHAT -> if (ChatLayout.read(read.lines).messages.isEmpty()) ScreenCheck.NO_CHAT else ScreenCheck.OK
+      AnalysisMode.IMAGE -> if (read.labels.isEmpty()) ScreenCheck.NO_IMAGE else ScreenCheck.OK
+      AnalysisMode.PROFILE -> ScreenCheck.OK
+    }
+  }
 
   suspend fun read(image: CapturedImage): ScreenRead {
     val bytes = image.bytes()

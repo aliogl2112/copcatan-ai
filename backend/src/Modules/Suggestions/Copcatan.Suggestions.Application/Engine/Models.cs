@@ -49,6 +49,11 @@ public sealed record SuggestionContext(
 
     /// <summary>Amaç uygulandı mı; ton düzeltmede aynı yön korunur.</summary>
     public GoalStatus GoalStatus { get; init; }
+
+    /// <summary>Kullanıcının ve karşı tarafın cinsiyeti (ADR-062); ton düzeltmede aynı üslup korunur.</summary>
+    public Gender UserGender { get; init; }
+
+    public Gender OtherGender { get; init; }
 }
 
 public enum AnalysisStatus
@@ -110,6 +115,11 @@ public sealed record AnalyzeInput(
     public NormalizedPoint? SelectedPoint { get; init; }
 
     public ChatGoal Goal { get; init; }
+
+    /// <summary>Panelde elle seçilen cinsiyetler (ADR-062); üslup için.</summary>
+    public Gender UserGender { get; init; }
+
+    public Gender OtherGender { get; init; }
 
     /// <summary>
     /// Kullanıcının panelde seçtiği mod (ADR-055): yalnızca modele ipucu; asıl mod yine ekrandan algılanır
