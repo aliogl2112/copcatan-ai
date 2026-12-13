@@ -116,6 +116,8 @@ class PanelController(
   private val modeStore: ModeStore,
   /** Başarılı üretimden sonra (hak düştü): JS bakiyeyi sunucudan yeniden okur. */
   private val onGenerated: () -> Unit = {},
+  /** Seçilebilir modlar; profil şimdilik kapalı (ADR-061). Testler tüm modlarla kurar. */
+  private val availableModes: List<AnalysisMode> = AnalysisMode.available,
 ) {
   /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
   val isPreview: Boolean get() = source.isPreview
@@ -132,7 +134,8 @@ class PanelController(
 
   fun open() {
     if (mutableState.value !is PanelState.Hidden) return
-    mutableState.value = PanelState.Options(PanelOptions(mode = modeStore.load(), profile = profileProgress))
+    val mode = modeStore.load().takeIf { it in availableModes } ?: AnalysisMode.CHAT
+    mutableState.value = PanelState.Options(PanelOptions(mode = mode, profile = profileProgress))
   }
 
   /**
@@ -207,7 +210,9 @@ class PanelController(
     mutableState.value = PanelState.Options(options.copy(ageError = false, profile = profileProgress))
   }
 
-  fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
+  fun selectMode(mode: AnalysisMode) {
+    if (mode in availableModes) updateOptions { it.copy(mode = mode) }
+  }
 
   fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
 

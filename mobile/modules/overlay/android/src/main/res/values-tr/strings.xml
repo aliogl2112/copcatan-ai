@@ -93,7 +93,7 @@
   <string name="overlay_preview_read_title">Ekrandan okunanlar (yalnızca cihazda, hiçbir yere gönderilmedi)</string>
   <string name="overlay_preview_speaker_user">senden</string>
   <string name="overlay_preview_speaker_other">karşı taraftan</string>
-  <string name="overlay_preview_read_chat">%1$s mesaj sırası okundu. Son mesaj %2$s: %3$s</string>
+  <string name="overlay_preview_read_chat">%1$s mesaj okundu (%2$s konuşma sırası: aynı kişinin art arda mesajları bir sıra). Son mesaj %3$s: %4$s</string>
   <string name="overlay_preview_read_selected">Seçtiğin mesaj: %1$s</string>
   <string name="overlay_preview_read_dull">Sohbet sıkıcılaşmış görünüyor, öneriler sohbeti canlandırmak için.</string>
   <string name="overlay_preview_read_nothing">Bu ekranda okunacak bir şey bulamadım, sayılmadı.</string>

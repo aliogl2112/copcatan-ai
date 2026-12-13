@@ -71,7 +71,8 @@ internal class PreviewSuggestionSource(
     // Sunucu 402 insufficient_credits davranışı: bakiye bitince panel mağazaya yönlendirir.
     if ((OverlaySettings.credits.value ?: 1) <= 0) return AnalyzeOutcome.Failure(FailureReason.INSUFFICIENT_CREDITS)
     val r = res(request.language)
-    val turns = ChatLayout.turns(read.lines)
+    val chat = ChatLayout.read(read.lines)
+    val turns = chat.turns
     val text = read.lines.filterNot { ChatLayout.isNoise(it.text) }
     if (text.isEmpty() && read.labels.isEmpty()) return AnalyzeOutcome.Failure(FailureReason.UNSUPPORTED)
 
@@ -87,6 +88,7 @@ internal class PreviewSuggestionSource(
       } else {
         val target = request.selectedPoint?.let { nearest(read.lines, it) }
         val last = turns.last()
+        val lastMessage = chat.messages.last()
         pool = when {
           ChatLayout.isDull(turns) -> "revive"
           last.speaker == LineSpeaker.USER && target == null -> "followup"
@@ -94,7 +96,7 @@ internal class PreviewSuggestionSource(
         }
         val speaker = r.getString(if (last.speaker == LineSpeaker.USER) R.string.overlay_preview_speaker_user else R.string.overlay_preview_speaker_other)
         readout = buildString {
-          append(r.getString(R.string.overlay_preview_read_chat, turns.size.toString(), speaker, clip(last.text)))
+          append(r.getString(R.string.overlay_preview_read_chat, chat.messages.size.toString(), turns.size.toString(), speaker, clip(lastMessage.text)))
           target?.let { append('\n').append(r.getString(R.string.overlay_preview_read_selected, clip(it))) }
           if (pool == "revive") append('\n').append(r.getString(R.string.overlay_preview_read_dull))
         }

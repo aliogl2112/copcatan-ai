@@ -115,6 +115,7 @@ class PanelControllerTest {
     settings = { RequestSettings("tr", detectLanguage = false) },
     modeStore = modeStore,
     onGenerated = { generated++ },
+    availableModes = AnalysisMode.entries,
   )
 
   private var generated = 0
@@ -320,6 +321,17 @@ class PanelControllerTest {
     controller.close()
     assertTrue(lastImage!!.isClosed)
     assertTrue(source.analyzed.isEmpty())
+  }
+
+  @Test
+  fun `profil modu varsayilan olarak secilemez, kayitli profil sohbete doner`() {
+    val closed = PanelController(CoroutineScope(Dispatchers.Unconfined), source, { captureResult() }, { RequestSettings("tr", false) }, modeStore)
+    modeStore.mode = AnalysisMode.PROFILE
+    closed.open()
+    assertEquals(AnalysisMode.CHAT, (closed.state.value as PanelState.Options).options.mode)
+    closed.selectMode(AnalysisMode.PROFILE)
+    assertEquals(AnalysisMode.CHAT, (closed.state.value as PanelState.Options).options.mode)
+    assertEquals(listOf(AnalysisMode.IMAGE, AnalysisMode.CHAT), AnalysisMode.available)
   }
 
   @Test

@@ -58,23 +58,23 @@ beforeEach(async () => {
 });
 
 describe('Spotlight Tour (§9)', () => {
-  it('9 adım; sayaç, İleri ve Geri çalışır', async () => {
-    expect(TOUR_STEPS).toHaveLength(9);
+  it('8 adım (profil şimdilik kapalı); sayaç, İleri ve Geri çalışır', async () => {
+    expect(TOUR_STEPS).toHaveLength(8);
     await renderWithProviders(<TourScreen />);
-    expect(screen.getByTestId('tour-counter')).toHaveTextContent('1/9');
+    expect(screen.getByTestId('tour-counter')).toHaveTextContent('1/8');
     expect(screen.getByTestId('tour-title')).toHaveTextContent('çöpçatan.ai ne yapar?');
     expect(screen.queryByTestId('tour-back')).toBeNull();
 
     await tapNext(1);
-    expect(screen.getByTestId('tour-counter')).toHaveTextContent('2/9');
+    expect(screen.getByTestId('tour-counter')).toHaveTextContent('2/8');
     expect(screen.getByTestId('tour-title')).toHaveTextContent('Başlat ve yüzen baloncuk');
     await fireEvent.press(screen.getByTestId('tour-back'));
-    expect(screen.getByTestId('tour-counter')).toHaveTextContent('1/9');
+    expect(screen.getByTestId('tour-counter')).toHaveTextContent('1/8');
   });
 
   it('sayaç TalkBack için okunur etiket taşır, örnek sahne erişilebilirlikten gizli', async () => {
     await renderWithProviders(<TourScreen />);
-    expect(screen.getByTestId('tour-counter').props.accessibilityLabel).toBe('Adım 1 / 9');
+    expect(screen.getByTestId('tour-counter').props.accessibilityLabel).toBe('Adım 1 / 8');
     expect(screen.getByTestId('tour-title').props.accessibilityRole).toBe('header');
     expect(screen.getByTestId('tour-balloon').props.accessibilityViewIsModal).toBe(true);
   });
@@ -96,8 +96,8 @@ describe('Spotlight Tour (§9)', () => {
   it('Ayarlar’dan tekrar izlemede Bitir bir önceki ekrana döner', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ replay: '1' });
     await renderWithProviders(<TourScreen />);
-    await tapNext(8);
-    expect(screen.getByTestId('tour-counter')).toHaveTextContent('9/9');
+    await tapNext(7);
+    expect(screen.getByTestId('tour-counter')).toHaveTextContent('8/8');
     expect(screen.queryByTestId('tour-skip')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('tour-finish'));
@@ -116,7 +116,7 @@ describe('Spotlight Tour (§9)', () => {
     jest.useFakeTimers();
     try {
       await renderWithProviders(<TourScreen />);
-      await tapNext(6);
+      await tapNext(5);
       expect(screen.getByTestId('tour-title')).toHaveTextContent('Üç ton kartı');
       // Örnek sahne TalkBack'ten gizlidir; yalnızca balon okunur.
       expect(screen.queryByTestId('skeleton-region')).toBeNull();

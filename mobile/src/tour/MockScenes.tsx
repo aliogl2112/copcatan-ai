@@ -164,7 +164,7 @@ function PanelScene() {
           <Row>
             <Chip label={t('overlay.modeChat')} selected />
             <Chip label={t('overlay.modeImage')} />
-            <Chip label={t('overlay.modeProfile')} />
+            {/* Profil analizi şimdilik kapalı (ADR-061): <Chip label={t('overlay.modeProfile')} /> */}
           </Row>
           <AppText variant="label">{t('overlay.ageTitle')}</AppText>
           <Row>

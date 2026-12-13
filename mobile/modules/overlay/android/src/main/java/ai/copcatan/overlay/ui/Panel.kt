@@ -128,8 +128,9 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     options = listOf(
       AnalysisMode.CHAT to text(R.string.overlay_mode_chat),
       AnalysisMode.IMAGE to text(R.string.overlay_mode_image),
-      AnalysisMode.PROFILE to text(R.string.overlay_mode_profile),
-    ),
+      // Profil analizi bu aşamada kapalı (ADR-061); açmak için satırı geri al ve AnalysisMode.available'a ekle.
+      // AnalysisMode.PROFILE to text(R.string.overlay_mode_profile),
+    ).filter { it.first in AnalysisMode.available },
     selected = options.mode,
     onSelect = controller::selectMode,
   )
@@ -399,7 +400,9 @@ private fun SuggestionCard(card: CardState, canRefine: Boolean, repair: Boolean,
           OverlayButton(text(R.string.overlay_edit_done), onClick = { controller.finishEdit(id) })
         } else {
           OverlayButton(text(R.string.overlay_edit), onClick = { controller.startEdit(id) })
-          if (canRefine) OverlayButton(text(R.string.overlay_regenerate), onClick = { controller.refine(id, RefineAction.REGENERATE) })
+          if (canRefine) {
+            OverlayIconButton(text(R.string.overlay_regenerate), onClick = { controller.refine(id, RefineAction.REGENERATE) }) { RepeatIcon(it) }
+          }
         }
       }
       if (canRefine && !card.editing) {

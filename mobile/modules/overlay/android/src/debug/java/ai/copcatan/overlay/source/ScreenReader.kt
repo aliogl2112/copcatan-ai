@@ -36,7 +36,7 @@ internal object ScreenReader {
       val text = recognizer.process(input).await()
       val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
         val box = line.boundingBox ?: return@mapNotNull null
-        ReadLine(line.text, box.left / width, box.right / width, box.top / height)
+        ReadLine(line.text, box.left / width, box.right / width, box.top / height, box.bottom / height)
       }
       val labels = labeler.process(input).await()
         .filter { it.confidence >= MIN_LABEL_CONFIDENCE }

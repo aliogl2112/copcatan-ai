@@ -1,4 +1,4 @@
-# İlk açılış öğreticisi (§9): Ayarlar'dan tekrar açılır, 9 adım İleri/Geri ile gezilir, Bitir ana ekrana döner.
+# İlk açılış öğreticisi (§9): Ayarlar'dan tekrar açılır, 8 adım İleri/Geri ile gezilir, Bitir ana ekrana döner.
 # Girişli oturum ister. İlk girişte tur kendiliğinden açılır; bu akış "tekrar göster" yolunu dener.
 appId: ai.copcatan.app
 tags:
@@ -11,19 +11,19 @@ tags:
     id: settings-replay-tour
 - assertVisible:
     id: tour-balloon
-- assertVisible: "1/9"
+- assertVisible: "1/8"
 - tapOn:
     id: tour-next
-- assertVisible: "2/9"
+- assertVisible: "2/8"
 - tapOn:
     id: tour-back
-- assertVisible: "1/9"
+- assertVisible: "1/8"
 - repeat:
-    times: 8
+    times: 7
     commands:
       - tapOn:
           id: tour-next
-- assertVisible: "9/9"
+- assertVisible: "8/8"
 - tapOn:
     id: tour-finish
 - assertVisible: "Ayarlar"

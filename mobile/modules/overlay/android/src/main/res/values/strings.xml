@@ -93,7 +93,7 @@
   <string name="overlay_preview_read_title">Read from the screen (on this device only, nothing was sent)</string>
   <string name="overlay_preview_speaker_user">from you</string>
   <string name="overlay_preview_speaker_other">from them</string>
-  <string name="overlay_preview_read_chat">%1$s chat turns read. Last message %2$s: %3$s</string>
+  <string name="overlay_preview_read_chat">%1$s messages read (%2$s turns: consecutive messages from one person are one turn). Last message %3$s: %4$s</string>
   <string name="overlay_preview_read_selected">Message you picked: %1$s</string>
   <string name="overlay_preview_read_dull">The chat looks dull, so these replies try to revive it.</string>
   <string name="overlay_preview_read_nothing">Found nothing to read on this screen, not counted.</string>

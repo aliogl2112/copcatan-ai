@@ -10,6 +10,16 @@ enum class AnalysisMode(val wire: String) {
 
   companion object {
     fun fromWire(value: String?): AnalysisMode? = entries.firstOrNull { it.wire == value }
+
+    /**
+     * Panelde seçilebilen modlar. Profil analizi bu aşamada uygulamada yok (kullanıcı kararı, 2026-12-13, ADR-061);
+     * kodu duruyor, açmak için PROFILE satırını geri al.
+     */
+    val available: List<AnalysisMode> = listOf(
+      IMAGE,
+      CHAT,
+      // PROFILE,
+    )
   }
 }
 
