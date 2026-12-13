@@ -3,7 +3,7 @@
 # Derleme (repo kökünden): docker build --build-context prompts=prompts -t copcatan-api backend
 # İmajlar etiket + digest ile sabit; Dependabot (docker) günceller.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/ src/
@@ -12,7 +12,7 @@ RUN dotnet publish src/Api/Copcatan.Api.csproj -c Release --no-restore -o /app/p
 
 # Chiseled-extra: kabuk ve paket yöneticisi yok, root olmayan kullanıcı; ICU + tzdata var
 # (SqlClient invariant globalization modunu desteklemez).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra@sha256:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
 # Sürümlü prompt paketi salt okunur dosya olarak; uygulama açılışta yükleyip doğrular.
