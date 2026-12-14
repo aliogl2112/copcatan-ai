@@ -91,9 +91,13 @@ class PanelControllerTest {
       )
     }
 
+    var refineGate: CompletableDeferred<Unit>? = null
+
     override suspend fun refine(contextToken: String, suggestion: Suggestion, currentText: String, action: RefineAction): RefineOutcome {
       refines += Triple(contextToken, currentText, action)
-      return refineResult ?: RefineOutcome.Success(suggestion.copy(id = "r-1", text = "yeni"), "ctx-2", ceilingReached = true)
+      refineGate?.await()
+      return refineResult
+        ?: RefineOutcome.Success(suggestion.copy(id = "r-${refines.size}", text = "yeni"), "ctx-${refines.size + 1}", ceilingReached = true)
     }
   }
 
@@ -610,5 +614,25 @@ class PanelControllerTest {
     controller.open()
     controller.selectMode(AnalysisMode.IMAGE)
     assertEquals(HeldFrame.Secure, controller.frame.value)
+  }
+
+  @Test
+  fun `ton duzeltmeleri sirayla gider, ikinci istek ilkinin yeni tokeniyla gider`() {
+    controller.open()
+    controller.analyze()
+    val cards = (controller.state.value as PanelState.Results).cards
+    val gate = CompletableDeferred<Unit>()
+    source.refineGate = gate
+    controller.refine(cards[0].suggestion.id, RefineAction.REGENERATE)
+    controller.refine(cards[1].suggestion.id, RefineAction.REGENERATE)
+    // İkinci istek ilki bitmeden gitmez.
+    assertEquals(1, source.refines.size)
+    source.refineGate = null
+    gate.complete(Unit)
+    assertEquals(2, source.refines.size)
+    assertEquals("ctx-2", source.refines[1].first)
+    val state = controller.state.value as PanelState.Results
+    assertEquals("ctx-3", state.contextToken)
+    assertTrue(state.cards.none { it.refining })
   }
 }

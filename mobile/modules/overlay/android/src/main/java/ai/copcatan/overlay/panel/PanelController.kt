@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Profil oturumunun panelde görünen durumu; notlar ve token istemciye açılmaz (§4.10). */
 data class ProfileProgress(
@@ -164,6 +166,12 @@ class PanelController(
 
   private var analyzeJob: Job? = null
   private val refineJobs = mutableMapOf<String, Job>()
+
+  /**
+   * Ton düzeltmeleri sırayla gider: her yanıt yeni bir bağlam token'ı ve düzeltilen karta yeni kimlik döner. Paralel
+   * istekler eski token'la gidince son yanıtın token'ı diğer kartların yeni kimliklerini tanımaz ve sunucu 400 verir.
+   */
+  private val refineLock = Mutex()
 
   /** Profil oturumu panel kapanıp açılınca korunur: kullanıcı profilde kaydırıp yeni ekran ekleyebilir. */
   private var profileToken: String? = null
@@ -527,24 +535,35 @@ class PanelController(
 
   fun refine(id: String, action: RefineAction) {
     val current = mutableState.value as? PanelState.Results ?: return
-    val token = current.contextToken ?: return
+    if (current.contextToken == null) return
     if (current.repair && action in LOCKED_IN_REPAIR) return
     val card = current.cards.firstOrNull { it.suggestion.id == id } ?: return
     // Kartın tonu sabit: yalnızca o kartın düğmeleri geçerlidir (ADR-061).
     if (card.refining || (action != RefineAction.REGENERATE && action !in card.suggestion.tone.actions)) return
     updateCard(id) { it.copy(editing = false, refining = true, error = null) }
     refineJobs[id] = scope.launch {
-      val outcome = try {
-        source.refine(token, card.suggestion, card.text, action)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Exception) {
-        RefineOutcome.Failure(FailureReason.GENERIC)
+      refineLock.withLock {
+        // Sıra gelince en güncel token okunur (önceki düzeltmenin yanıtı onu yenilemiş olabilir).
+        val token = latestContextToken()
+        val outcome = if (token == null) {
+          RefineOutcome.Failure(FailureReason.GENERIC)
+        } else {
+          try {
+            source.refine(token, card.suggestion, card.text, action)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Exception) {
+            RefineOutcome.Failure(FailureReason.GENERIC)
+          }
+        }
+        refineJobs.remove(id)
+        applyRefine(id, outcome)
       }
-      refineJobs.remove(id)
-      applyRefine(id, outcome)
     }
   }
+
+  private fun latestContextToken(): String? =
+    (mutableState.value as? PanelState.Results)?.contextToken ?: (retained as? PanelState.Results)?.contextToken
 
   private fun applyRefine(id: String, outcome: RefineOutcome) {
     if (outcome is RefineOutcome.Success) onGenerated()
