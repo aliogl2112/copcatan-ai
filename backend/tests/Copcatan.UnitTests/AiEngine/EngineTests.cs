@@ -341,7 +341,7 @@ public sealed class EngineTests
     {
         var system = new PromptComposer(TestPrompts.Library).System(ReplyLanguage.Tr, detectLanguage: false);
         Assert.Contains("Same-gender chats", system, StringComparison.Ordinal);
-        Assert.Contains("Do not push to meet", system, StringComparison.Ordinal);
+        Assert.Contains("Never suggest meeting, a date or a number in an opener", system, StringComparison.Ordinal);
     }
 
     [Fact]

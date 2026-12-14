@@ -408,3 +408,12 @@ context: Spor hikayesine cevapla açılan sohbet. Karşı taraf: henüz yeni ba�
 arkadasca: yeniymişsin o zaman eski fotolar gitti mi
 flortoz: iki aydır buradaysan ilk takip edenlerdenim demek bu bi ayrıcalık
 curetkar: meta o hesabı kapatmasa hiç denk gelmeyecektik teşekkür mü etsem
+
+## tr-chat-25
+mode: chat
+age: 25-34
+stage: flowing
+context: Kısa ama enerjik bir sohbet, birkaç dakikadır yazışıyorlar. Karşı taraf gülüyor, uzun yazıyor, soru soruyor. Son mesajı: bu şehirde benim bildiğim kahveciden iyisi yok iddia ediyorum. Enerji varken sohbete bağlı, hafif ve baskısız bir teklif uygun.
+arkadasca: hangi kahveci bu söyle de bi deneyeyim
+flortoz: o zaman iddiayı yerinde test etmemiz lazım kim kaybederse kahveler ondan
+curetkar: bu iddiayı bi fincanla çürütmezsem adımı değiştiririm cumartesi uyar mı
