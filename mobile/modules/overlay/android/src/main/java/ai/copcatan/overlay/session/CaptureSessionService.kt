@@ -2,6 +2,7 @@ package ai.copcatan.overlay.session
 
 import ai.copcatan.overlay.R
 import ai.copcatan.overlay.capture.CaptureResult
+import ai.copcatan.overlay.capture.ImageCropper
 import ai.copcatan.overlay.capture.ScreenCapturer
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.panel.ModeStore
@@ -38,7 +39,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Ekran okuma oturumu (§3): `foregroundServiceType="mediaProjection"`. Kullanıcı Başlat'ta bir kez onay verir
@@ -131,6 +134,7 @@ class CaptureSessionService : LifecycleService(), SavedStateRegistryOwner {
       modeStore = PrefsModeStore(this),
       onGenerated = OverlaySettings::requestCredits,
       screenCheck = ScreenReader::check,
+      cropper = { image, rect -> withContext(Dispatchers.Default) { ImageCropper.crop(image, rect) } },
     )
     controller = panelController
     windows = OverlayWindows(this, this, panelController, systemDark) { onBubbleTap() }.also { it.showBubble() }

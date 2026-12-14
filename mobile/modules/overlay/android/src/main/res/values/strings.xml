@@ -67,6 +67,15 @@
   <string name="overlay_select_body">This image stays in this panel only and is deleted after you choose. Only the spot you tap is sent.</string>
   <string name="overlay_select_image_label">Captured screen, tap the message to reply to</string>
   <string name="overlay_cancel">Cancel</string>
+  <string name="overlay_frame_title">Image to send</string>
+  <string name="overlay_frame_body">Only the area inside the frame is sent. Drag the corners to crop out anything unneeded. The image never leaves this panel and is not saved.</string>
+  <string name="overlay_frame_capturing">Capturing the screen</string>
+  <string name="overlay_frame_image_label">Captured screen, drag the corners to crop</string>
+  <string name="overlay_frame_recapture">Capture again</string>
+  <string name="overlay_frame_capture">Capture screen</string>
+  <string name="overlay_frame_reset_crop">Reset crop</string>
+  <string name="overlay_frame_empty">With the image on screen, tap Capture screen.</string>
+  <string name="overlay_frame_failed">Could not capture the screen. Try again.</string>
   <string name="overlay_buy_credits">Buy credits</string>
   <string name="overlay_mode_profile">Profile</string>
   <string name="overlay_profile_hint">Go to any profile screen, then tap Add screen. Bio, posts and highlights work best. Credits are used only when you tap Generate.</string>

@@ -7,6 +7,7 @@ import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.CropRect
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
@@ -18,6 +19,7 @@ import ai.copcatan.overlay.model.ReportReason
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import ai.copcatan.overlay.model.Tone
+import ai.copcatan.overlay.panel.HeldFrame
 import ai.copcatan.overlay.panel.ModeStore
 import ai.copcatan.overlay.panel.PanelController
 import ai.copcatan.overlay.panel.PanelState
@@ -134,7 +136,13 @@ class PanelControllerTest {
     onGenerated = { generated++ },
     availableModes = AnalysisMode.entries,
     screenCheck = { _, _ -> screenResult },
+    cropper = { image, rect ->
+      crops += rect
+      CapturedImage(image.bytes().copyOf(), image.width, image.height)
+    },
   )
+
+  private val crops = mutableListOf<CropRect>()
 
   private var generated = 0
 
@@ -526,5 +534,81 @@ class PanelControllerTest {
     assertTrue(card.reported)
     assertFalse(card.reporting)
     assertEquals(1, captures)
+  }
+
+  @Test
+  fun `gorsel secilince kare alinir, Uret yeniden yakalamaz ve kirpilan alan gider`() {
+    controller.open()
+    assertEquals(0, captures)
+    controller.selectMode(AnalysisMode.IMAGE)
+    assertEquals(1, captures)
+    val held = controller.frame.value as HeldFrame.Ready
+    assertFalse(held.image.isClosed)
+
+    val crop = CropRect(0.1f, 0.2f, 0.9f, 0.6f)
+    controller.setCrop(crop)
+    controller.analyze()
+
+    assertEquals(1, captures)
+    assertEquals(listOf(crop), crops)
+    assertTrue(controller.state.value is PanelState.Results)
+    // Başarılı üretimden sonra kare silinir; seçeneklere dönünce "Ekranı yakala" görünür.
+    assertTrue(held.image.isClosed)
+    assertEquals(HeldFrame.Empty, controller.frame.value)
+    controller.backToOptions()
+    controller.recapture()
+    assertEquals(2, captures)
+    assertTrue(controller.frame.value is HeldFrame.Ready)
+  }
+
+  @Test
+  fun `gorsel modunda acilinca kare hemen alinir, kapaninca silinir`() {
+    modeStore.mode = AnalysisMode.IMAGE
+    controller.open()
+    assertEquals(1, captures)
+    val first = (controller.frame.value as HeldFrame.Ready).image
+
+    controller.close()
+    assertTrue(first.isClosed)
+    assertNull(controller.frame.value)
+
+    controller.open()
+    assertEquals(2, captures)
+    assertTrue(controller.frame.value is HeldFrame.Ready)
+  }
+
+  @Test
+  fun `sohbete gecince kare silinir, sohbet acilisi yakalamaz`() {
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    val image = (controller.frame.value as HeldFrame.Ready).image
+    controller.selectMode(AnalysisMode.CHAT)
+    assertTrue(image.isClosed)
+    assertNull(controller.frame.value)
+    assertEquals(1, captures)
+  }
+
+  @Test
+  fun `hata olursa kare kalir ve ayni kareyle yeniden denenir`() {
+    source.analyzeResult = AnalyzeOutcome.Failure(FailureReason.GENERIC)
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    controller.analyze()
+    assertEquals(FailureReason.GENERIC, (controller.state.value as PanelState.Failed).reason)
+    val held = controller.frame.value as HeldFrame.Ready
+    assertFalse(held.image.isClosed)
+
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.FRIENDLY, "x")), null, null)
+    controller.analyze()
+    assertEquals(1, captures)
+    assertTrue(controller.state.value is PanelState.Results)
+  }
+
+  @Test
+  fun `korumali ekran karesi bildirilir`() {
+    captureResult = { CaptureResult.Secure }
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    assertEquals(HeldFrame.Secure, controller.frame.value)
   }
 }

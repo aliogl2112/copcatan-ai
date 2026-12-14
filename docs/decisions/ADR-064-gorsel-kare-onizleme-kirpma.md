@@ -1,0 +1,5 @@
+# ADR-064: Görsel modunda önceden alınan kare, önizleme ve kırpma
+
+**Bağlam:** Hikaye gibi kısa süren içerikte kullanıcı yaşı ve cinsiyeti seçip Üret'e basana kadar içerik ekrandan gidiyordu; kare Üret'te alındığı için yanlış ekran gönderiliyordu. Ayrıca ekrandaki alakasız ayrıntılar (arayüz, başka gönderiler) modeli karıştırabiliyordu.
+**Karar:** Görsel modunda kare, kullanıcı Görsel'i seçtiğinde ya da panel Görsel seçiliyken açıldığında (baloncuğa dokunma) MediaProjection ile tek kare olarak alınır (sistem ekran görüntüsü değildir). Kare yalnızca bellekte (`HeldFrame`) tutulur, native panelde önizlenir (JS köprüsüne girmez); kullanıcı köşeleri sürükleyerek kırpar ve Üret'te yalnızca kırpılan alan (`ImageCropper`) cihazda kontrol edilip gönderilir. Panel kapanınca, mod değişince veya başarılı üretimden sonra kare sıfırlanıp silinir; hatada kalır. Hak ve token yalnızca Üret'te harcanır. Sohbet modu değişmedi (Üret'te okunur). CLAUDE.md §3 kuralı buna göre güncellendi.
+**Alternatif:** Kareyi her baloncuk dokunuşunda almak (kullanıcı neden alındığını bilemez); Üret'te almak (hikaye kaçar); kırpmasız gönderim (gereksiz ayrıntı, daha çok token).

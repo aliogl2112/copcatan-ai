@@ -110,7 +110,7 @@ fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEf
     ) {
       when (state) {
         PanelState.Hidden -> Unit
-        is PanelState.Options -> OptionsContent(state.options, controller)
+        is PanelState.Options -> OptionsContent(state.options, controller, maxHeight)
         is PanelState.Selecting -> SelectingContent(state, controller, maxHeight)
         is PanelState.Working -> WorkingContent()
         is PanelState.Results -> ResultsContent(state, controller, effects)
@@ -122,8 +122,9 @@ fun ResultPanel(state: PanelState, controller: PanelController, effects: PanelEf
 }
 
 @Composable
-private fun OptionsContent(options: PanelOptions, controller: PanelController) {
+private fun OptionsContent(options: PanelOptions, controller: PanelController, maxHeight: Dp) {
   val colors = LocalOverlayColors.current
+  val frame by controller.frame.collectAsState()
   BasicText(text(R.string.overlay_mode_title), style = OverlayText.label.copy(color = colors.text))
   Segmented(
     options = listOf(
@@ -136,6 +137,7 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
     onSelect = controller::selectMode,
   )
   if (options.mode == AnalysisMode.CHAT) ChatOptions(options, controller)
+  if (options.mode == AnalysisMode.IMAGE) FramePicker(controller, maxHeight)
   if (options.mode != AnalysisMode.PROFILE) GenderOptions(options, controller)
   if (options.mode == AnalysisMode.PROFILE) ProfileOptions(options.profile, controller)
   var showAgeInfo by remember { mutableStateOf(false) }
@@ -198,13 +200,19 @@ private fun OptionsContent(options: PanelOptions, controller: PanelController) {
       style = OverlayText.caption.copy(color = if (it > 0) colors.textMuted else colors.danger),
     )
   }
-  // Belirgin Üret düğmesi: ekran yalnızca buna basınca okunur, hak da ancak başarılı üretimde düşer (§1, §7).
+  // Belirgin Üret düğmesi: sohbet ekranı yalnızca buna basınca okunur (görselde kare önceden alınıp panelde
+  // gösterilir, ADR-064); hak ve token ancak Üret ile, başarılı üretimde düşer (§1, §7).
   OverlayButton(
     text(R.string.overlay_analyze),
     onClick = controller::analyze,
     kind = ButtonKind.PRIMARY,
     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    enabled = options.mode != AnalysisMode.PROFILE || (options.profile.screens > 0 && !options.profile.adding),
+    enabled = when (options.mode) {
+      AnalysisMode.PROFILE -> options.profile.screens > 0 && !options.profile.adding
+      // Kare alınırken veya alınamadıysa Üret beklemez (ADR-064).
+      AnalysisMode.IMAGE -> frame is ai.copcatan.overlay.panel.HeldFrame.Ready
+      AnalysisMode.CHAT -> true
+    },
   )
 }
 

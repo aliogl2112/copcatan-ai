@@ -7,6 +7,7 @@ import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.CropRect
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
@@ -100,6 +101,25 @@ sealed interface PanelState {
   data class Failed(val options: PanelOptions, val reason: FailureReason) : PanelState
 }
 
+/**
+ * Görsel modunda panelde tutulan kare (ADR-064). Görsel seçilince veya panel görsel modunda açılınca tek kare alınır;
+ * yalnızca bellekte yaşar, panel kapanınca, mod değişince veya başarılı üretimden sonra silinir. Hak ve token yalnızca
+ * Üret'te harcanır.
+ */
+sealed interface HeldFrame {
+  data object Capturing : HeldFrame
+
+  /** Kullanıcı kırpma alanını değiştirdikçe aynı görüntüyle yeni örnek oluşur. */
+  class Ready(val image: CapturedImage, val crop: CropRect = CropRect.FULL) : HeldFrame
+
+  data object Secure : HeldFrame
+
+  data object Failed : HeldFrame
+
+  /** Kare kullanıldı veya henüz alınmadı: panelde "Ekranı yakala" görünür. */
+  data object Empty : HeldFrame
+}
+
 /** Oturum ayarları (dil, mesaj dilini algıla) her istekte güncel okunur. */
 data class RequestSettings(val language: String, val detectLanguage: Boolean)
 
@@ -131,6 +151,10 @@ class PanelController(
   private val availableModes: List<AnalysisMode> = AnalysisMode.available,
   /** Üretimden önce cihazda ekran kontrolü (ADR-062); boşsa istek gitmez. */
   private val screenCheck: suspend (CapturedImage, AnalysisMode) -> ScreenCheck = { _, _ -> ScreenCheck.OK },
+  /** Tutulan karenin kırpılmış kopyası (ADR-064); kaynak kapatılmaz. Varsayılan: kırpmadan kopya (testler). */
+  private val cropper: suspend (CapturedImage, CropRect) -> CapturedImage = { image, _ ->
+    CapturedImage(image.bytes().copyOf(), image.width, image.height)
+  },
 ) {
   /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
   val isPreview: Boolean get() = source.isPreview
@@ -151,6 +175,12 @@ class PanelController(
    */
   private var retained: PanelState? = null
 
+  private val mutableFrame = MutableStateFlow<HeldFrame?>(null)
+
+  /** Görsel modunun tuttuğu kare; panel önizleme ve kırpma için okur. */
+  val frame: StateFlow<HeldFrame?> = mutableFrame.asStateFlow()
+  private var frameJob: Job? = null
+
   fun open() {
     if (mutableState.value !is PanelState.Hidden) return
     retained?.let {
@@ -161,6 +191,51 @@ class PanelController(
     val mode = modeStore.load().takeIf { it in availableModes } ?: AnalysisMode.CHAT
     val (user, other) = modeStore.loadGenders()
     mutableState.value = PanelState.Options(PanelOptions(mode = mode, userGender = user, otherGender = other, profile = profileProgress))
+    // Görsel zaten seçiliyse kare baloncuğa dokunulduğu anda alınır: hikaye gibi kısa süren içerik kaçmasın (ADR-064).
+    if (mode == AnalysisMode.IMAGE) captureFrame()
+  }
+
+  /** Görsel modunda "Ekranı yakala" / "Yeniden yakala": paneli gizleyip tek kare alır. */
+  fun recapture() {
+    val options = (mutableState.value as? PanelState.Options)?.options ?: return
+    if (options.mode == AnalysisMode.IMAGE) captureFrame()
+  }
+
+  /** Kırpma alanı değişti; yalnızca bu alan gönderilir. */
+  fun setCrop(rect: CropRect) {
+    val held = mutableFrame.value as? HeldFrame.Ready ?: return
+    if (held.image.isClosed) return
+    mutableFrame.value = HeldFrame.Ready(held.image, rect)
+  }
+
+  private fun captureFrame() {
+    frameJob?.cancel()
+    releaseFrame()
+    mutableFrame.value = HeldFrame.Capturing
+    frameJob = scope.launch {
+      val next = try {
+        when (val captured = capture()) {
+          is CaptureResult.Ok -> HeldFrame.Ready(captured.image)
+          CaptureResult.Secure -> HeldFrame.Secure
+          CaptureResult.Failed -> HeldFrame.Failed
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        HeldFrame.Failed
+      }
+      if (mutableFrame.value == HeldFrame.Capturing) {
+        mutableFrame.value = next
+      } else {
+        (next as? HeldFrame.Ready)?.image?.close()
+      }
+    }
+  }
+
+  /** Tutulan kareyi siler (baytlar sıfırlanır). */
+  private fun releaseFrame(next: HeldFrame? = null) {
+    (mutableFrame.value as? HeldFrame.Ready)?.image?.close()
+    mutableFrame.value = next
   }
 
   /** Arka planda biten iş: panel açıksa ekrana, kapalıysa saklanan duruma yazılır. */
@@ -231,6 +306,8 @@ class PanelController(
   fun close() {
     val current = mutableState.value
     releaseSelection()
+    frameJob?.cancel()
+    releaseFrame()
     // Süren üretim iptal edilmez: sunucu hakkı düşürebilir; sonuç saklanır ve panel açılınca gösterilir.
     retained = when (current) {
       is PanelState.Working, is PanelState.Results, is PanelState.Boundary -> current
@@ -244,11 +321,20 @@ class PanelController(
     val options = currentOptions() ?: return
     if (mutableState.value is PanelState.Working) return
     releaseSelection()
+    if (options.mode == AnalysisMode.IMAGE && mutableFrame.value == null) mutableFrame.value = HeldFrame.Empty
     mutableState.value = PanelState.Options(options.copy(ageError = false, profile = profileProgress))
   }
 
   fun selectMode(mode: AnalysisMode) {
-    if (mode in availableModes) updateOptions { it.copy(mode = mode) }
+    val options = (mutableState.value as? PanelState.Options)?.options ?: return
+    if (mode !in availableModes || mode == options.mode) return
+    updateOptions { it.copy(mode = mode) }
+    if (mode == AnalysisMode.IMAGE) {
+      captureFrame()
+    } else {
+      frameJob?.cancel()
+      releaseFrame()
+    }
   }
 
   fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
@@ -292,6 +378,9 @@ class PanelController(
       mutableState.value = PanelState.Options(options.copy(genderError = true))
       return
     }
+    val held = mutableFrame.value
+    // Kare alınırken Üret beklemez; kullanıcı önizlemeyi görüp kırptıktan sonra basar.
+    if (options.mode == AnalysisMode.IMAGE && held == HeldFrame.Capturing) return
     modeStore.save(options.mode)
     retained = null
     refineJobs.values.forEach { it.cancel() }
@@ -327,7 +416,13 @@ class PanelController(
     )
     analyzeJob = scope.launch {
       val next = try {
-        when (val captured = capture()) {
+        val captured = if (options.mode == AnalysisMode.IMAGE && held is HeldFrame.Ready && !held.image.isClosed) {
+          // Tutulan kare: yalnızca kırpılan alan gönderilir; kaynak, başarılı üretime kadar panelde kalır.
+          CaptureResult.Ok(cropper(held.image, held.crop))
+        } else {
+          capture()
+        }
+        when (captured) {
           is CaptureResult.Ok -> when (screenCheck(captured.image, options.mode)) {
             // Boş ekran: istek gitmez, hak ve token harcanmaz (ADR-062).
             ScreenCheck.NO_CHAT -> PanelState.Failed(options, FailureReason.NO_CHAT).also { captured.image.close() }
@@ -346,6 +441,10 @@ class PanelController(
         throw e
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
+      }
+      // Başarılı üretimden sonra kare silinir; hatada kalır, kullanıcı aynı kareyle yeniden deneyebilir.
+      if (options.mode == AnalysisMode.IMAGE && (next is PanelState.Results || next is PanelState.Boundary)) {
+        releaseFrame(HeldFrame.Empty)
       }
       deliver(next)
     }

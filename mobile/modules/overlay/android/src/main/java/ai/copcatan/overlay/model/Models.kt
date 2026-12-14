@@ -96,6 +96,27 @@ data class NormalizedPoint(val x: Float, val y: Float) {
   }
 }
 
+/**
+ * Görsel modunda kullanıcının kırptığı alan, karenin 0..1 oranı (ADR-064). Yalnızca bu alan gönderilir; gereksiz
+ * ayrıntı modeli karıştırmasın.
+ */
+data class CropRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+  init {
+    require(left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f) { "Kırpma 0..1 aralığında olmalı" }
+    require(right - left >= MIN_SIZE - EPSILON && bottom - top >= MIN_SIZE - EPSILON) { "Kırpma alanı çok küçük" }
+  }
+
+  val isFull: Boolean
+    get() = left <= EPSILON && top <= EPSILON && right >= 1f - EPSILON && bottom >= 1f - EPSILON
+
+  companion object {
+    /** Kenar başına en küçük oran; daha küçüğü okunamaz. */
+    const val MIN_SIZE = 0.15f
+    private const val EPSILON = 0.001f
+    val FULL = CropRect(0f, 0f, 1f, 1f)
+  }
+}
+
 data class AnalyzeRequest(
   val mode: AnalysisMode,
   /** null = otomatik tahmin. Elle girilen yaş 18 altıysa istek hiç oluşturulmaz (§4.6). */
