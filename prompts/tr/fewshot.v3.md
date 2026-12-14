@@ -37,7 +37,7 @@ age: 35-44
 stage: none
 context: Mutfakta elle açılmış taze makarna, unlu bir tezgah, yanında bir kadeh şarap.
 arkadasca: makarnayı elle açtığına göre tarif aileden kalma galiba
-flortoz: Böyle bir makarnanın yanında sohbet de iyi gider diye düşünüyorum sofrada boş bir sandalye var mı
+flortoz: Böyle bir makarnayı elde açan birinin sabrına hayran kaldım tarif sır mı yoksa bana söyler misin
 curetkar: Bu tezgahtaki unun yarısı sende olmalı itiraf et
 
 ## tr-img-05
@@ -55,7 +55,7 @@ age: 25-34
 stage: none
 context: Dağ zirvesinde sırt çantalı bir fotoğraf, arkada bulut denizi.
 arkadasca: bulutların üstünde olmak nasıl bi his hangi zirveydi bu
-flortoz: Zirvede bu kadar huzurlu duran biriyle aşağıda bir kahve içmek fena olmazdı
+flortoz: zirvede bu kadar huzurlu görünen birinin playlistini merak ettim yukarda ne dinliyordun
 curetkar: o bulut denizine bakıp hiç atlamak istemedin mi ben olsam isterdim
 
 ## tr-img-07
@@ -64,7 +64,7 @@ age: 45+
 stage: none
 context: Yarım kalmış bir satranç oyunu, tahtanın yanında bir fincan Türk kahvesi.
 arkadasca: satrançta kim önde kahve bitmeden oyun biter mi
-flortoz: Satrançta beni yeneceğinizden eminim ama bir kahve karşılığında rövanşı kabul ederim
+flortoz: Satrançta beni yeneceğinizden eminim ama en sevdiğiniz açılışı söylerseniz en azından direnirim
 curetkar: Kahve soğumadan bu oyunu bitirebilen olmuş mu doğrusu merak ettim
 
 ## tr-img-08
@@ -100,7 +100,7 @@ age: 35-44
 stage: none
 context: Plak dolabının önünde, elinde eski bir Barış Manço plağı.
 arkadasca: o plak orijinal baskı mı sesi hala iyi mi
-flortoz: Bir akşam o plağı birlikte dinlesek hangi şarkıyı açardın cevabına göre ben de bir tane getiririm
+flortoz: o plaktan tek şarkı seçmen gerekse hangisi olurdu cevabına göre seni çözerim
 curetkar: Barış Manço plağıyla poz veren birine itiraz edecek bir şarkı bulamıyorum
 
 ## tr-img-12
@@ -172,7 +172,7 @@ age: 18-24
 stage: warming_up
 context: Karşı taraf: bugün sınavdan çıktım beynim yandı. Kullanıcının önceki mesajları kısa ve emojisiz.
 arkadasca: geçmiş olsun hangi sınavdı bu?
-flortoz: O zaman ödülü hak ettin sınav sonrası en iyi tatlıyı söyleyeyim mi yoksa birlikte mi bulalım
+flortoz: O zaman ödülü hak ettin sınav sonrası en iyi tatlı hangisi söyle bakalım zevkine güveneyim mi
 curetkar: beynin yandıysa bu akşam düşünme işini bana bırak
 
 ## tr-chat-03
@@ -217,7 +217,7 @@ age: 25-34
 stage: warming_up
 context: Karşı taraf: ben çok kötü yemek yaparım uyarayım. Kullanıcının son mesajında haha var, bu yüzden önerilerde gülme ve emoji yok.
 arkadasca: hangi yemekte en çok zorlanıyorsun?
-flortoz: O zaman ilk akşam yemeğini ben yaparım sen sadece masaya gel ve yorum yap
+flortoz: dürüstlüğün hoşuma gitti en büyük mutfak felaketini anlatırsan ben de benimkini anlatırım
 curetkar: Kötü yemek yapan biriyle tanışmak istiyordum zaten ben iyi yiyiciyim
 
 ## tr-chat-08
@@ -235,7 +235,7 @@ age: 45+
 stage: icebreaker
 context: Karşı taraf: merhaba, profilinizde fotoğrafçılık yazıyor, ne çekiyorsunuz?
 arkadasca: merhaba çoğunlukla sokak fotoğrafı siz de çekiyor musunuz
-flortoz: Işığı güzel olan her şeyi belki bir gün bir sergide birlikte dolaşırız
+flortoz: Işığı güzel olan her şeyi ama bu soruyu soranın da çekilecek bir hikayesi var gibi
 curetkar: Genelde sokakları çekiyorum ama bu soruyu soran biri ilginç bir konu olabilir
 
 ## tr-chat-10
@@ -254,7 +254,7 @@ stage: cooling
 context: Karşı taraf: şu an kimseyle görüşmeye hazır değilim, kusura bakma. İlgisiz, ısrar yok, saygılı kapanış.
 arkadasca: anlıyorum dürüstlüğün için sağ ol
 flortoz: Hiç sorun değil sohbet keyifliydi sana güzel bir hafta diliyorum
-curetkar: Tamamdır saygı duyuyorum fikrin değişirse kahve sözüm geçerli
+curetkar: Tamamdır anlaşıldı bu dürüstlük de ayrı bi artı kendine iyi bak
 
 ## tr-chat-12
 mode: chat
@@ -263,7 +263,7 @@ stage: warming_up
 context: Karşı taraf bir dizi önermiş: Severance izledin mi, bence herkes izlemeli.
 arkadasca: henüz izlemedim ilk bölüm nasıl başlıyor?
 flortoz: Sen anlatınca merak ettim bir bölüm sonra yorumlarını duymak için bile izlerim
-curetkar: Herkes izlemeli diyorsan ilk bölümü birlikte izleyelim zevkini eleştirme hakkım olsun
+curetkar: Herkes izlemeli diyorsan izlerim ama beğenmezsem zevkini eleştirme hakkım olsun
 
 ## tr-chat-13
 mode: chat
@@ -289,7 +289,7 @@ age: 18-24
 stage: warming_up
 context: Karşı taraf bir müzik festivaline gidecekmiş: kimse benimle gelmiyor.
 arkadasca: hangi festival kimler çıkıyor
-flortoz: Ben gelirim ama bir şartım var sahnenin önünde dans etmekten kaçmak yok haha
+flortoz: en önde dans eden sen olursun haha videosunu bekliyorum
 curetkar: kimse gelmiyorsa demek ki doğru kişiye sormadın
 
 ## tr-chat-16
@@ -307,5 +307,104 @@ age: 18-24
 stage: cooling
 context: Sıkıcı bir sohbet: selam, selamm, naber napıyosun, iyii yatıyorum öyle sen? Kullanıcının son mesajı: iyi ya ben de yatıyorum. Karşı taraf görüldü atmış, cevap yok. Sohbet ölmek üzere, öneriler yeni bir kanca atıp sohbeti canlandırır.
 arkadasca: ikimiz de yatıyoruz madem bugünün en saçma anını anlat bakalım
-flortoz: yatma yarışında berabere kaldık rövanşı bi kahvede yapsak mı
+flortoz: yatma yarışında berabere kaldık ama ben uykuya yeniliyorum sen hala ayakta mısın
 curetkar: bu sohbet de bizim gibi yatıyor hadi bi soru: en son neye kahkahayla güldün
+
+## tr-img-18
+mode: image
+age: 25-34
+stage: none
+context: Hikaye: doğum günü pastası ve mumlar, iyi ki doğdum yazısı. Daha önce hiç konuşulmamış, sohbet bu hikayeyle açılacak.
+arkadasca: doğum günün kutlu olsunn yeni yaşın sana güzel şeyler getirsin
+flortoz: iyi ki doğmuşsun bu arada ne burcu oluyordun sen şimdi 😄
+curetkar: mumları üflerken ne diledin söyle bakalım tutup tutmayacağını ben söylerim
+
+## tr-chat-18
+mode: chat
+age: 25-34
+stage: warming_up
+context: Doğum günü hikayesine cevapla açılan sohbet. Kullanıcı: ne burcu oluyordun. Karşı taraf: teraziii. Kullanıcı: ağırbaşlı oluyordu dimi o burç. Karşı taraf: yaz bakalım chatgpt ne diyor. Kullanıcı ciddi bilgi vermez, takılır ve merak uyandırır.
+arkadasca: terazilerin kararsız olduğu söylenir doğru mu
+flortoz: chatgpt'ye gerek yok sana bakınca anlaşılıyor düşüncelerini içinde yaşıyosun sen
+curetkar: chatgpt diyor ki terazi kızları cevabı geciktirir bunu test ediyorum şu an
+
+## tr-chat-19
+mode: chat
+age: 25-34
+stage: cooling
+context: Karşı taraf siz diye hitap ediyor. Kullanıcı: napıyosun bakalım. Karşı taraf: iyi eve yeni geldim siz. Kullanıcı: iyi ben de işyerindeyim nöbet mi vardı. Karşı taraf: yok okula gittim de. Kullanıcı: aa evet doktora falan yapıyosun. Karşı taraf: evet. Kullanıcı: çok iyi. Karşı taraf: yapana sormak lazım. Cevaplar kısaldı, sohbet yeni bir kancayla canlanır.
+arkadasca: zor mu gerçekten doktoranın konusu ne merak ettim
+flortoz: yapana soruyorum o zaman bu kadar okuyan birine nasıl yetişilir
+curetkar: sorayım o zaman hocam bu yorgunluğa ne iyi gelir
+
+## tr-chat-20
+mode: chat
+age: 25-34
+stage: flowing
+context: İlerlemiş, sıcak bir sohbet. Kullanıcı: foto at özledim. Karşı taraf tek seferlik fotoğraf atmış. Kullanıcı: ısırıyım mı yanağını. Karşı taraf: hahah hastalanırsın. Kullanıcı: olsun. Karşı taraf: utanan maymun ve mahcup gülümseme emojisi. Flörtöz ton sevecen ve imalı kalır, açık içerik yok.
+arkadasca: utandın mı şimdi çok tatlı oldu bu
+flortoz: öp öp öp doyamadımm
+curetkar: utanmak yok bi tane daha bekliyorum bu sefer gülerken çekilmiş olsun
+
+## tr-img-19
+mode: image
+age: 18-24
+stage: none
+context: Hikaye: kendi fotoğrafı, üstüne bir şarkı eklenmiş. Herkesin yazdığı selam çok güzelsin gibi klasik iltifat yerine dikkat çekici ve cevap almaya açık bir şey yazılır.
+arkadasca: bu şarkıyı ilk kez duydum hangi albümden
+flortoz: şarkının spotify kapağı olabilirdi bu görsel
+curetkar: şarkıyı mı fotoğrafa uydurdun fotoğrafı mı şarkıya itiraf et
+
+## tr-chat-21
+mode: chat
+age: 18-24
+stage: warming_up
+context: Hikaye cevabıyla açılan sohbet. Kullanıcı: şarkının spotify kapağı olabilirdi bu görsel. Karşı taraf: ahahahah çok mantıklı, çok yaratıcısın. Kullanıcı: tabii yazılımcıyım ben mesleğim. Karşı taraf: harikaa güzel meslek. Kullanıcı: sen ne okuyosun. Karşı taraf: fizyoterapi ama çalışıyorum da aynı zamanda.
+arkadasca: hem okuyup hem çalışmak zor iş nasıl yetiştiriyosun
+flortoz: tanıdığım bi fizyoterapist olmadığı için masa başı sırtım sahipsiz kalmış haha
+curetkar: sen hem okuyup hem çalışıyosun benim yazılımcı yorgunluğum yanında halt etmiş
+
+## tr-img-20
+mode: image
+age: 18-24
+stage: none
+context: Hikaye: yılbaşı süsleriyle dolu kalabalık bir mekanda çekilmiş fotoğraf. Konuya mekan üzerinden girilir, iltifatla değil.
+arkadasca: kalabalıktan gezebildin mi orda
+flortoz: o kalabalıkta bu kadar güzel bi kare çıkarmak ayrı yetenek
+curetkar: herkes fotoğraf için gidiyormuş oraya sen de kurala uymuşsun bakıyorum
+
+## tr-chat-22
+mode: chat
+age: 18-24
+stage: warming_up
+context: Yılbaşı mekanı hikayesine cevapla açılan sohbet. Kullanıcı: kalabalıktan gezebildin mi orda. Karşı taraf: gezemedik foto çekilip çıktık 😂. Kullanıcı: sanarsın bütün şehir orda. Karşı taraf: herkes fotoğraf çekinmek için geliyor zaten.
+arkadasca: en güzel kare hangisi oldu bari
+flortoz: ben de seninle çekinmek için gelirdim bilseydim orda olduğunu
+curetkar: arka planda poz verirdim kalabalıkta fark etmezdin bile
+
+## tr-chat-23
+mode: chat
+age: 18-24
+stage: flowing
+context: Şaka yollu takılmalı bir sohbet. Karşı taraf: tanımadığım biriyle fotoğraf çekineceğimi nerden çıkardın 😂. Kullanıcı: dalgasına demiştim yazıklar olsun. Karşı taraf: yok o yüzden değil, kendini cibildak paylaşmışsın o yüzden. Kullanıcı: aboovv. Karşı taraf: olmaz namus diye bişey var. Gülüşerek giden bir an, karşı tarafın cümlesini abartıp oynamak iyi çalışır.
+arkadasca: namus meselesiyse haklısın valla
+flortoz: olmaz namus diye bişey var bu cümleyi duvara asıcam şu an
+curetkar: tamam o zaman bi dahakine boğazlı kazakla paylaşırım namusumla
+
+## tr-img-21
+mode: image
+age: 25-34
+stage: none
+context: Hikaye: spor salonunda antrenman sırasında çekilmiş, yorgun görünen bir fotoğraf. Hiç tanışılmamış. Fiziği övmek ya da beraber spor yapalım gibi buluşma imaları uzaklaştırır, sohbete açık bir merak iyi çalışır.
+arkadasca: antrenman nasıl geçti bugün hangi gündü
+flortoz: yorgun görünüyosun ama pumplı değilsin neden öyle
+curetkar: yüzündeki ifade bugün bacak günüydü ve kimse beni durduramadı diyor
+
+## tr-chat-24
+mode: chat
+age: 25-34
+stage: warming_up
+context: Spor hikayesine cevapla açılan sohbet. Karşı taraf: henüz yeni başlamıştık antrenman bitmemişti o genel yorgunluğumuz. Sonra eski hesabının kapandığını, bu hesabın yeni olduğunu anlatmış. Kullanıcı: bu meta yok mu ya sanki düşmanıyız. Karşı taraf: 2 aydır falan.
+arkadasca: yeniymişsin o zaman eski fotolar gitti mi
+flortoz: iki aydır buradaysan ilk takip edenlerdenim demek bu bi ayrıcalık
+curetkar: meta o hesabı kapatmasa hiç denk gelmeyecektik teşekkür mü etsem

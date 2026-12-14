@@ -14,6 +14,7 @@ Faz: Cihaz geri bildirimi (ton kartları) | Dal: feat/f11-ton-kartlari | Son com
 9. Telefonda deneme (ADR-061): kart düğmeleri tonu koruyor mu, sohbet/görsel/profil önizlemesinde okunanlar doğru mu (WhatsApp, Instagram, Tinder, Snapchat), sıkıcı sohbette canlandırma örnekleri; F7 tur görsel denemesi ve `maestro test --include-tags requires-auth .maestro/tour.yaml`
 10. Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-12-14 Gerçek sohbet örnekleri: kullanıcının 7 ekran görüntüsünden anonim TR örnekleri (tr-img-18..21, tr-chat-18..24; isim/kullanıcı adı/şehir yok, görüntü repoya girmedi) ve 4 eval vakası (tr-ev-34..37). Erken aşamada buluşma/kahve teklifi eden TR+EN örnek satırları düzeltildi. Linter testleri ve kuru eval (120 vaka) geçti; gerçek model etkisi API bağlanınca ölçülecek
 - 2026-12-13 ADR-062: panelde kullanıcı/karşı taraf cinsiyeti (elle, hatırlanır, zorunlu), prompt "Who is talking to whom" (aynı cinsiyet flört bağlamı, erkekten kadına acelesiz üslup), cihazda ML Kit boş ekran kontrolü (release; mesaj/görsel yoksa istek gitmez), panel kapanınca sonuç ve süren üretim korunur. Backend 431, Jest 155, Kotlin testleri; veri envanterine cinsiyet eklendi (hukukçu notu)
 - 2026-12-13 Daha az robotik yazım: sunucu soru işaretini mesajların ≈%80'inde atar (`CasualText.QuestionMarkKeepRate`), prompt v3 ve stil paketleri virgülü nadir ister, örnekler ve önizleme metinleri virgülsüz
 - 2026-12-13 İkinci telefon denemesi geri bildirimi: profil modu kapalı (yorum satırı, tur 8 adım), Tekrar üret ikon, önizleme okuması WhatsApp/Instagram ekran görüntülerine göre düzeltildi (başlık/yazı kutusu dışlanır, balon = mesaj, alıntı sayılmaz); Kotlin testleri ekran görüntüsü vakalarıyla
@@ -80,6 +81,7 @@ Faz: Cihaz geri bildirimi (ton kartları) | Dal: feat/f11-ton-kartlari | Son com
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 - Alan adı copcatanai.com olacaksa Jwt:Issuer ve API adresi (şu an api.copcatan.ai) güncellenecek (docs/ucretli-kurulum.md 2.9)
 ## Tuzaklar (tekrar düşülmesin)
+- Gerçek sohbet örnekleri repoya yalnızca anonim metin olarak girer (isim, kullanıcı adı, şehir, fotoğraf yok). Örneklerde tanışılmamış kişiye buluşma/kahve teklifi olmaz
 - Sunucu ton adları Türkçe (`mesafeli|curetkar|flortoz|arkadasca`); native `Tone.wire` İngilizce, eşleme `RemoteSuggestionSource.toneWire`
 - Otomatik modda `gh pr merge` sınıflandırıcıya takılıyor: merge kullanıcıda
 - Gövdesiz başarılı yanıt (202) `http.ts` içinde JSON diye ayrıştırılmaz; yeni uçlarda boş gövde dönerken buna güvenilebilir (ADR-051)

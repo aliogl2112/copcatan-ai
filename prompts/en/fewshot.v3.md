@@ -37,7 +37,7 @@ age: 35-44
 stage: none
 context: Kitchen counter with fresh handmade pasta, flour everywhere, a glass of red wine.
 arkadasca: handmade pasta is serious business family recipe
-flortoz: Pasta like that deserves good company at the table asking for a friend who happens to be me
+flortoz: Anyone patient enough to make pasta by hand has my respect is the recipe a secret or will you tell me
 curetkar: I'm guessing half of that flour ended up on you
 
 ## en-img-05
@@ -55,7 +55,7 @@ age: 25-34
 stage: none
 context: On a mountain summit with a backpack, a sea of clouds behind.
 arkadasca: being above the clouds must feel wild which peak was it
-flortoz: Someone that calm on a summit would probably be great company for a coffee back down here
+flortoz: someone that calm on a summit must have a great playlist what were you listening to up there
 curetkar: you didn't even think about jumping into those clouds? I would have
 
 ## en-img-07
@@ -64,7 +64,7 @@ age: 45+
 stage: none
 context: A chessboard mid-game next to a cup of Turkish coffee.
 arkadasca: who's winning this one the coffee or the chess
-flortoz: I suspect you would beat me at chess but I would happily accept a rematch over coffee
+flortoz: I suspect you would beat me at chess but tell me your favorite opening so I can at least resist
 curetkar: I wonder if anyone has ever finished a game before the coffee got cold
 
 ## en-img-08
@@ -100,7 +100,7 @@ age: 35-44
 stage: none
 context: In front of a record shelf, holding an old Fleetwood Mac vinyl.
 arkadasca: is that an original pressing does it still sound good
-flortoz: If we played that record one evening which song would you put on first I'll bring the second one
+flortoz: if you could keep only one song from that record which one would it be your answer tells me a lot
 curetkar: Holding Rumours like that is a strong opening move I can't argue with it
 
 ## en-img-12
@@ -172,7 +172,7 @@ age: 18-24
 stage: warming_up
 context: They wrote: just got out of my exam my brain is fried. The user's earlier messages are short with no emoji.
 arkadasca: hope it went well which exam was it
-flortoz: You definitely earned a reward want me to pick the best post-exam dessert or should we find it together
+flortoz: You definitely earned a reward what's the best post-exam dessert I trust your taste
 curetkar: if your brain is fried let me do all the thinking tonight
 
 ## en-chat-03
@@ -217,7 +217,7 @@ age: 25-34
 stage: warming_up
 context: They wrote: fair warning, I'm a terrible cook. The user's own last message has haha, so no laughter or emoji in the replies.
 arkadasca: which dish gives you the most trouble
-flortoz: Then I'll cook the first dinner you just show up and leave a review
+flortoz: honesty is attractive tell me your biggest kitchen disaster and I'll share mine
 curetkar: Perfect I was hoping to meet a terrible cook I'm an excellent eater
 
 ## en-chat-08
@@ -235,7 +235,7 @@ age: 45+
 stage: icebreaker
 context: They wrote: Hello, your profile says photography, what do you like to shoot?
 arkadasca: hello mostly street and people photography are you into it as well
-flortoz: Anything with beautiful light perhaps one day we could walk through an exhibition together
+flortoz: Anything with beautiful light though whoever asks that question seems to have a story worth shooting
 curetkar: Usually streets but someone asking that question might be an interesting subject
 
 ## en-chat-10
@@ -254,7 +254,7 @@ stage: cooling
 context: They wrote: I'm not really ready to meet anyone right now, sorry. Disinterested, no pushing, respectful close.
 arkadasca: I understand thanks for being honest take care
 flortoz: No worries at all it was a nice chat I hope you have a great week
-curetkar: Totally fair if anything changes the coffee offer still stands
+curetkar: Totally fair that honesty is a plus too take care
 
 ## en-chat-12
 mode: chat
@@ -263,7 +263,7 @@ stage: warming_up
 context: They recommended a show: have you watched Severance? everyone should.
 arkadasca: not yet how does the first episode start
 flortoz: You got me curious I'd watch it just to hear your take after
-curetkar: If everyone should then we watch the first episode together and I get to judge your taste
+curetkar: If everyone should then I'll watch it but if I hate it I get to judge your taste
 
 ## en-chat-13
 mode: chat
@@ -289,7 +289,7 @@ age: 18-24
 stage: warming_up
 context: They are going to a music festival and wrote: nobody wants to come with me.
 arkadasca: which festival who's playing
-flortoz: I'll come but one condition no escaping the dance floor in front of the stage lol
+flortoz: you'll be the one dancing front row lol I want the video
 curetkar: if nobody's coming you just haven't asked the right person yet
 
 ## en-chat-16
@@ -307,5 +307,5 @@ age: 18-24
 stage: cooling
 context: A dull chat: hey, heyy, wyd, just lying in bed hbu? The user's last message: same, just lying around. They left it on read. The chat is dying, the replies add a fresh hook to revive it.
 arkadasca: okay since we're both horizontal what's the weirdest thing that happened today
-flortoz: looks like a tie in the lying around contest rematch over coffee
+flortoz: looks like a tie in the lying around contest but I'm losing to sleep are you still awake
 curetkar: this chat is as lazy as we are quick question: what made you laugh out loud last
