@@ -14,8 +14,8 @@ public sealed class EngineTests
     internal static readonly object[] GoodSuggestions =
     [
         new { tone = "arkadasca", text = "Bu dağ hangisi, rota zor muydu?" },
-        new { tone = "curetkar", text = "bence asıl rehber sensin, haritayı da sen çizmişsindir kesin" },
-        new { tone = "flortoz", text = "Zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum" },
+        new { tone = "curetkar", text = "asıl rehber sensin bence" },
+        new { tone = "flortoz", text = "Zirvede manzarayı bana sen anlatırsın artık" },
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -258,8 +258,8 @@ public sealed class EngineTests
         }
 
         Assert.Equal(3000, total);
-        Assert.InRange(laughs / (double)total, 0.05, 0.20);
-        Assert.InRange(emoji / (double)total, 0.15, 0.30);
+        Assert.InRange(laughs / (double)total, 0.03, 0.15);
+        Assert.InRange(emoji / (double)total, 0.03, 0.15);
     }
 
     [Fact]

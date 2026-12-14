@@ -38,7 +38,10 @@ public static class LintCodes
 /// </summary>
 public static partial class SuggestionLinter
 {
-    public const int HardMaxLength = 160;
+    public const int HardMaxLength = 110;
+
+    /// <summary>Kart uzunluk hedefinin üstünde tolere edilen karakter; daha uzunu yeniden yazdırılır.</summary>
+    public const int LengthTolerance = 20;
     public const double MaxSimilarity = 0.5;
 
     private static readonly string[] AssistantPhrases =
@@ -71,7 +74,7 @@ public static partial class SuggestionLinter
             return v;
         }
 
-        if (text.Length > HardMaxLength)
+        if (text.Length > HardMaxLength || (card is not null && text.Length > card.MaxLength + LengthTolerance))
         {
             v.Add(new(LintCodes.TooLong, $"{text.Length} karakter; en fazla {card?.MaxLength ?? 140} hedefle"));
         }

@@ -25,9 +25,10 @@ public sealed record StyleCard(SuggestionStyle Tone, bool Laugh, bool Emoji, boo
 {
     public int MaxLength => Length switch
     {
-        LengthHint.Brief => 70,
-        LengthHint.Moderate => 115,
-        _ => 140,
+        // Gerçek mesajlar kısa (cihaz geri bildirimi 2026-12-15): uzun ve ayrıntılı öneri robot gibi duruyor.
+        LengthHint.Brief => 40,
+        LengthHint.Moderate => 65,
+        _ => 90,
     };
 }
 

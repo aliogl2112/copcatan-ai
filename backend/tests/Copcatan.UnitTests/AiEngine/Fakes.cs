@@ -52,9 +52,9 @@ internal sealed partial class CardFollowingLlm(bool userLastHadLaugh = false) : 
 {
     private static readonly string[] Bases =
     [
-        "Bu fotoğraftaki dağ hangisi, rota zor muydu?",
-        "bence asıl rehber sensin, haritayı da sen çizmişsindir kesin",
-        "Zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum",
+        "Bu dağ hangisi, rota zor muydu?",
+        "asıl rehber sensin bence",
+        "Zirvede manzarayı bana sen anlatırsın artık",
     ];
 
     private static readonly string[] Openers = ["peki", "aslında", "şimdi", "bak", "tamam", "dur", "hmm", "valla", "yani"];
