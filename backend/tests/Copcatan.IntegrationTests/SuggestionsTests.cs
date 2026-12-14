@@ -125,6 +125,7 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
         Assert.True(pinned.VerifyData(payload, WebEncoders.Base64UrlDecode(key.Signature), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
         Assert.False(pinned.VerifyData(Encoding.UTF8.GetBytes(EnvelopeCrypto.KeySignaturePayload(key.Kid, key.PublicKey, key.ExpiresAt + 1)), WebEncoders.Base64UrlDecode(key.Signature), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
         Assert.Equal(EnvelopeCrypto.Algorithm, key.Alg);
+        Assert.InRange(key.ServerTime, DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeMilliseconds());
     }
 
     [Fact]

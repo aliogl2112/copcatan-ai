@@ -29,7 +29,10 @@ import org.junit.Test
 
 /** Sahte sunucu zarfı gerçekten açar ve mühürler; istemcinin wire biçimi ve eşlemesi denetlenir (ADR-053). */
 class RemoteSuggestionSourceTest {
-  private class FakeServer(private val respond: (path: String, plaintext: ByteArray) -> Pair<Int, String>) : HttpTransport {
+  private class FakeServer(
+    private val serverTimeMs: Long? = null,
+    private val respond: (path: String, plaintext: ByteArray) -> Pair<Int, String>,
+  ) : HttpTransport {
     private val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     val requests = mutableListOf<Triple<String, Map<String, String>, ByteArray>>()
     var lastPlaintext: ByteArray = ByteArray(0)
@@ -40,9 +43,13 @@ class RemoteSuggestionSourceTest {
       if (method == "GET") {
         val key = JSONObject().put("kid", "k1").put("alg", "ES256").put("public_key", B64.encode(pair.public.encoded))
           .put("expires_at", 4_000_000_000L).put("signature", "")
+        serverTimeMs?.let { key.put("server_time", it) }
         return HttpResponse(200, key.toString().toByteArray())
       }
       val envelope = JSONObject(String(checkNotNull(body)))
+      if (serverTimeMs != null && kotlin.math.abs(envelope.getLong("ts") - serverTimeMs) > 300_000) {
+        return HttpResponse(400, """{"code":"envelope_stale"}""".toByteArray())
+      }
       val epk = B64.decode(envelope.getString("epk"))
       val agreement = KeyAgreement.getInstance("ECDH")
       agreement.init(pair.private)
@@ -65,7 +72,13 @@ class RemoteSuggestionSourceTest {
     }
   }
 
-  private fun source(server: FakeServer, signingKey: String? = null, requireSigned: Boolean = false, integrity: String? = "pi") =
+  private fun source(
+    server: FakeServer,
+    signingKey: String? = null,
+    requireSigned: Boolean = false,
+    integrity: String? = "pi",
+    nowMs: () -> Long = System::currentTimeMillis,
+  ) =
     RemoteSuggestionSource(
       ApiClient(
         config = { ApiConfig(BASE, "device-1", signingKey) },
@@ -73,6 +86,7 @@ class RemoteSuggestionSourceTest {
         transport = server,
         accessToken = { "access" },
         integrity = { Result.success(integrity) },
+        nowMs = nowMs,
       ),
     )
 
@@ -126,6 +140,17 @@ class RemoteSuggestionSourceTest {
     assertNull(outcome.detectedMode)
     assertTrue(outcome.repair)
     assertNull(outcome.previewReadout)
+  }
+
+  @Test
+  fun `cihaz saati bir saat geride olsa da zarf sunucu saatiyle muhurlenir`() = runBlocking {
+    val serverTime = 1_797_281_901_000L
+    val server = FakeServer(serverTimeMs = serverTime) { _, _ -> 200 to okAnalysis }
+    val outcome = source(server, nowMs = { serverTime - 3_600_000L })
+      .analyze(CapturedImage(byteArrayOf(1), 1, 1), AnalyzeRequest(AnalysisMode.IMAGE, 25, "tr", false))
+    assertTrue(outcome is AnalyzeOutcome.Success)
+    val sealedTs = JSONObject(String(server.requests.last().third)).getLong("ts")
+    assertTrue(kotlin.math.abs(sealedTs - serverTime) < 1_000)
   }
 
   @Test

@@ -112,6 +112,11 @@ internal class ApiClient(
 ) {
   private var cachedKey: EnvelopeKey? = null
 
+  /** Sunucu saati - cihaz saati (ms). Saati elle kaydırılmış cihazda zarf "eski" sayılmasın diye (ADR-063). */
+  private var clockOffsetMs = 0L
+
+  private fun now() = nowMs() + clockOffsetMs
+
   suspend fun sealedPost(path: String, plaintext: ByteArray): ApiResult = withContext(Dispatchers.IO) {
     val first = attempt(path, plaintext)
     val retry = first is ApiResult.Error &&
@@ -133,7 +138,7 @@ internal class ApiClient(
     val cfg = config() ?: return ApiResult.Error(0, "not_configured")
     val token = accessToken() ?: return ApiResult.Error(401, null)
     val key = envelopeKey(cfg, token) ?: return ApiResult.Error(0, "envelope_key")
-    val (sealed, session) = EnvelopeCipher.seal(key.publicKey, key.kid, plaintext, "POST", path, nowMs())
+    val (sealed, session) = EnvelopeCipher.seal(key.publicKey, key.kid, plaintext, "POST", path, now())
     session.use {
       val body = JSONObject()
         .put("v", EnvelopeCipher.VERSION).put("kid", sealed.kid).put("epk", sealed.epk).put("rid", sealed.rid)
@@ -155,9 +160,12 @@ internal class ApiClient(
 
   /** Anahtar süresi dolana kadar bellekte; release'te sabitlenmiş imza anahtarıyla doğrulanmayan anahtar kullanılmaz. */
   private fun envelopeKey(cfg: ApiConfig, token: String): EnvelopeKey? {
-    cachedKey?.takeIf { it.expiresAt * 1000 - 60_000 > nowMs() }?.let { return it }
+    cachedKey?.takeIf { it.expiresAt * 1000 - 60_000 > now() }?.let { return it }
+    val sentAt = nowMs()
     val response = send(cfg, "GET", "/v1/suggestions/envelope-key", headers(cfg, token), null)
     val json = response.json()?.takeIf { response.status == 200 } ?: return null
+    val serverTime = json.optLong("server_time")
+    if (serverTime > 0) clockOffsetMs = serverTime - (sentAt + nowMs()) / 2
     val key = EnvelopeKey(
       json.optString("kid"), json.optString("public_key"), json.optLong("expires_at"), json.optString("signature"),
     )

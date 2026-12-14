@@ -14,6 +14,7 @@ Faz: Cihaz geri bildirimi (ton kartları) | Dal: feat/f11-ton-kartlari | Son com
 9. Telefonda deneme (ADR-061): kart düğmeleri tonu koruyor mu, sohbet/görsel/profil önizlemesinde okunanlar doğru mu (WhatsApp, Instagram, Tinder, Snapchat), sıkıcı sohbette canlandırma örnekleri; F7 tur görsel denemesi ve `maestro test --include-tags requires-auth .maestro/tour.yaml`
 10. Play Age Signals kullanıcı kararıyla atlandı
 ## Yapıldı (en yeni üstte)
+- 2026-12-14 ADR-063: cihaz saati farkı. envelope-key yanıtına server_time eklendi, overlay istemcisi farkı hesaplayıp zarf zaman damgasını düzeltir (saati elle 1 saat geri alınmış telefonda her üretim envelope_stale 400 alıyordu). Kotlin testi + entegrasyon testi, backend 431
 - 2026-12-14 Buluşma zamanlaması: prompt v3 ve §2.3 kuralı "kadın kapıyı açmadıkça yok" yerine "açılışta ve ilk birkaç mesajda yok, kısa sohbette enerji varsa hafif teklif olur, isteksiz cevapta yok" oldu (tüm eşleşmeler). Örnek tr-chat-25 ve eval tr-ev-38 eklendi
 - 2026-12-14 Gerçek sohbet örnekleri: kullanıcının 7 ekran görüntüsünden anonim TR örnekleri (tr-img-18..21, tr-chat-18..24; isim/kullanıcı adı/şehir yok, görüntü repoya girmedi) ve 4 eval vakası (tr-ev-34..37). Erken aşamada buluşma/kahve teklifi eden TR+EN örnek satırları düzeltildi. Linter testleri ve kuru eval (120 vaka) geçti; gerçek model etkisi API bağlanınca ölçülecek
 - 2026-12-13 ADR-062: panelde kullanıcı/karşı taraf cinsiyeti (elle, hatırlanır, zorunlu), prompt "Who is talking to whom" (aynı cinsiyet flört bağlamı, erkekten kadına acelesiz üslup), cihazda ML Kit boş ekran kontrolü (release; mesaj/görsel yoksa istek gitmez), panel kapanınca sonuç ve süren üretim korunur. Backend 431, Jest 155, Kotlin testleri; veri envanterine cinsiyet eklendi (hukukçu notu)
@@ -82,6 +83,7 @@ Faz: Cihaz geri bildirimi (ton kartları) | Dal: feat/f11-ton-kartlari | Son com
 - Repo private, GHAS yok: CodeQL yerine Semgrep CE (ADR-007'de)
 - Alan adı copcatanai.com olacaksa Jwt:Issuer ve API adresi (şu an api.copcatan.ai) güncellenecek (docs/ucretli-kurulum.md 2.9)
 ## Tuzaklar (tekrar düşülmesin)
+- Cihazda "bir şeyler ters gitti" + API logunda analyze 400 (~40 ms, model çağrısı yok) = çoğunlukla zarf hatası; önce telefon/PC saat farkına bak (adb shell date -u)
 - Gerçek sohbet örnekleri repoya yalnızca anonim metin olarak girer (isim, kullanıcı adı, şehir, fotoğraf yok). Buluşma teklifi açılışta ve ilk birkaç mesajda yok; kısa sohbette enerji görülünce hafif teklif olur (uzun sohbet gerekmez), isteksiz cevapta hiç yok
 - Sunucu ton adları Türkçe (`mesafeli|curetkar|flortoz|arkadasca`); native `Tone.wire` İngilizce, eşleme `RemoteSuggestionSource.toneWire`
 - Otomatik modda `gh pr merge` sınıflandırıcıya takılıyor: merge kullanıcıda

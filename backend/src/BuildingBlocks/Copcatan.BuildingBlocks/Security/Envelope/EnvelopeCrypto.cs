@@ -10,8 +10,11 @@ public sealed record EnvelopeRequest(int V, string Kid, string Epk, string Rid, 
 /// <summary>Yanıt zarfı; aynı paylaşılan sırdan ayrı bir anahtarla şifrelenir.</summary>
 public sealed record EnvelopeResponse(int V, string Rid, long Ts, string Iv, string Ct);
 
-/// <summary>İmzalı sunucu genel anahtarı; istemci imzayı sabitlenmiş ES256 anahtarıyla doğrular.</summary>
-public sealed record EnvelopePublicKey(string Kid, string Alg, string PublicKey, long ExpiresAt, string Signature);
+/// <summary>
+/// İmzalı sunucu genel anahtarı; istemci imzayı sabitlenmiş ES256 anahtarıyla doğrular. <c>ServerTime</c> (Unix ms, imzasız):
+/// saati yanlış cihaz zarf zaman damgasını sunucu saatine göre düzeltir (ADR-063); kayma denetimi sunucuda değişmez.
+/// </summary>
+public sealed record EnvelopePublicKey(string Kid, string Alg, string PublicKey, long ExpiresAt, string Signature, long ServerTime);
 
 /// <summary>
 /// Protokol v1: istek başına geçici ECDH P-256 → ortak sır → HKDF-SHA256 (salt = istek kimliği, info = etiket + epk)
