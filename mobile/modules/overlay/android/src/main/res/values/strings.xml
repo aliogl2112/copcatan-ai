@@ -87,6 +87,7 @@
   <string name="overlay_profile_unsupported">No profile on this screen; it wasn\'t counted.</string>
   <string name="overlay_profile_full">You reached the screen limit. Tap Generate.</string>
   <string name="overlay_low_personal_content">Little personal content on this profile; the messages are more general.</string>
+  <string name="overlay_estimated_age">Estimated age range: %1$s</string>
   <string name="overlay_vote_up">👍</string>
   <string name="overlay_vote_down">👎</string>
   <string name="overlay_vote_up_label">I like this suggestion</string>

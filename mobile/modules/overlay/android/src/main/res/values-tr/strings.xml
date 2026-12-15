@@ -87,6 +87,7 @@
   <string name="overlay_profile_unsupported">Bu ekranda profil bulamadım; sayılmadı.</string>
   <string name="overlay_profile_full">En fazla ekran sayısına ulaştın. Şimdi Üret.</string>
   <string name="overlay_low_personal_content">Profilde az kişisel içerik var; öneriler daha genel.</string>
+  <string name="overlay_estimated_age">Tahmini yaş aralığı: %1$s</string>
   <string name="overlay_vote_up">👍</string>
   <string name="overlay_vote_down">👎</string>
   <string name="overlay_vote_up_label">Bu öneriyi beğendim</string>

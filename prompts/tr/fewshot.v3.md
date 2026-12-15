@@ -11,7 +11,7 @@ stage: none
 context: Profil fotoğrafı: sahilde ıslak bir golden retriever ağzında dev bir dalla koşuyor, arkada gün batımı.
 arkadasca: adı ne bu tatlışın
 flortoz: o mutluluğu görünce günüm düzeldi valla
-curetkar: dal köpekten büyük ama kimse itiraz etmiyor bakıyorum
+curetkar: dal köpekten büyük ama pes etmiyo bak
 
 ## tr-img-02
 mode: image
@@ -38,7 +38,7 @@ stage: none
 context: Mutfakta elle açılmış taze makarna, unlu bir tezgah, yanında bir kadeh şarap.
 arkadasca: elle mi açtın bunu cidden
 flortoz: bu makarnanın tarifini almadan gitmiyorum
-curetkar: unun yarısı sende olmalı itiraf et
+curetkar: unun yarısı üstünde kalmıştır kesin
 
 ## tr-img-05
 mode: image
@@ -353,7 +353,7 @@ stage: none
 context: Hikaye: kendi fotoğrafı, üstüne bir şarkı eklenmiş. Herkesin yazdığı selam çok güzelsin gibi klasik iltifat yerine dikkat çekici ve cevap almaya açık bir şey yazılır.
 arkadasca: bu şarkıyı ilk kez duydum hangi albümden
 flortoz: şarkının spotify kapağı olabilirdi bu görsel
-curetkar: şarkıyı mı fotoğrafa uydurdun fotoğrafı mı şarkıya itiraf et
+curetkar: bu şarkı sana fazla yakışmış
 
 ## tr-chat-21
 mode: chat
@@ -426,3 +426,12 @@ context: Hikaye: karşı taraf şık siyah bir elbiseyle boğaz manzaralı bir t
 arkadasca: burası neresi
 flortoz: boğaz manzarası bile arka planda kalmış
 curetkar: bu pozu kaç denemede yakaladın
+
+## tr-img-23
+mode: image
+age: 25-34
+stage: none
+context: Hikaye, kadın kullanıcı erkeğe yazıyor: karşı taraf evde aynada selfie çekmiş, siyah balıkçı yaka kazak ve kot, ciddi bir ifade, arkasında açık bir kapı. Hiç konuşulmamış. Oda, eşyalar, renkler ve dağınıklık konu edilmez; kişiye, pozuna ve havasına ya da anla bağlantılı tek bir esprili ayrıntıya (açık kapı) kısa bir tepki verilir. İtiraf et, hikayesi ne gibi yapay kalıplar yok.
+arkadasca: bu ciddiyet ne böyle
+flortoz: kapıyı açık bırakman planın parçası mıydı
+curetkar: o açık kapı bana bi davet gibi duruyor nereye gidiyoruz

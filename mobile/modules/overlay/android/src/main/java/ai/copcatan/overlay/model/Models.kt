@@ -167,6 +167,8 @@ sealed interface AnalyzeOutcome {
     val lowPersonalContent: Boolean = false,
     /** Yalnızca debug önizleme: cihazda ekrandan okunanların kısa özeti (ADR-061); gerçek kaynakta null. */
     val previewReadout: String? = null,
+    /** Modelin tahmin ettiği yetişkin yaş aralığı ("25-34"); yaş elle girildiyse veya bilinmiyorsa null (ADR-066). */
+    val estimatedAgeBand: String? = null,
   ) : AnalyzeOutcome
 
   /** Karşı taraf kesin dille konuşmak istemiyor: öneri yok, uyarı + isteğe bağlı saygılı kapanış (§4.8). */

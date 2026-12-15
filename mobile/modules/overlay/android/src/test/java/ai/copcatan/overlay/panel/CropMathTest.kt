@@ -40,4 +40,17 @@ class CropMathTest {
     assertFalse(rect.isFull)
     assertTrue(CropMath.drag(CropRect.FULL, CropHandle.NONE, 0.3f, 0.3f).isFull)
   }
+
+  @Test
+  fun `kose her zaman sahiplenilir, tam karede tasima kaydirmaya birakilir`() {
+    assertTrue(CropMath.capturesTouch(CropRect.FULL, CropHandle.TOP_LEFT))
+    assertFalse(CropMath.capturesTouch(CropRect.FULL, CropHandle.MOVE))
+    assertTrue(CropMath.capturesTouch(rect, CropHandle.MOVE))
+    assertFalse(CropMath.capturesTouch(rect, CropHandle.NONE))
+  }
+
+  @Test
+  fun `resim kenarinin biraz disindaki dokunus da koseyi yakalar`() {
+    assertEquals(CropHandle.BOTTOM_RIGHT, CropMath.pick(CropRect.FULL, 1.05f, 1.04f, 0.1f, 0.08f))
+  }
 }

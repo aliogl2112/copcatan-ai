@@ -26,6 +26,13 @@ object CropMath {
     return if (x in rect.left..rect.right && y in rect.top..rect.bottom) CropHandle.MOVE else CropHandle.NONE
   }
 
+  /**
+   * Dokunuşu kırpma sahiplenir mi: köşe her zaman; taşıma yalnızca çerçeve tam resim değilken (tam resimde taşımanın
+   * etkisi yok, dokunuş paneli kaydırabilsin).
+   */
+  fun capturesTouch(rect: CropRect, handle: CropHandle): Boolean =
+    handle != CropHandle.NONE && !(handle == CropHandle.MOVE && rect.isFull)
+
   /** Sürükleme sonrası çerçeve: köşeler en küçük boyutun altına inmez, çerçeve görüntü dışına taşmaz. */
   fun drag(rect: CropRect, handle: CropHandle, dx: Float, dy: Float): CropRect {
     val min = CropRect.MIN_SIZE

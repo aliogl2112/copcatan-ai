@@ -163,6 +163,7 @@
     "profileUnsupported": "Bu ekranda profil bulamadım; sayılmadı.",
     "profileFull": "En fazla ekran sayısına ulaştın. Şimdi Üret.",
     "lowPersonalContent": "Profilde az kişisel içerik var; öneriler daha genel.",
+    "estimatedAge": "Tahmini yaş aralığı: {{band}}",
     "voteUp": "👍",
     "voteDown": "👎",
     "voteUpLabel": "Bu öneriyi beğendim",

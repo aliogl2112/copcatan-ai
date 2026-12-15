@@ -190,6 +190,20 @@ class PanelControllerTest {
   }
 
   @Test
+  fun `tahmini yas araligi yalnizca otomatik yasta gosterilir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.FRIENDLY, "x")), "ctx", null, estimatedAgeBand = "25-34")
+    controller.open()
+    controller.analyze()
+    assertEquals("25-34", (controller.state.value as PanelState.Results).estimatedAgeBand)
+
+    controller.backToOptions()
+    controller.selectAgeMode(AgeMode.MANUAL)
+    controller.setManualAge("30")
+    controller.analyze()
+    assertNull((controller.state.value as PanelState.Results).estimatedAgeBand)
+  }
+
+  @Test
   fun `FLAG_SECURE ve yakalama hatasi kullaniciya bildirilir`() {
     captureResult = { CaptureResult.Secure }
     controller.open()

@@ -5,7 +5,6 @@ import ai.copcatan.overlay.generated.OverlayRadius
 import ai.copcatan.overlay.generated.OverlaySpacing
 import ai.copcatan.overlay.model.CropRect
 import ai.copcatan.overlay.model.FailureReason
-import ai.copcatan.overlay.panel.CropHandle
 import ai.copcatan.overlay.panel.CropMath
 import ai.copcatan.overlay.panel.HeldFrame
 import ai.copcatan.overlay.panel.PanelController
@@ -13,7 +12,8 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -96,28 +97,45 @@ private fun CropImage(frame: HeldFrame.Ready, controller: PanelController, maxHe
   if (bitmap == null) return
   val crop by rememberUpdatedState(frame.crop)
   val label = text(R.string.overlay_frame_image_label)
-  val touch = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+  val density = androidx.compose.ui.platform.LocalDensity.current
+  val touch = with(density) { HANDLE_TOUCH.toPx() }
+  val pad = with(density) { HANDLE_PAD.toPx() }
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // Dokunma alanı resmin çevresine taşar: kenardaki köşe tutamaçları da yakalanır.
+    Box(
+      Modifier
+        .pointerInput(image) {
+          awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val w = size.width - 2 * pad
+            val h = size.height - 2 * pad
+            var rect = crop
+            val handle = CropMath.pick(rect, (down.position.x - pad) / w, (down.position.y - pad) / h, touch / w, touch / h)
+            if (!CropMath.capturesTouch(rect, handle)) return@awaitEachGesture
+            // Dokunuş anında sahiplenilir: panel kaydırması dokunma eşiğine hiç ulaşamaz.
+            down.consume()
+            var last = down.position
+            while (true) {
+              val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+              if (!change.pressed) break
+              val delta = change.position - last
+              last = change.position
+              change.consume()
+              if (delta != Offset.Zero) {
+                rect = CropMath.drag(rect, handle, delta.x / w, delta.y / h)
+                controller.setCrop(rect)
+              }
+            }
+          }
+        }
+        .padding(HANDLE_PAD),
+    ) {
     Box(
       Modifier
         .heightIn(max = maxHeight)
         .aspectRatio(image.width.toFloat() / image.height, matchHeightConstraintsFirst = true)
         .border(1.dp, colors.border, RoundedCornerShape(OverlayRadius.sm))
-        .semantics { contentDescription = label }
-        .pointerInput(image) {
-          var handle = CropHandle.NONE
-          detectDragGestures(
-            onDragStart = { start ->
-              handle = CropMath.pick(crop, start.x / size.width, start.y / size.height, touch / size.width, touch / size.height)
-            },
-            onDragEnd = { handle = CropHandle.NONE },
-            onDragCancel = { handle = CropHandle.NONE },
-          ) { change, delta ->
-            if (handle == CropHandle.NONE) return@detectDragGestures
-            change.consume()
-            controller.setCrop(CropMath.drag(crop, handle, delta.x / size.width, delta.y / size.height))
-          }
-        },
+        .semantics { contentDescription = label },
     ) {
       Image(
         bitmap = bitmap.asImageBitmap(),
@@ -137,11 +155,16 @@ private fun CropImage(frame: HeldFrame.Ready, controller: PanelController, maxHe
         drawRect(dim, Offset(0f, t), Size(l, b - t))
         drawRect(dim, Offset(r, t), Size(size.width - r, b - t))
         drawRect(colors.primary, Offset(l, t), Size(r - l, b - t), style = Stroke(width = 2.dp.toPx()))
-        val handle = 10.dp.toPx()
+        val handle = 12.dp.toPx()
         listOf(Offset(l, t), Offset(r, t), Offset(l, b), Offset(r, b)).forEach {
           drawCircle(colors.primary, radius = handle, center = it)
         }
       }
     }
+    }
   }
 }
+
+/** Köşe tutamacının parmakla yakalanma yarıçapı ve resmin çevresindeki ek dokunma payı. */
+private val HANDLE_TOUCH = 36.dp
+private val HANDLE_PAD = 20.dp

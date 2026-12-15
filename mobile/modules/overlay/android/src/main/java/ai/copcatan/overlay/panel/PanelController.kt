@@ -95,6 +95,8 @@ sealed interface PanelState {
     val lowPersonalContent: Boolean = false,
     /** Yalnızca debug önizleme: ekrandan cihazda okunanlar. */
     val readout: String? = null,
+    /** Yaş "Otomatik" seçiliyken modelin tahmin ettiği aralık; sonuç panelinde gösterilir (ADR-066). */
+    val estimatedAgeBand: String? = null,
   ) : PanelState
 
   /** Kesin sınır: öneri yok (§4.8). */
@@ -595,6 +597,7 @@ class PanelController(
           repair = repair,
           lowPersonalContent = lowPersonalContent,
           readout = previewReadout,
+          estimatedAgeBand = estimatedAgeBand.takeIf { options.ageMode == AgeMode.AUTO },
         ).also { onGenerated() }
       }
     is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)

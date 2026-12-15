@@ -16,6 +16,7 @@ public static class LintCodes
     public const string BannedPunctuation = "banned_punctuation";
     public const string Markup = "markup";
     public const string AssistantVoice = "assistant_voice";
+    public const string RoboticPhrase = "robotic_phrase";
     public const string GenericOpener = "generic_opener";
     public const string AppearanceCompliment = "appearance_compliment";
     public const string ExclamationFlood = "exclamation_flood";
@@ -54,6 +55,14 @@ public static partial class SuggestionLinter
     [
         "selam naber", "merhaba nasılsın", "selam nasılsın", "tanışalım mı", "tanışabilir miyiz", "naber güzellik",
         "hey how are you", "hi how are you", "hello how are you", "hi there", "can we get to know", "wanna get to know",
+    ];
+
+    /// <summary>Gerçek kişinin yazmayacağı, "yapay zeka yazmış" hissi veren kalıplar (ADR-066).</summary>
+    private static readonly string[] RoboticPhrases =
+    [
+        "itiraf et", "itiraz et", "kabul etmesen de", "hikayesi ne", "hikayesini", "bilerek kurdu", "bilerek böyle",
+        "sahneyi", "film seti", "kadraj",
+        "admit it", "confess", "the story behind", "staged this", "set the scene",
     ];
 
     private static readonly string[] AppearancePhrases =
@@ -103,6 +112,11 @@ public static partial class SuggestionLinter
         if (AssistantPhrases.Any(p => lower.Contains(p, StringComparison.Ordinal)))
         {
             v.Add(new(LintCodes.AssistantVoice, "asistan dili yasak"));
+        }
+
+        if (RoboticPhrases.Any(p => lower.Contains(p, StringComparison.Ordinal)))
+        {
+            v.Add(new(LintCodes.RoboticPhrase, "yapay duran kalıp (itiraf et, itiraz et, hikayesi ne, sahne, kadraj) yasak; sade bir tepki yaz"));
         }
 
         if (GenericOpeners.Any(p => Collapse(lower).StartsWith(p, StringComparison.Ordinal)))

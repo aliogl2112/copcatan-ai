@@ -163,6 +163,7 @@
     "profileUnsupported": "No profile on this screen; it wasn't counted.",
     "profileFull": "You reached the screen limit. Tap Generate.",
     "lowPersonalContent": "Little personal content on this profile; the messages are more general.",
+    "estimatedAge": "Estimated age range: {{band}}",
     "voteUp": "👍",
     "voteDown": "👎",
     "voteUpLabel": "I like this suggestion",

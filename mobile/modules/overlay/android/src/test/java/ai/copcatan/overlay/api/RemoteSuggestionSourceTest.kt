@@ -154,6 +154,19 @@ class RemoteSuggestionSourceTest {
   }
 
   @Test
+  fun `tahmini yas araligi yalnizca model tahmininde ve yetiskin bantta doner`() = runBlocking {
+    suspend fun band(age: String, source: String): String? {
+      val body = JSONObject(okAnalysis.toString()).put("other_party_age_band", age).put("age_source", source).toString()
+      val outcome = source(FakeServer { _, _ -> 200 to body })
+        .analyze(CapturedImage(byteArrayOf(1), 1, 1), AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false))
+      return (outcome as AnalyzeOutcome.Success).estimatedAgeBand
+    }
+    assertEquals("25-34", band("25-34", "estimated"))
+    assertNull(band("25-34", "user"))
+    assertNull(band("unknown", "estimated"))
+  }
+
+  @Test
   fun `Integrity kapaliyken baslik gonderilmez`() = runBlocking {
     val server = FakeServer { _, _ -> 200 to okAnalysis }
     source(server, integrity = null).analyze(CapturedImage(byteArrayOf(1), 1, 1), AnalyzeRequest(AnalysisMode.IMAGE, 25, "en", false))

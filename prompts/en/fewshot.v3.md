@@ -38,7 +38,7 @@ stage: none
 context: Kitchen counter with fresh handmade pasta, flour everywhere, a glass of red wine.
 arkadasca: handmade for real
 flortoz: not leaving without that pasta recipe
-curetkar: half that flour is on you admit it
+curetkar: half that flour ended up on you
 
 ## en-img-05
 mode: image
@@ -318,3 +318,12 @@ context: Story: they pose on a chair on a terrace with a Bosphorus view, wearing
 arkadasca: where is this
 flortoz: even the bosphorus ended up in the background
 curetkar: how many tries did that pose take
+
+## en-img-19
+mode: image
+age: 25-34
+stage: none
+context: Story, a woman writing to a man: he took a mirror selfie at home, black turtleneck and jeans, serious face, an open door behind him. No chat yet. The room, objects, colors and mess are not the topic; react briefly to him, his pose and vibe, or one playful detail tied to the moment (the open door). No fake lines like admit it or what's the story behind.
+arkadasca: why so serious
+flortoz: was leaving the door open part of the plan
+curetkar: that open door looks like an invite so where to

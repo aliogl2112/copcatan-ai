@@ -153,8 +153,12 @@ internal class RemoteSuggestionSource(private val client: ApiClient) : Suggestio
         detectedMode = detected?.takeIf { it != requested },
         repair = json.optString("other_party_signal") == "uncomfortable",
         lowPersonalContent = json.optBoolean("low_personal_content"),
+        estimatedAgeBand = json.optString("other_party_age_band")
+          .takeIf { json.optString("age_source") == "estimated" && it in ADULT_AGE_BANDS },
       )
     }
+
+    private val ADULT_AGE_BANDS = setOf("18-24", "25-34", "35-44", "45+")
 
     fun failure(error: ApiResult.Error): FailureReason = when {
       error.status == 402 -> FailureReason.INSUFFICIENT_CREDITS

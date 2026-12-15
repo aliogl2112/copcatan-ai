@@ -355,6 +355,13 @@ private fun ResultsContent(state: PanelState.Results, controller: PanelControlle
   if (state.lowPersonalContent) {
     Notice(text(R.string.overlay_low_personal_content), colors.border)
   }
+  state.estimatedAgeBand?.let { band ->
+    BasicText(
+      text(R.string.overlay_estimated_age, band),
+      modifier = Modifier.fillMaxWidth(),
+      style = OverlayText.caption.copy(color = colors.textMuted),
+    )
+  }
   state.readout?.let { PreviewReadout(it) }
   state.modeHint?.let { hint ->
     Row(
