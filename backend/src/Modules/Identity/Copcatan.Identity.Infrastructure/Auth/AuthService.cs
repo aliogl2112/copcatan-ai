@@ -69,7 +69,7 @@ internal sealed partial class AuthService(
         {
             try
             {
-                return await PersistSignInAsync(identity, request.TermsVersion!, deviceIdentifier, deviceIndex, SignalOrFallback(request.DeviceSignal, deviceIdentifier), now, ct).ConfigureAwait(false);
+                return await PersistSignInAsync(identity, request.TermsVersion!, deviceIdentifier, deviceIndex, SignalOrFallback(request.DeviceSignal, deviceIdentifier), IsDeviceSignal(request.DeviceSignal), now, ct).ConfigureAwait(false);
             }
             catch (DbUpdateException) when (attempt == 1)
             {
@@ -195,7 +195,7 @@ internal sealed partial class AuthService(
     }
 
     private async Task<AuthOutcome> PersistSignInAsync(
-        GoogleIdentity identity, string termsVersion, string deviceIdentifier, byte[] deviceIndex, string deviceSignal, DateTimeOffset now, CancellationToken ct)
+        GoogleIdentity identity, string termsVersion, string deviceIdentifier, byte[] deviceIndex, string deviceSignal, bool hasDeviceSignal, DateTimeOffset now, CancellationToken ct)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.GoogleSubject == identity.Subject, ct).ConfigureAwait(false);
         var isNew = user is null;
@@ -234,7 +234,7 @@ internal sealed partial class AuthService(
         db.RefreshTokens.Add(entity);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEvent(AuditEventTypes.LoginSucceeded, AuditOutcome.Success, user.Id, device.Id), ct).ConfigureAwait(false);
-        await CreditsOnSignInAsync(user.Id, isNew, identity.Subject, deviceSignal, ct).ConfigureAwait(false);
+        await CreditsOnSignInAsync(user.Id, isNew, identity.Subject, deviceSignal, hasDeviceSignal, ct).ConfigureAwait(false);
         return new AuthOutcome(tokens, user.Id, isNew, StatusCodes.Status200OK, null);
     }
 
@@ -299,15 +299,17 @@ internal sealed partial class AuthService(
     internal const int MaxDeviceSignalLength = 128;
 
     /// <summary>Android ID biçimi (16 hex) veya makul uzunlukta yazdırılabilir değer; aksi hâlde kurulum kimliği.</summary>
-    internal static string SignalOrFallback(string? signal, string deviceIdentifier) =>
-        signal is { Length: > 0 and <= MaxDeviceSignalLength } && signal.All(c => c is > ' ' and < (char)127) ? signal : deviceIdentifier;
+    internal static string SignalOrFallback(string? signal, string deviceIdentifier) => IsDeviceSignal(signal) ? signal! : deviceIdentifier;
+
+    internal static bool IsDeviceSignal(string? signal) =>
+        signal is { Length: > 0 and <= MaxDeviceSignalLength } && signal.All(c => c is > ' ' and < (char)127);
 
     /// <summary>Hak hesabı: cihaz bağlama, hoş geldin hakkı veya kara liste borcu (ADR-038); idempotent. Hata girişi engellemez.</summary>
-    private async Task CreditsOnSignInAsync(Guid userId, bool isNew, string subject, string deviceSignal, CancellationToken ct)
+    private async Task CreditsOnSignInAsync(Guid userId, bool isNew, string subject, string deviceSignal, bool hasDeviceSignal, CancellationToken ct)
     {
         try
         {
-            await credits.OnSignInAsync(userId, isNew, subject, deviceSignal, ct).ConfigureAwait(false);
+            await credits.OnSignInAsync(userId, isNew, subject, deviceSignal, hasDeviceSignal, ct).ConfigureAwait(false);
         }
         catch (DbUpdateException ex)
         {

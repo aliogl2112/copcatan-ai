@@ -116,6 +116,8 @@ internal static partial class SuggestionsEndpoints
                 || header.OtherPartyAge is < 0 or > AgeBands.MaxManualAge
                 || Wire.ParseTarget(header.Target) is not { } target
                 || Wire.ParseGoal(header.Goal) is not { } goal
+                || Wire.ParseGender(header.UserGender) is not { } userGender
+                || Wire.ParseGender(header.OtherGender) is not { } otherGender
                 || !ValidPoint(target, header.SelectedPoint))
             {
                 return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
@@ -134,6 +136,8 @@ internal static partial class SuggestionsEndpoints
                 SelectedPoint = target == ChatTarget.Selected ? new NormalizedPoint(header.SelectedPoint!.X, header.SelectedPoint.Y) : null,
                 Goal = goal,
                 RequestedMode = Wire.ParseRequestedMode(header.Mode),
+                UserGender = userGender,
+                OtherGender = otherGender,
             };
 
             // 18 altı elle yaş: model çağrılmaz, kota harcanmaz (§4.6).
@@ -211,7 +215,9 @@ internal static partial class SuggestionsEndpoints
             return ApiProblem.Result(StatusCodes.Status400BadRequest, status == ContextTokenStatus.Expired ? SuggestionErrors.ContextTokenExpired : SuggestionErrors.ContextTokenInvalid);
         }
 
-        if (!context!.Cards.Any(c => string.Equals(c.Id, request.SuggestionId, StringComparison.Ordinal)))
+        // Kart yoksa veya düğme o kartta yoksa (ör. arkadaşça kartta "daha cüretkar", ADR-061) hak harcanmadan 400.
+        var card = context!.Cards.FirstOrDefault(c => string.Equals(c.Id, request.SuggestionId, StringComparison.Ordinal));
+        if (card is null)
         {
             return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
         }
@@ -219,6 +225,11 @@ internal static partial class SuggestionsEndpoints
         if (SuggestionEngine.IsToneLocked(context, action))
         {
             return ApiProblem.Result(StatusCodes.Status409Conflict, SuggestionErrors.ToneLocked);
+        }
+
+        if (!card.Level.Allows(action))
+        {
+            return ApiProblem.Result(StatusCodes.Status400BadRequest, SuggestionErrors.InvalidRequest);
         }
 
         var input = new RefineInput(context, request.SuggestionId, request.CurrentText, action);

@@ -10,7 +10,7 @@ public static partial class TextFeatures
     private static readonly HashSet<string> Slang = new(StringComparer.Ordinal)
     {
         // TR
-        "bi", "bişey", "bişi", "tmm", "slm", "nbr", "knk", "kanka", "cnm", "mrb", "kib", "nası", "napıyon", "naptın", "bnce", "sch",
+        "tmm", "slm", "nbr", "knk", "kanka", "cnm", "mrb", "kib", "bnce", "sch",
         // EN
         "ngl", "tbh", "lowkey", "highkey", "fr", "imo", "idk", "rn", "btw", "omg", "af", "ur", "pls", "plz", "thx", "tho", "smth",
     };

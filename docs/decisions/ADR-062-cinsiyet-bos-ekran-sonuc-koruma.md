@@ -1,0 +1,6 @@
+# ADR-062: Cinsiyet seçimi, cihazda boş ekran kontrolü, panel kapanınca sonuçların korunması
+Tarih: 2026-12-13 | Durum: Kabul (kullanıcı kararı)
+
+**Bağlam:** Uygulamayı kadın da erkek de kullanıyor; karşı cinse, aynı cinse yazmak farklı üslup ister ve karşı tarafın fotoğrafı olmayabilir. Ekranda mesaj/görsel yokken de model çağrılıyor (token harcanıyor). Boşluğa yanlış dokununca panel kapanıyor, hak düşmüş öneriler kayboluyordu.
+**Karar:** Panelde kullanıcı ve karşı taraf için Kadın/Erkek elle seçilir, overlay tercihlerinde hatırlanır, ikisi seçilmeden Üret çalışmaz; istek başlığında `user_gender`/`other_gender` gider, sunucu saklamaz (yalnızca bağlam token'ı). system.v3 "Who is talking to whom": her eşleşme flört bağlamı, aynı cinsiyet arkadaşlık değil; erkekten kadına acelesiz ve ihtiyaç duymayan üslup (manipülasyon yok). Üretimden önce kare cihazda ML Kit ile okunur (release'e alındı, ağ yok): sohbette en az bir mesaj balonu, görselde en az bir görsel etiketi yoksa istek gitmez, uyarı verilir; okuma hata verirse engellenmez. Panel kapanınca süren üretim iptal edilmez, son sonuç bellekte tutulur ve açılınca gösterilir; diske yazılmaz.
+**Alternatif:** Sunucuda ucuz modelle ön kontrol (yine token harcar); cinsiyeti modelin tahmin etmesi (fotoğraf olmayabilir, yanlış tahmin); sonuçları diske yazmak (öneri geçmişi varsayılan kapalı kuralı).

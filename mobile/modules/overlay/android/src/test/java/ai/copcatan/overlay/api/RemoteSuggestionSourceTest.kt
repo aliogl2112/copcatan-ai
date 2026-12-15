@@ -6,11 +6,11 @@ import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
 import ai.copcatan.overlay.model.ChatTarget
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.Tone
 import java.nio.ByteBuffer
@@ -22,13 +22,17 @@ import javax.crypto.KeyAgreement
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Sahte sunucu zarfı gerçekten açar ve mühürler; istemcinin wire biçimi ve eşlemesi denetlenir (ADR-053). */
 class RemoteSuggestionSourceTest {
-  private class FakeServer(private val respond: (path: String, plaintext: ByteArray) -> Pair<Int, String>) : HttpTransport {
+  private class FakeServer(
+    private val serverTimeMs: Long? = null,
+    private val respond: (path: String, plaintext: ByteArray) -> Pair<Int, String>,
+  ) : HttpTransport {
     private val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     val requests = mutableListOf<Triple<String, Map<String, String>, ByteArray>>()
     var lastPlaintext: ByteArray = ByteArray(0)
@@ -39,9 +43,13 @@ class RemoteSuggestionSourceTest {
       if (method == "GET") {
         val key = JSONObject().put("kid", "k1").put("alg", "ES256").put("public_key", B64.encode(pair.public.encoded))
           .put("expires_at", 4_000_000_000L).put("signature", "")
+        serverTimeMs?.let { key.put("server_time", it) }
         return HttpResponse(200, key.toString().toByteArray())
       }
       val envelope = JSONObject(String(checkNotNull(body)))
+      if (serverTimeMs != null && kotlin.math.abs(envelope.getLong("ts") - serverTimeMs) > 300_000) {
+        return HttpResponse(400, """{"code":"envelope_stale"}""".toByteArray())
+      }
       val epk = B64.decode(envelope.getString("epk"))
       val agreement = KeyAgreement.getInstance("ECDH")
       agreement.init(pair.private)
@@ -64,7 +72,13 @@ class RemoteSuggestionSourceTest {
     }
   }
 
-  private fun source(server: FakeServer, signingKey: String? = null, requireSigned: Boolean = false, integrity: String? = "pi") =
+  private fun source(
+    server: FakeServer,
+    signingKey: String? = null,
+    requireSigned: Boolean = false,
+    integrity: String? = "pi",
+    nowMs: () -> Long = System::currentTimeMillis,
+  ) =
     RemoteSuggestionSource(
       ApiClient(
         config = { ApiConfig(BASE, "device-1", signingKey) },
@@ -72,6 +86,7 @@ class RemoteSuggestionSourceTest {
         transport = server,
         accessToken = { "access" },
         integrity = { Result.success(integrity) },
+        nowMs = nowMs,
       ),
     )
 
@@ -86,9 +101,9 @@ class RemoteSuggestionSourceTest {
     .put(
       "suggestions",
       org.json.JSONArray()
-        .put(JSONObject().put("id", "s1").put("tone", "mesafeli").put("text", "Merhaba"))
-        .put(JSONObject().put("id", "s2").put("tone", "curetkar").put("text", "Selam"))
-        .put(JSONObject().put("id", "s3").put("tone", "flortoz").put("text", "Hey")),
+        .put(JSONObject().put("id", "s1").put("tone", "arkadasca").put("text", "Merhaba"))
+        .put(JSONObject().put("id", "s2").put("tone", "flortoz").put("text", "Hey"))
+        .put(JSONObject().put("id", "s3").put("tone", "curetkar").put("text", "Selam")),
     )
     .put("turns", org.json.JSONArray().put(JSONObject().put("speaker", "other").put("text_short", "x")))
     .toString()
@@ -99,7 +114,7 @@ class RemoteSuggestionSourceTest {
     val image = CapturedImage(byteArrayOf(9, 8, 7), 10, 20)
     val outcome = source(server).analyze(
       image,
-      AnalyzeRequest(AnalysisMode.CHAT, null, "tr", false, ChatTarget.SELECTED, NormalizedPoint(0.25f, 0.5f)),
+      AnalyzeRequest(AnalysisMode.CHAT, null, "tr", false, ChatTarget.SELECTED, NormalizedPoint(0.25f, 0.5f), userGender = Gender.MALE),
     ) as AnalyzeOutcome.Success
 
     val frame = server.lastPlaintext
@@ -108,6 +123,9 @@ class RemoteSuggestionSourceTest {
     assertEquals("selected", head.getString("target"))
     assertEquals(0.25, head.getJSONObject("selected_point").getDouble("x"), 1e-6)
     assertTrue(head.isNull("other_party_age"))
+    assertFalse(head.has("goal"))
+    assertEquals("male", head.getString("user_gender"))
+    assertFalse(head.has("other_gender"))
     assertEquals(listOf<Byte>(9, 8, 7), frame.takeLast(3))
 
     val (path, headers, body) = server.requests.last()
@@ -117,11 +135,35 @@ class RemoteSuggestionSourceTest {
     assertEquals("pi", headers["X-Play-Integrity"])
     assertTrue(ApiClient.requestHash("POST", path, "device-1", body).isNotEmpty())
 
-    assertEquals(listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY), outcome.suggestions.map { it.tone })
+    assertEquals(listOf(Tone.FRIENDLY, Tone.FLIRTY, Tone.BOLD), outcome.suggestions.map { it.tone })
     assertEquals("ctx-1", outcome.contextToken)
     assertNull(outcome.detectedMode)
-    assertTrue(outcome.repair && outcome.speakerUncertain && outcome.goalBlocked)
-    assertEquals(Speaker.OTHER, outcome.lastSpeaker)
+    assertTrue(outcome.repair)
+    assertNull(outcome.previewReadout)
+  }
+
+  @Test
+  fun `cihaz saati bir saat geride olsa da zarf sunucu saatiyle muhurlenir`() = runBlocking {
+    val serverTime = 1_797_281_901_000L
+    val server = FakeServer(serverTimeMs = serverTime) { _, _ -> 200 to okAnalysis }
+    val outcome = source(server, nowMs = { serverTime - 3_600_000L })
+      .analyze(CapturedImage(byteArrayOf(1), 1, 1), AnalyzeRequest(AnalysisMode.IMAGE, 25, "tr", false))
+    assertTrue(outcome is AnalyzeOutcome.Success)
+    val sealedTs = JSONObject(String(server.requests.last().third)).getLong("ts")
+    assertTrue(kotlin.math.abs(sealedTs - serverTime) < 1_000)
+  }
+
+  @Test
+  fun `tahmini yas araligi yalnizca model tahmininde ve yetiskin bantta doner`() = runBlocking {
+    suspend fun band(age: String, source: String): String? {
+      val body = JSONObject(okAnalysis.toString()).put("other_party_age_band", age).put("age_source", source).toString()
+      val outcome = source(FakeServer { _, _ -> 200 to body })
+        .analyze(CapturedImage(byteArrayOf(1), 1, 1), AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false))
+      return (outcome as AnalyzeOutcome.Success).estimatedAgeBand
+    }
+    assertEquals("25-34", band("25-34", "estimated"))
+    assertNull(band("25-34", "user"))
+    assertNull(band("unknown", "estimated"))
   }
 
   @Test
@@ -158,21 +200,16 @@ class RemoteSuggestionSourceTest {
   }
 
   @Test
-  fun `ton duzeltme ve konusan duzeltmesi`() = runBlocking {
-    val server = FakeServer { _, plaintext ->
-      val body = JSONObject(String(plaintext))
-      if (body.getString("action") == "correct_speaker") 200 to okAnalysis
-      else 200 to """{"status":"ok","suggestion":{"id":"s9","tone":"arkadasca","text":"Yeni"},"context_token":"ctx-2","ceiling_reached":true}"""
+  fun `ton duzeltme`() = runBlocking {
+    val server = FakeServer { _, _ ->
+      200 to """{"status":"ok","suggestion":{"id":"s9","tone":"arkadasca","text":"Yeni"},"context_token":"ctx-2","ceiling_reached":true}"""
     }
-    val card = Suggestion("s1", Tone.DISTANT, "Merhaba")
+    val card = Suggestion("s1", Tone.FRIENDLY, "Merhaba")
     val refined = source(server).refine("ctx-1", card, "Merhaba!", RefineAction.MORE_FRIENDLY) as RefineOutcome.Success
     assertEquals(Tone.FRIENDLY, refined.suggestion.tone)
     assertEquals("ctx-2", refined.contextToken)
     assertTrue(refined.ceilingReached)
     assertEquals("more_friendly", JSONObject(String(server.lastPlaintext)).getString("action"))
-
-    source(server).correctSpeaker("ctx-1", Speaker.USER)
-    assertEquals("user", JSONObject(String(server.lastPlaintext)).getString("speaker"))
   }
 
   @Test

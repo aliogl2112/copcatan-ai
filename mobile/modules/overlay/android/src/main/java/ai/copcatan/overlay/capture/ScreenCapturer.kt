@@ -13,7 +13,6 @@ import android.os.Handler
 import android.util.DisplayMetrics
 import android.view.WindowInsets
 import android.view.WindowManager
-import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -129,14 +128,6 @@ internal class ScreenCapturer(
       return if (id > 0) res.getDimensionPixelSize(id) else 0
     }
     return Metrics(dm.widthPixels, dm.heightPixels, dpi, dimen("status_bar_height"), dimen("navigation_bar_height"))
-  }
-
-  /** İç tamponu sıfırlanabilen akış: JPEG baytlarının kopyası bellekte kalmaz. */
-  private class WipeableStream : ByteArrayOutputStream(256 * 1024) {
-    fun wipe() {
-      buf.fill(0)
-      reset()
-    }
   }
 
   companion object {

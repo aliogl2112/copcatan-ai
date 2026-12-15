@@ -39,7 +39,7 @@ public sealed class FeedbackTests(SqlServerFixture fixture)
         Assert.False(feedback.IsHelpful);
         var saved = await db.ContentReports.AsNoTracking().SingleAsync(r => r.UserId == tokens.UserId, Ct);
         Assert.Equal(ReportReason.Harassment, saved.Reason);
-        Assert.Equal("v2", saved.PromptVersion);
+        Assert.Equal("v3", saved.PromptVersion);
         Assert.DoesNotContain("rahatsız", Encoding.UTF8.GetString(saved.TextCiphertext), StringComparison.Ordinal);
         var plain = scope.ServiceProvider.GetRequiredService<IFieldEncryptor>().Decrypt(saved.TextCiphertext, saved.TextKeyVersion, "suggestions.report_text");
         Assert.Equal(text, plain);

@@ -15,7 +15,7 @@ export type TourStep = {
 
 type TourTextKey = `tour.steps.${string}`;
 
-/** §9 sırası (1/9 … 9/9). */
+/** §9 sırası. Profil adımı şimdilik kapalı, tur 8 adım. */
 export const TOUR_STEPS = [
   { scene: 'home', title: 'tour.steps.introTitle', body: 'tour.steps.introBody' },
   {
@@ -42,12 +42,13 @@ export const TOUR_STEPS = [
     title: 'tour.steps.generateTitle',
     body: 'tour.steps.generateBody',
   },
-  {
-    scene: 'profile',
-    target: 'profile',
-    title: 'tour.steps.profileTitle',
-    body: 'tour.steps.profileBody',
-  },
+  // Profil analizi bu aşamada uygulamada yok (ADR-061); açılınca bu adımı geri al.
+  // {
+  //   scene: 'profile',
+  //   target: 'profile',
+  //   title: 'tour.steps.profileTitle',
+  //   body: 'tour.steps.profileBody',
+  // },
   {
     scene: 'results',
     target: 'cards',

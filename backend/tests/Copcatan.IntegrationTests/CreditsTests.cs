@@ -87,6 +87,28 @@ public sealed class CreditsTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task Ayni_telefonda_sifirlama_ve_yeni_google_hesabi_hos_geldin_hakki_almaz()
+    {
+        // Uygulama silinip yeniden kurulunca kurulum kimliği değişir, Android ID aynı kalır (ADR-061).
+        var androidId = AuthClient.SignalFor(Guid.NewGuid().ToString("N"));
+        var first = fixture.Factory.CreateClient();
+        var firstTokens = await new AuthClient(first).SignInAsync(AuthClient.NewSubject(), AuthClient.NewDeviceId(), Ct, deviceSignal: androidId);
+        Assert.Equal(10, (await StatusAsync(first, firstTokens.AccessToken)).Balance);
+
+        var reinstall = fixture.Factory.CreateClient();
+        var second = await new AuthClient(reinstall).SignInAsync(AuthClient.NewSubject(), AuthClient.NewDeviceId(), Ct, deviceSignal: androidId);
+        Assert.Equal(0, (await StatusAsync(reinstall, second.AccessToken)).Balance);
+    }
+
+    [Fact]
+    public async Task Android_id_gondermeyen_istemciye_hos_geldin_hakki_verilmez()
+    {
+        var http = fixture.Factory.CreateClient();
+        var tokens = await new AuthClient(http).SignInAsync(AuthClient.NewSubject(), AuthClient.NewDeviceId(), Ct, deviceSignal: string.Empty);
+        Assert.Equal(0, (await StatusAsync(http, tokens.AccessToken)).Balance);
+    }
+
+    [Fact]
     public async Task Paket_dogrulanir_birikir_ayni_token_iki_kez_kredi_vermez_consume_edilir()
     {
         var (http, access, userId, _) = await UserAsync();

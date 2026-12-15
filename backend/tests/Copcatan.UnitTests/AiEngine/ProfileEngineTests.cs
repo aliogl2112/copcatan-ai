@@ -134,7 +134,7 @@ public sealed class ProfileEngineTests
     {
         object[] first =
         [
-            new { tone = "mesafeli", text = bad },
+            new { tone = "arkadasca", text = bad },
             new { tone = "curetkar", text = "bence asıl rehber sensin, haritayı da sen çizmişsindir kesin" },
             new { tone = "flortoz", text = "Zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum" },
         ];

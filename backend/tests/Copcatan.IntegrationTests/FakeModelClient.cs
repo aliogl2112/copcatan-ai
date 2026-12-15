@@ -43,16 +43,16 @@ public sealed class FakeModelClient : ILlmModelClient
                 context_summary = "Kaya tırmanışı yapıyor.",
                 suggestions = new object[]
                 {
-                    new { tone = "mesafeli", text = $"{opener} tırmanışa yeni mi başladın?" },
-                    new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} bence duvarda benden hızlısın ama bunu kanıtlaman lazım" },
-                    new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} bir gün beraber tırmanırsak ipi gözüm kapalı sana emanet ederim, ama inişte kahveler senden" },
+                    new { tone = "arkadasca", text = $"{opener} tırmanışa yeni mi başladın?" },
+                    new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} duvarda benden hızlısın kanıtla" },
+                    new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} ipi gözüm kapalı sana emanet ederim" },
                 },
             };
             return Task.FromResult(new LlmResponse(LlmStopKind.Completed, JsonSerializer.Serialize(generated), model));
         }
 
         object output = request.Purpose == "refine"
-            ? new { text = $"{opener} o zaman kahveyi ben ısmarlarım, manzarayı sen anlatırsın", safety = Safety(false), ceiling_note = false }
+            ? new { text = $"{opener} manzarayı sen anlatırsın o zaman", safety = Safety(false), ceiling_note = false }
             : new
             {
                 detected_mode = chat ? "chat" : "image",
@@ -74,9 +74,9 @@ public sealed class FakeModelClient : ILlmModelClient
                 goal_applied = false,
                 suggestions = new object[]
                 {
-                    new { tone = "mesafeli", text = $"{opener} bu dağ hangisi, rota zor muydu?" },
-                    new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} bence asıl rehber sensin, haritayı da sen çizmişsindir kesin" },
-                    new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} zirvede bir kahve molası verirsek manzarayı bana sen anlatırsın diye umuyorum" },
+                    new { tone = "arkadasca", text = $"{opener} bu dağ hangisi, rota zor muydu?" },
+                    new { tone = "curetkar", text = $"{Openers[(n + 3) % Openers.Length]} asıl rehber sensin bence" },
+                    new { tone = "flortoz", text = $"{Openers[(n + 6) % Openers.Length]} zirvede manzarayı bana sen anlatırsın artık" },
                 },
             };
         return Task.FromResult(new LlmResponse(LlmStopKind.Completed, JsonSerializer.Serialize(output), model));

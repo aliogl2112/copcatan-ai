@@ -58,6 +58,9 @@ internal class OverlayWindows<O>(
   private var panel: PanelFrame? = null
   private var panelParams: WindowManager.LayoutParams? = null
 
+  /** Yakalama sürerken açılan pencere de görünmez başlar; aksi hâlde yeni panel kareye girer (ADR-064). */
+  private var captureHidden = false
+
   fun showBubble() {
     if (bubble != null) return
     val density = context.resources.displayMetrics.density
@@ -89,6 +92,7 @@ internal class OverlayWindows<O>(
     val params = baseParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT).apply {
       flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
       gravity = Gravity.BOTTOM
+      alpha = if (captureHidden) 0f else 1f
     }
     val frame = PanelFrame(context, onDismiss = ::dismissFromOutside)
     frame.addView(
@@ -114,6 +118,7 @@ internal class OverlayWindows<O>(
 
   /** Yakalama öncesi/sonrası: pencereleri görünmez yapar (pencere alfası, kompozitörde uygulanır). */
   fun setCaptureHidden(hidden: Boolean) {
+    captureHidden = hidden
     val alpha = if (hidden) 0f else 1f
     bubble?.let { view -> bubbleParams?.let { it.alpha = alpha; windowManager.updateViewLayout(view, it) } }
     panel?.let { view -> panelParams?.let { it.alpha = alpha; windowManager.updateViewLayout(view, it) } }

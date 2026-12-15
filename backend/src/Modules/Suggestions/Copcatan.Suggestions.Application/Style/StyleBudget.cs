@@ -13,7 +13,7 @@ public sealed class StyleBudget(StyleBudgetOptions options)
 {
     public const int HistoryLimit = 6;
 
-    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty];
+    private static readonly SuggestionStyle[] AnalysisTones = [SuggestionStyle.Friendly, SuggestionStyle.Flirty, SuggestionStyle.Bold];
 
     public StyleBudgetOptions Options { get; } = options;
 
@@ -73,10 +73,10 @@ public sealed class StyleBudget(StyleBudgetOptions options)
 public sealed class StyleBudgetOptions
 {
     /// <summary>İstekte bir öneriye gülme kartı verilme olasılığı; öneri başına ≈ p/3.</summary>
-    public double LaughRequestProbability { get; set; } = 0.5;
+    public double LaughRequestProbability { get; set; } = 0.25;
 
     /// <summary>İstekte bir öneriye emoji kartı verilme olasılığı; öneri başına ≈ p/3.</summary>
-    public double EmojiRequestProbability { get; set; } = 0.75;
+    public double EmojiRequestProbability { get; set; } = 0.25;
 
     public double SlangRequestProbability { get; set; } = 0.35;
 }

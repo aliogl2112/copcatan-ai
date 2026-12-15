@@ -43,13 +43,24 @@ public sealed class AuthClient(HttpClient http)
         return await http.SendAsync(request, ct);
     }
 
-    public async Task<HttpResponseMessage> SignInRawAsync(string idToken, string deviceId, CancellationToken ct, bool adult = true, string terms = "2026-11")
-        => await PostWithIntegrityAsync("/v1/auth/google", new { idToken, adultConfirmed = adult, termsVersion = terms }, deviceId, ct);
+    /// <summary>Gerçek istemci gibi Android ID (16 hex) gönderir; varsayılan değer kurulum kimliğinden türetilir (aynı kurulum = aynı cihaz).
+    /// <paramref name="deviceSignal"/> boş dize: sinyal hiç gönderilmez.</summary>
+    public async Task<HttpResponseMessage> SignInRawAsync(string idToken, string deviceId, CancellationToken ct, bool adult = true, string terms = "2026-11", string? deviceSignal = null)
+    {
+        var signal = deviceSignal ?? SignalFor(deviceId);
+        object body = signal.Length == 0
+            ? new { idToken, adultConfirmed = adult, termsVersion = terms }
+            : new { idToken, adultConfirmed = adult, termsVersion = terms, deviceSignal = signal };
+        return await PostWithIntegrityAsync("/v1/auth/google", body, deviceId, ct);
+    }
 
-    public async Task<TokenResponse> SignInAsync(string subject, string deviceId, CancellationToken ct, string? email = null)
+    public static string SignalFor(string deviceId) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(deviceId)))[..16];
+
+    public async Task<TokenResponse> SignInAsync(string subject, string deviceId, CancellationToken ct, string? email = null, string? deviceSignal = null)
     {
         var nonce = await GetNonceAsync(ct);
-        using var response = await SignInRawAsync(TestGoogle.IdToken(subject, nonce, email), deviceId, ct);
+        using var response = await SignInRawAsync(TestGoogle.IdToken(subject, nonce, email), deviceId, ct, deviceSignal: deviceSignal);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<TokenResponse>(Json, ct))!;
     }

@@ -6,22 +6,25 @@ import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
-import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.CropRect
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.ScreenCheck
+import ai.copcatan.overlay.model.Gender
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import ai.copcatan.overlay.model.Tone
+import ai.copcatan.overlay.panel.HeldFrame
 import ai.copcatan.overlay.panel.ModeStore
 import ai.copcatan.overlay.panel.PanelController
 import ai.copcatan.overlay.panel.PanelState
 import ai.copcatan.overlay.panel.RequestSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -35,20 +38,23 @@ class PanelControllerTest {
     val analyzed = mutableListOf<AnalyzeRequest>()
     var imageWasOpenDuringCall = false
     var analyzeResult: AnalyzeOutcome = AnalyzeOutcome.Success(
-      listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("s-${it.wire}", it, "metin ${it.wire}") },
+      listOf(Tone.FRIENDLY, Tone.FLIRTY, Tone.BOLD).map { Suggestion("s-${it.wire}", it, "metin ${it.wire}") },
       contextToken = "ctx-1",
       detectedMode = null,
     )
     var refineResult: RefineOutcome? = null
     val refines = mutableListOf<Triple<String, String, RefineAction>>()
 
+    /** Doluysa analiz bu kapı açılana kadar sürer (panel kapanınca işin sürdüğünü denemek için). */
+    var analyzeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun analyze(image: CapturedImage, request: AnalyzeRequest): AnalyzeOutcome {
       imageWasOpenDuringCall = !image.isClosed
+      analyzeGate?.await()
       analyzed += request
       return analyzeResult
     }
 
-    val corrections = mutableListOf<Pair<String, Speaker>>()
     val votes = mutableListOf<Pair<String, Boolean>>()
     val reports = mutableListOf<Triple<String, String, ReportReason>>()
     var feedbackOk = true
@@ -78,36 +84,40 @@ class PanelControllerTest {
     override suspend fun generateProfile(profileToken: String, otherPartyAge: Int?, language: String): AnalyzeOutcome {
       generatedFrom += profileToken
       return AnalyzeOutcome.Success(
-        listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("p-${it.wire}", it, "ilk mesaj ${it.wire}") },
+        listOf(Tone.FRIENDLY, Tone.FLIRTY, Tone.BOLD).map { Suggestion("p-${it.wire}", it, "ilk mesaj ${it.wire}") },
         contextToken = "ctx-profile",
         detectedMode = null,
         lowPersonalContent = true,
       )
     }
 
-    override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome {
-      corrections += contextToken to lastSpeaker
-      return AnalyzeOutcome.Success(
-        listOf(Tone.DISTANT, Tone.BOLD, Tone.FLIRTY).map { Suggestion("c-${it.wire}", it, "düzeltilmiş ${it.wire}") },
-        contextToken = "ctx-fixed",
-        detectedMode = null,
-        lastSpeaker = lastSpeaker,
-      )
-    }
+    var refineGate: CompletableDeferred<Unit>? = null
 
     override suspend fun refine(contextToken: String, suggestion: Suggestion, currentText: String, action: RefineAction): RefineOutcome {
       refines += Triple(contextToken, currentText, action)
-      return refineResult ?: RefineOutcome.Success(suggestion.copy(id = "r-1", text = "yeni"), "ctx-2", ceilingReached = true)
+      refineGate?.await()
+      return refineResult
+        ?: RefineOutcome.Success(suggestion.copy(id = "r-${refines.size}", text = "yeni"), "ctx-${refines.size + 1}", ceilingReached = true)
     }
   }
 
   private class MemoryModeStore(var mode: AnalysisMode = AnalysisMode.CHAT) : ModeStore {
+    var genders: Pair<Gender?, Gender?> = Gender.MALE to Gender.FEMALE
+
     override fun load() = mode
 
     override fun save(mode: AnalysisMode) {
       this.mode = mode
     }
+
+    override fun loadGenders() = genders
+
+    override fun saveGenders(user: Gender?, other: Gender?) {
+      genders = user to other
+    }
   }
+
+  private var screenResult = ScreenCheck.OK
 
   private val source = FakeSource()
   private val modeStore = MemoryModeStore()
@@ -128,7 +138,15 @@ class PanelControllerTest {
     settings = { RequestSettings("tr", detectLanguage = false) },
     modeStore = modeStore,
     onGenerated = { generated++ },
+    availableModes = AnalysisMode.entries,
+    screenCheck = { _, _ -> screenResult },
+    cropper = { image, rect ->
+      crops += rect
+      CapturedImage(image.bytes().copyOf(), image.width, image.height)
+    },
   )
+
+  private val crops = mutableListOf<CropRect>()
 
   private var generated = 0
 
@@ -151,7 +169,7 @@ class PanelControllerTest {
     assertEquals(1, captures)
     assertTrue(source.imageWasOpenDuringCall)
     assertTrue(lastImage!!.isClosed)
-    assertEquals(AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false), source.analyzed.single())
+    assertEquals(AnalyzeRequest(AnalysisMode.IMAGE, null, "tr", false, userGender = Gender.MALE, otherGender = Gender.FEMALE), source.analyzed.single())
     assertEquals(AnalysisMode.IMAGE, modeStore.mode)
   }
 
@@ -169,6 +187,20 @@ class PanelControllerTest {
     controller.setManualAge("24")
     controller.analyze()
     assertEquals(24, source.analyzed.single().otherPartyAge)
+  }
+
+  @Test
+  fun `tahmini yas araligi yalnizca otomatik yasta gosterilir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.FRIENDLY, "x")), "ctx", null, estimatedAgeBand = "25-34")
+    controller.open()
+    controller.analyze()
+    assertEquals("25-34", (controller.state.value as PanelState.Results).estimatedAgeBand)
+
+    controller.backToOptions()
+    controller.selectAgeMode(AgeMode.MANUAL)
+    controller.setManualAge("30")
+    controller.analyze()
+    assertNull((controller.state.value as PanelState.Results).estimatedAgeBand)
   }
 
   @Test
@@ -219,26 +251,27 @@ class PanelControllerTest {
     controller.startEdit("s-bold")
     controller.editText("s-bold", "benim metnim")
     controller.finishEdit("s-bold")
-    controller.refine("s-bold", RefineAction.MORE_FLIRTY)
+    controller.refine("s-bold", RefineAction.MORE_BOLD)
 
-    assertEquals(Triple("ctx-1", "benim metnim", RefineAction.MORE_FLIRTY), source.refines.single())
+    assertEquals(Triple("ctx-1", "benim metnim", RefineAction.MORE_BOLD), source.refines.single())
     val state = controller.state.value as PanelState.Results
-    assertEquals(listOf("s-distant", "r-1", "s-flirty"), state.cards.map { it.suggestion.id })
-    assertTrue(state.cards[1].ceilingReached)
+    assertEquals(listOf("s-friendly", "s-flirty", "r-1"), state.cards.map { it.suggestion.id })
+    assertTrue(state.cards[2].ceilingReached)
     assertEquals("ctx-2", state.contextToken)
     assertEquals(1, captures) // ton düzeltme ekranı yeniden yakalamaz (§4.7)
   }
 
   @Test
-  fun `ton duzeltme kart etiketini yanitin tonuna tasir`() {
-    source.refineResult = RefineOutcome.Success(Suggestion("r-2", Tone.FLIRTY, "flortoz metin"), "ctx-2", ceilingReached = false)
+  fun `kartta olmayan ton dugmesi istek gondermez`() {
     controller.open()
     controller.analyze()
-    controller.refine("s-distant", RefineAction.MORE_FLIRTY)
+    // Arkadaşça kartta "Daha cüretkar" yok; flörtöz kartta "Daha arkadaşça" yok (ADR-061).
+    controller.refine("s-friendly", RefineAction.MORE_BOLD)
+    controller.refine("s-flirty", RefineAction.MORE_FRIENDLY)
+    assertTrue(source.refines.isEmpty())
 
-    val card = (controller.state.value as PanelState.Results).cards.first()
-    assertEquals("r-2", card.suggestion.id)
-    assertEquals(Tone.FLIRTY, card.suggestion.tone)
+    controller.refine("s-flirty", RefineAction.MORE_DISTANT)
+    assertEquals(RefineAction.MORE_DISTANT, source.refines.single().third)
   }
 
   @Test
@@ -246,19 +279,82 @@ class PanelControllerTest {
     source.refineResult = RefineOutcome.Failure(FailureReason.UNAVAILABLE)
     controller.open()
     controller.analyze()
-    controller.refine("s-distant", RefineAction.REGENERATE)
+    controller.refine("s-friendly", RefineAction.REGENERATE)
     val cards = (controller.state.value as PanelState.Results).cards
     assertEquals(FailureReason.UNAVAILABLE, cards[0].error)
-    assertEquals("metin distant", cards[0].text)
+    assertEquals("metin friendly", cards[0].text)
     assertNull(cards[1].error)
   }
 
   @Test
-  fun `kapatmak paneli gizler`() {
+  fun `kapatmak paneli gizler, acinca son oneriler aynen doner, yeni uretim eskileri siler`() {
     controller.open()
     controller.analyze()
+    val first = controller.state.value as PanelState.Results
     controller.close()
     assertTrue(controller.state.value is PanelState.Hidden)
+
+    controller.open()
+    assertEquals(first, controller.state.value)
+    assertEquals(1, captures)
+
+    controller.backToOptions()
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("yeni", Tone.FRIENDLY, "yeni metin")), "ctx-9", null)
+    controller.analyze()
+    controller.close()
+    controller.open()
+    assertEquals(listOf("yeni"), (controller.state.value as PanelState.Results).cards.map { it.suggestion.id })
+  }
+
+  @Test
+  fun `uretim surerken panel kapanirsa is iptal edilmez, sonuc acinca gorunur`() {
+    val gate = CompletableDeferred<Unit>()
+    source.analyzeGate = gate
+    controller.open()
+    controller.analyze()
+    assertTrue(controller.state.value is PanelState.Working)
+    controller.close()
+    gate.complete(Unit)
+    assertTrue(controller.state.value is PanelState.Hidden)
+    assertEquals(1, generated)
+
+    controller.open()
+    assertTrue(controller.state.value is PanelState.Results)
+  }
+
+  @Test
+  fun `cinsiyetler secilmeden uretim yok, secilince istege gider ve hatirlanir`() {
+    modeStore.genders = null to null
+    controller.open()
+    controller.analyze()
+    assertTrue((controller.state.value as PanelState.Options).options.genderError)
+    assertEquals(0, captures)
+
+    controller.selectUserGender(Gender.FEMALE)
+    controller.selectOtherGender(Gender.FEMALE)
+    assertEquals(Gender.FEMALE to Gender.FEMALE, modeStore.genders)
+    controller.analyze()
+    val request = source.analyzed.single()
+    assertEquals(Gender.FEMALE, request.userGender)
+    assertEquals(Gender.FEMALE, request.otherGender)
+  }
+
+  @Test
+  fun `ekranda mesaj veya gorsel yoksa istek gitmez ve uyari gosterilir`() {
+    screenResult = ScreenCheck.NO_CHAT
+    controller.open()
+    controller.analyze()
+    assertEquals(FailureReason.NO_CHAT, (controller.state.value as PanelState.Failed).reason)
+    assertTrue(source.analyzed.isEmpty())
+    assertTrue(lastImage!!.isClosed)
+    assertEquals(0, generated)
+
+    screenResult = ScreenCheck.NO_IMAGE
+    controller.backToOptions()
+    controller.selectMode(AnalysisMode.IMAGE)
+    controller.analyze()
+    assertEquals(FailureReason.NO_IMAGE, (controller.state.value as PanelState.Failed).reason)
+    assertTrue(source.analyzed.isEmpty())
   }
 
   @Test
@@ -301,7 +397,6 @@ class PanelControllerTest {
   fun `belirli mesajda kare once secime sunulur, istek yalnizca dokunma konumuyla gider`() {
     controller.open()
     controller.selectTarget(ChatTarget.SELECTED)
-    controller.selectGoal(ChatGoal.STEER_FLIRTY)
     controller.analyze()
 
     val selecting = controller.state.value as PanelState.Selecting
@@ -313,7 +408,6 @@ class PanelControllerTest {
     val request = source.analyzed.single()
     assertEquals(ChatTarget.SELECTED, request.target)
     assertEquals(NormalizedPoint(0.3f, 0.6f), request.selectedPoint)
-    assertEquals(ChatGoal.STEER_FLIRTY, request.goal)
     assertTrue(lastImage!!.isClosed)
     assertEquals(1, captures)
     assertEquals(1, generated)
@@ -337,61 +431,31 @@ class PanelControllerTest {
   }
 
   @Test
-  fun `gorsel modda hedef ve amac gonderilmez`() {
+  fun `profil modu varsayilan olarak secilemez, kayitli profil sohbete doner`() {
+    val closed = PanelController(CoroutineScope(Dispatchers.Unconfined), source, { captureResult() }, { RequestSettings("tr", false) }, modeStore)
+    modeStore.mode = AnalysisMode.PROFILE
+    closed.open()
+    assertEquals(AnalysisMode.CHAT, (closed.state.value as PanelState.Options).options.mode)
+    closed.selectMode(AnalysisMode.PROFILE)
+    assertEquals(AnalysisMode.CHAT, (closed.state.value as PanelState.Options).options.mode)
+    assertEquals(listOf(AnalysisMode.IMAGE, AnalysisMode.CHAT), AnalysisMode.available)
+  }
+
+  @Test
+  fun `gorsel modda hedef gonderilmez`() {
     controller.open()
     controller.selectTarget(ChatTarget.SELECTED)
-    controller.selectGoal(ChatGoal.REVIVE)
     controller.selectMode(AnalysisMode.IMAGE)
     controller.analyze()
-    val request = source.analyzed.single()
-    assertEquals(ChatTarget.GENERAL, request.target)
-    assertEquals(ChatGoal.REPLY, request.goal)
+    assertEquals(ChatTarget.GENERAL, source.analyzed.single().target)
   }
 
   @Test
-  fun `dusuk konusan guveninde soru sorulur, farkli cevap ekransiz yeniden uretir`() {
-    source.analyzeResult = AnalyzeOutcome.Success(
-      listOf(Suggestion("a", Tone.DISTANT, "x")),
-      contextToken = "ctx-1",
-      detectedMode = null,
-      speakerUncertain = true,
-      lastSpeaker = Speaker.OTHER,
-    )
+  fun `onizleme okuma ozeti ve yetersiz hak panelde gosterilir`() {
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.FRIENDLY, "x")), "ctx", null, previewReadout = "okunan")
     controller.open()
     controller.analyze()
-    assertTrue((controller.state.value as PanelState.Results).speakerQuestion)
-
-    controller.answerSpeaker(lastFromOther = false)
-    assertEquals(listOf("ctx-1" to Speaker.USER), source.corrections)
-    val fixed = controller.state.value as PanelState.Results
-    assertFalse(fixed.speakerQuestion)
-    assertEquals("ctx-fixed", fixed.contextToken)
-    assertEquals(1, captures)
-    assertEquals(2, generated)
-  }
-
-  @Test
-  fun `konusan dogruysa yalnizca soru kapanir`() {
-    source.analyzeResult = AnalyzeOutcome.Success(
-      listOf(Suggestion("a", Tone.DISTANT, "x")),
-      contextToken = "ctx-1",
-      detectedMode = null,
-      speakerUncertain = true,
-      lastSpeaker = Speaker.OTHER,
-    )
-    controller.open()
-    controller.analyze()
-    controller.answerSpeaker(lastFromOther = true)
-    assertFalse((controller.state.value as PanelState.Results).speakerQuestion)
-    assertTrue(source.corrections.isEmpty())
-  }
-
-  @Test
-  fun `engellenen amac ve yetersiz hak panelde gosterilir`() {
-    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.DISTANT, "x")), "ctx", null, goalBlocked = true)
-    controller.open()
-    controller.analyze()
-    assertTrue((controller.state.value as PanelState.Results).goalBlocked)
+    assertEquals("okunan", (controller.state.value as PanelState.Results).readout)
 
     source.analyzeResult = AnalyzeOutcome.Failure(FailureReason.INSUFFICIENT_CREDITS)
     controller.analyze()
@@ -464,29 +528,125 @@ class PanelControllerTest {
     controller.vote("s-bold", true)
     controller.vote("s-bold", false)
     assertEquals(listOf("s-bold" to true), source.votes)
-    assertEquals(true, (controller.state.value as PanelState.Results).cards[1].vote)
+    assertEquals(true, (controller.state.value as PanelState.Results).cards[2].vote)
 
     source.feedbackOk = false
     controller.vote("s-flirty", false)
-    assertNull((controller.state.value as PanelState.Results).cards[2].vote)
+    assertNull((controller.state.value as PanelState.Results).cards[1].vote)
   }
 
   @Test
   fun `bildir duzenlenmis metni ve nedeni gonderir, ekran yeniden okunmaz`() {
     controller.open()
     controller.analyze()
-    controller.startEdit("s-distant")
-    controller.editText("s-distant", "duzenlenmis")
-    controller.finishEdit("s-distant")
-    controller.toggleReport("s-distant")
+    controller.startEdit("s-friendly")
+    controller.editText("s-friendly", "duzenlenmis")
+    controller.finishEdit("s-friendly")
+    controller.toggleReport("s-friendly")
     assertTrue((controller.state.value as PanelState.Results).cards[0].reporting)
 
-    controller.report("s-distant", ReportReason.HARASSMENT)
-    controller.report("s-distant", ReportReason.OTHER)
-    assertEquals(listOf(Triple("s-distant", "duzenlenmis", ReportReason.HARASSMENT)), source.reports)
+    controller.report("s-friendly", ReportReason.HARASSMENT)
+    controller.report("s-friendly", ReportReason.OTHER)
+    assertEquals(listOf(Triple("s-friendly", "duzenlenmis", ReportReason.HARASSMENT)), source.reports)
     val card = (controller.state.value as PanelState.Results).cards[0]
     assertTrue(card.reported)
     assertFalse(card.reporting)
     assertEquals(1, captures)
+  }
+
+  @Test
+  fun `gorsel secilince kare alinir, Uret yeniden yakalamaz ve kirpilan alan gider`() {
+    controller.open()
+    assertEquals(0, captures)
+    controller.selectMode(AnalysisMode.IMAGE)
+    assertEquals(1, captures)
+    val held = controller.frame.value as HeldFrame.Ready
+    assertFalse(held.image.isClosed)
+
+    val crop = CropRect(0.1f, 0.2f, 0.9f, 0.6f)
+    controller.setCrop(crop)
+    controller.analyze()
+
+    assertEquals(1, captures)
+    assertEquals(listOf(crop), crops)
+    assertTrue(controller.state.value is PanelState.Results)
+    // Başarılı üretimden sonra kare silinir; seçeneklere dönünce "Ekranı yakala" görünür.
+    assertTrue(held.image.isClosed)
+    assertEquals(HeldFrame.Empty, controller.frame.value)
+    controller.backToOptions()
+    controller.recapture()
+    assertEquals(2, captures)
+    assertTrue(controller.frame.value is HeldFrame.Ready)
+  }
+
+  @Test
+  fun `gorsel modunda acilinca kare hemen alinir, kapaninca silinir`() {
+    modeStore.mode = AnalysisMode.IMAGE
+    controller.open()
+    assertEquals(1, captures)
+    val first = (controller.frame.value as HeldFrame.Ready).image
+
+    controller.close()
+    assertTrue(first.isClosed)
+    assertNull(controller.frame.value)
+
+    controller.open()
+    assertEquals(2, captures)
+    assertTrue(controller.frame.value is HeldFrame.Ready)
+  }
+
+  @Test
+  fun `sohbete gecince kare silinir, sohbet acilisi yakalamaz`() {
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    val image = (controller.frame.value as HeldFrame.Ready).image
+    controller.selectMode(AnalysisMode.CHAT)
+    assertTrue(image.isClosed)
+    assertNull(controller.frame.value)
+    assertEquals(1, captures)
+  }
+
+  @Test
+  fun `hata olursa kare kalir ve ayni kareyle yeniden denenir`() {
+    source.analyzeResult = AnalyzeOutcome.Failure(FailureReason.GENERIC)
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    controller.analyze()
+    assertEquals(FailureReason.GENERIC, (controller.state.value as PanelState.Failed).reason)
+    val held = controller.frame.value as HeldFrame.Ready
+    assertFalse(held.image.isClosed)
+
+    source.analyzeResult = AnalyzeOutcome.Success(listOf(Suggestion("a", Tone.FRIENDLY, "x")), null, null)
+    controller.analyze()
+    assertEquals(1, captures)
+    assertTrue(controller.state.value is PanelState.Results)
+  }
+
+  @Test
+  fun `korumali ekran karesi bildirilir`() {
+    captureResult = { CaptureResult.Secure }
+    controller.open()
+    controller.selectMode(AnalysisMode.IMAGE)
+    assertEquals(HeldFrame.Secure, controller.frame.value)
+  }
+
+  @Test
+  fun `ton duzeltmeleri sirayla gider, ikinci istek ilkinin yeni tokeniyla gider`() {
+    controller.open()
+    controller.analyze()
+    val cards = (controller.state.value as PanelState.Results).cards
+    val gate = CompletableDeferred<Unit>()
+    source.refineGate = gate
+    controller.refine(cards[0].suggestion.id, RefineAction.REGENERATE)
+    controller.refine(cards[1].suggestion.id, RefineAction.REGENERATE)
+    // İkinci istek ilki bitmeden gitmez.
+    assertEquals(1, source.refines.size)
+    source.refineGate = null
+    gate.complete(Unit)
+    assertEquals(2, source.refines.size)
+    assertEquals("ctx-2", source.refines[1].first)
+    val state = controller.state.value as PanelState.Results
+    assertEquals("ctx-3", state.contextToken)
+    assertTrue(state.cards.none { it.refining })
   }
 }

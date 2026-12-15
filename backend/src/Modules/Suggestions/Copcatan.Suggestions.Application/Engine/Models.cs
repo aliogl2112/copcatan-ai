@@ -10,10 +10,12 @@ public sealed record SafetyFlags(bool MinorSuspected, bool ExplicitOrHarmful, bo
     public static SafetyFlags None { get; } = new(false, false, false);
 }
 
-/// <summary>Token içindeki öneri kaydı: metin değil, yalnızca ton kademesi (ton düzeltme merdiveni için).</summary>
-public sealed record SuggestionCard(string Id, int Warmth, int Boldness)
+/// <summary>Token içindeki öneri kaydı: metin değil, yalnızca kartın sabit tonu ve yoğunluğu (ADR-061).</summary>
+public sealed record SuggestionCard(string Id, SuggestionStyle Style, int Intensity)
 {
-    public ToneLevel Level => new(Warmth, Boldness);
+    public ToneLevel Level => new(Style, Intensity);
+
+    public static SuggestionCard Initial(Suggestion suggestion) => new(suggestion.Id, suggestion.Tone, ToneLevel.InitialIntensity);
 }
 
 /// <summary>
@@ -47,6 +49,11 @@ public sealed record SuggestionContext(
 
     /// <summary>Amaç uygulandı mı; ton düzeltmede aynı yön korunur.</summary>
     public GoalStatus GoalStatus { get; init; }
+
+    /// <summary>Kullanıcının ve karşı tarafın cinsiyeti (ADR-062); ton düzeltmede aynı üslup korunur.</summary>
+    public Gender UserGender { get; init; }
+
+    public Gender OtherGender { get; init; }
 }
 
 public enum AnalysisStatus
@@ -109,6 +116,11 @@ public sealed record AnalyzeInput(
 
     public ChatGoal Goal { get; init; }
 
+    /// <summary>Panelde elle seçilen cinsiyetler (ADR-062); üslup için.</summary>
+    public Gender UserGender { get; init; }
+
+    public Gender OtherGender { get; init; }
+
     /// <summary>
     /// Kullanıcının panelde seçtiği mod (ADR-055): yalnızca modele ipucu; asıl mod yine ekrandan algılanır
     /// (<c>detected_mode</c>), uyuşmazlıkta arayüz moda geçmeyi önerir (§2). Null: seçim yok veya bilinmeyen değer.
@@ -130,7 +142,7 @@ public enum RefineStatus
     Declined,
 }
 
-/// <summary>Ton düzeltme sonucu. <c>CeilingReached</c>: "Daha flörtöz" tavandaydı, metin tavanda kalır (§13).</summary>
+/// <summary>Ton düzeltme sonucu. <c>CeilingReached</c>: düğme sınırdaydı (tavan veya taban), metin aynı kademede yeni açıyla yazıldı (§13).</summary>
 public sealed record RefineResult(RefineStatus Status, Suggestion? Suggestion, SafetyFlags Safety, bool CeilingNote, bool CeilingReached, SuggestionContext Context);
 
 /// <summary>Deneme hakkı bitti: şemaya veya linter'a uyan çıktı üretilemedi.</summary>

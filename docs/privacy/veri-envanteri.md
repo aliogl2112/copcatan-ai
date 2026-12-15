@@ -6,9 +6,11 @@
 
 | Veri | Nerede işlenir | Not |
 | --- | --- | --- |
-| Ekran görüntüsü (sohbet, fotoğraf, profil ekranı) | Cihaz belleği → zarf şifreli API → yapay zekâ sağlayıcısı | Diske yazılmaz, sunucuda saklanmaz, loglanmaz; istek bitince bellekten silinir (ADR-021, ADR-027) |
+| Ekran görüntüsü (sohbet, fotoğraf, profil ekranı) | Cihaz belleği → zarf şifreli API → yapay zekâ sağlayıcısı | Diske yazılmaz, sunucuda saklanmaz, loglanmaz; istek bitince bellekten silinir (ADR-021, ADR-027). Görsel modunda kare Üret'ten önce alınıp yalnızca cihaz belleğinde panelde gösterilir; kullanıcı kırpar, yalnızca kırpılan alan gönderilir; panel kapanınca veya başarılı üretimden sonra silinir (ADR-064) |
 | Karşı tarafın mesajları, fotoğrafları, profil içeriği | Yalnızca ekran görüntüsü içinde | Ayrıca çıkarılıp saklanmaz |
 | Tahmini yaş aralığı | Model çıktısı | Yalnızca üslup için; saklanmaz |
+| Kullanıcının ve karşı tarafın cinsiyeti (kadın/erkek, elle seçilir) | Cihazda overlay tercihleri (SharedPreferences) → zarf şifreli API → yapay zekâ sağlayıcısı | Yalnızca üslup için (ADR-062); sunucuda saklanmaz, yalnızca 15 dk'lık şifreli bağlam token'ında; loglanmaz. **Hukukçu: aydınlatma metninde belirtilmeli** |
+| Ekrandan cihazda okunan metin ve görsel etiketleri (ML Kit) | Yalnızca cihaz belleği | Boş ekran kontrolü için (ADR-062); ağ yok, saklanmaz, gönderilmez |
 | Sohbet özeti, konuşan sıraları, profil notları | Şifreli `context_token` / `profile_token` (15 dk) | Yalnızca istemci belleğinde; sunucuda saklanmaz (ADR-020, ADR-042) |
 | Öneri metinleri | API yanıtı | Saklanmaz (bildirilen öneri hariç, aşağıda) |
 | Doğum tarihi | Cihazda yaş kapısı | Saklanmaz; yalnızca 18+ onayı zamanı tutulur |

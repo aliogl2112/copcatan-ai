@@ -25,7 +25,7 @@ tags:
 - tapOn: "Get reply suggestions|Cevap önerisi al"
 - tapOn: "Analyse|Analiz et"
 - extendedWaitUntil:
-    visible: "Reserved|Mesafeli"
+    visible: "Friendly|Arkadaşça"
     timeout: 5000
 - assertVisible: "Bold|Cüretkar"
 - assertVisible: "Flirty|Flörtöz"
@@ -37,7 +37,7 @@ tags:
     text: "More flirty|Daha flörtöz"
     index: 0
 - extendedWaitUntil:
-    visible: "Reserved|Mesafeli"
+    visible: "Friendly|Arkadaşça"
     timeout: 5000
 - tapOn: "Close|Kapat"
 - assertNotVisible: "Analyse|Analiz et"

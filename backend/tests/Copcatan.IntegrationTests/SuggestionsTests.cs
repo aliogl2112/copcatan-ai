@@ -34,7 +34,7 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
         var raw = await response.Content.ReadAsStringAsync(Ct);
         Assert.DoesNotContain("mesafeli", raw, StringComparison.Ordinal);
         Assert.Equal("ok", body!.Status);
-        Assert.Equal(["mesafeli", "curetkar", "flortoz"], body.Suggestions.Select(s => s.Tone));
+        Assert.Equal(["arkadasca", "flortoz", "curetkar"], body.Suggestions.Select(s => s.Tone));
         Assert.Equal("estimated", body.AgeSource);
         Assert.StartsWith("ct1.", body.ContextToken, StringComparison.Ordinal);
         Assert.InRange(body.ContextExpiresIn!.Value, 890, 900);
@@ -125,6 +125,7 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
         Assert.True(pinned.VerifyData(payload, WebEncoders.Base64UrlDecode(key.Signature), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
         Assert.False(pinned.VerifyData(Encoding.UTF8.GetBytes(EnvelopeCrypto.KeySignaturePayload(key.Kid, key.PublicKey, key.ExpiresAt + 1)), WebEncoders.Base64UrlDecode(key.Signature), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
         Assert.Equal(EnvelopeCrypto.Algorithm, key.Alg);
+        Assert.InRange(key.ServerTime, DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeMilliseconds());
     }
 
     [Fact]
@@ -421,5 +422,18 @@ public sealed class SuggestionsTests(SqlServerFixture fixture)
             Task.FromResult(key == AiConfigKeys.Enabled ? "false" : null);
 
         public Task SetAsync(string key, string value, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Cinsiyet_alani_kabul_edilir_gecersiz_deger_400()
+    {
+        var client = await ClientAsync();
+
+        var (ok, body) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { UserGender = "male", OtherGender = "male" }, SuggestionsClient.Png(), Ct);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("ok", body!.Status);
+
+        var (bad, _) = await client.AnalyzeAsync<AnalyzeResponse>(Tr with { OtherGender = "other" }, SuggestionsClient.Png(), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
 }

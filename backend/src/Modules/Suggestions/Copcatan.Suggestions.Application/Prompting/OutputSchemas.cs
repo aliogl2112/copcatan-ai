@@ -63,7 +63,7 @@ public static class OutputSchemas
            "low_personal_content":{"type":"boolean"},
            "context_summary":{"type":"string"},
            "suggestions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["tone","text"],
-             "properties":{"tone":{"type":"string","enum":["mesafeli","curetkar","flortoz"]},"text":{"type":"string"}}}}
+             "properties":{"tone":{"type":"string","enum":["arkadasca","flortoz","curetkar"]},"text":{"type":"string"}}}}
          }}
         """.Replace("SAFETY", Safety, StringComparison.Ordinal);
 

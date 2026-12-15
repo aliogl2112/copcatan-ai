@@ -130,10 +130,11 @@ public sealed partial class EnvelopeService(EnvelopeKeyRing ring, IConnectionMul
     public EnvelopePublicKey PublicKey()
     {
         var publicKey = WebEncoders.Base64UrlEncode(ring.ActivePublicKey);
-        var expires = (time.GetUtcNow() + options.CurrentValue.PublicKeyLifetime).ToUnixTimeSeconds();
+        var now = time.GetUtcNow();
+        var expires = (now + options.CurrentValue.PublicKeyLifetime).ToUnixTimeSeconds();
         var payload = Encoding.UTF8.GetBytes(EnvelopeCrypto.KeySignaturePayload(ring.ActiveKid, publicKey, expires));
         var signature = ring.Signer.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
-        return new EnvelopePublicKey(ring.ActiveKid, EnvelopeCrypto.Algorithm, publicKey, expires, WebEncoders.Base64UrlEncode(signature));
+        return new EnvelopePublicKey(ring.ActiveKid, EnvelopeCrypto.Algorithm, publicKey, expires, WebEncoders.Base64UrlEncode(signature), now.ToUnixTimeMilliseconds());
     }
 
     private static EnvelopeOpenResult Fail(string error) => new(null, null, error);

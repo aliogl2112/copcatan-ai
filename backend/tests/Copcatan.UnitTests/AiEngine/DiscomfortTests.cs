@@ -29,7 +29,7 @@ public sealed class DiscomfortTests
 
         Assert.Equal(AnalysisStatus.Ok, result.Status);
         Assert.Equal(OtherPartySignal.Uncomfortable, result.Signal);
-        Assert.Equal([SuggestionStyle.Distant, SuggestionStyle.Friendly], result.Suggestions.Select(s => s.Tone));
+        Assert.Equal([SuggestionStyle.Friendly, SuggestionStyle.Distant], result.Suggestions.Select(s => s.Tone));
         Assert.Equal(2, llm.Requests.Count);
         Assert.Contains("uncomfortable", llm.Requests[1].UserText, StringComparison.Ordinal);
         Assert.Equal(OtherPartySignal.Uncomfortable, result.Context!.Signal);

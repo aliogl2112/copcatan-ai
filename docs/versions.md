@@ -36,6 +36,9 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | androidx.credentials (credentials, credentials-play-services-auth) / googleid | 1.6.0 / **1.2.0** | Google girişi yerel modülü (ADR-025); credentials 1.7.0 alfa, kullanılmaz; googleid 1.2.1 Kotlin 2.4 metadata'lı, Expo SDK 58 Kotlin 2.2 ile derlenmiyor (`compileDebugKotlin` hatası) | [Google Maven metadata](https://dl.google.com/android/maven2/androidx/credentials/credentials/maven-metadata.xml), 2026-11-27 |
 | Kotlin (Expo SDK 58 prebuild) / compose-compiler-gradle-plugin | **2.2.10** / Kotlin ile aynı | Overlay modülü Compose derleyici eklentisini kök sınıf yolundaki kotlin-gradle-plugin sürümünden çözer (ADR-028); `./gradlew buildEnvironment` | Gradle çıktısı, 2026-11-27 |
 | androidx.compose:compose-bom | **2026.09.00** (Compose 1.12.1) | Overlay paneli (ui, foundation, animation; material3 kullanılmaz) (ADR-028). 2026.11.01 (Compose 1.13) compileSdk 37.1 ister, Expo SDK 58 37.0 ile derler (`checkDebugAarMetadata` hatası) | [Google Maven metadata](https://dl.google.com/android/maven2/androidx/compose/compose-bom/maven-metadata.xml), 2026-11-27 |
+| ML Kit metin tanıma (`com.google.mlkit:text-recognition`, gömülü Latin v2) | **16.0.1** | Üretimden önce boş ekran kontrolü (release, ADR-062) ve debug önizleme (ADR-061): ekran cihazda okunur, ağ yok. En az API 23 | [ML Kit sürüm notları](https://developers.google.com/ml-kit/release-notes), [Android kılavuzu](https://developers.google.com/ml-kit/vision/text-recognition/v2/android), 2026-12-13 |
+| ML Kit görsel etiketleme (`com.google.mlkit:image-labeling`, gömülü temel model) | **17.0.9** | Görsel modunda boş ekran kontrolü (release, ADR-062) ve debug önizleme. En az API 23 | [ML Kit sürüm notları](https://developers.google.com/ml-kit/release-notes), [Android kılavuzu](https://developers.google.com/ml-kit/vision/image-labeling/android), 2026-12-13 |
+| cross-spawn (mobil, geçişli) | **7.1.2** | Expo CLI/jest zinciri; 7.0.6 CVE-2026-137197/137198/137199 (critical, Windows komut enjeksiyonu). `npm audit fix` (semver uyumlu, --force yok), 2026-12-13 | npm registry (`npm view cross-spawn@7.1.2 time`: 2026-11-29), GHSA-ghv9-86vm-4v8m |
 | androidx.lifecycle (lifecycle-service, lifecycle-runtime-ktx) / androidx.savedstate (savedstate-ktx) / androidx.core (core-ktx) | **2.11.1** / **1.5.0** / **1.19.1** | Overlay servisinde ComposeView sahipleri, bildirim (ADR-028) | [lifecycle](https://dl.google.com/android/maven2/androidx/lifecycle/lifecycle-service/maven-metadata.xml), [savedstate](https://dl.google.com/android/maven2/androidx/savedstate/savedstate/maven-metadata.xml), [core](https://dl.google.com/android/maven2/androidx/core/core-ktx/maven-metadata.xml), 2026-11-27 |
 | junit (Kotlin birim testleri) | **4.13.2** | Yalnızca test | [Maven Central metadata](https://repo1.maven.org/maven2/junit/junit/maven-metadata.xml), 2026-11-27 |
 
@@ -44,14 +47,14 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | Bileşen | Sürüm | Not | Kaynak |
 | --- | --- | --- | --- |
 | .NET | **10 (LTS)**, `net10.0` | .NET 11 STS (2 yıl). Destek sonu 14.11.2028. Yerelde SDK 11.0.100 var; `global.json` `rollForward: latestMajor` ile net10.0 derler | [.NET destek politikası](https://dotnet.microsoft.com/en-us/platform/support/policy), [Releases and support](https://learn.microsoft.com/en-us/dotnet/core/releases-and-support), [.NET 11 duyurusu](https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/) |
-| EF Core | **10.0.x** (son: 10.0.15) | Runtime ile aynı ana sürüm. 11.0.0 net11 içindir | [NuGet: Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) |
+| EF Core | **10.0.x** (son: 10.0.16, 2026-12-13 güvenlik yükseltmesi) | Runtime ile aynı ana sürüm. 11.0.0 net11 içindir | [NuGet: Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) |
 | SQL Server | **2025 (17.x)**, konteyner `2025-CU11-ubuntu-24.04` | GA 18.11.2025. Testcontainers ve yerel deneme bu etiketi kullanır. Bulutta Azure SQL | [SQL Server 2025 GA](https://techcommunity.microsoft.com/blog/sqlserver/sql-server-2025-is-now-generally-available/4470570), [Sürüm notları](https://learn.microsoft.com/en-us/sql/sql-server/sql-server-2025-release-notes) |
-| ASP.NET Core paketleri | **10.0.15** (`Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Design`) | MIT. .NET 10 hattında kalınır; 11.0.0 net11 içindir | NuGet flat container, 2026-11-26 |
+| ASP.NET Core paketleri | **10.0.16** (`Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Design`) | MIT. .NET 10 hattında kalınır; 11.0.0 net11 içindir | NuGet flat container, 2026-11-26 |
 | Serilog.AspNetCore | **10.0.0** (Serilog 4.3.0) | Apache-2.0. 11.0.0 Microsoft.Extensions 11 hattına bağlı, .NET 10 için 10.x seçildi | NuGet |
 | OpenTelemetry (.Extensions.Hosting, .Instrumentation.AspNetCore/Http/Runtime, .Exporter.OpenTelemetryProtocol) | **1.21.0** | Apache-2.0 | NuGet |
 | xunit.v3 | **4.0.3** (Microsoft Testing Platform v2) | Apache-2.0. `dotnet test --solution`; `global.json` `test.runner` | NuGet |
 | Testcontainers.MsSql | **4.17.0** | MIT | NuGet |
-| Microsoft.AspNetCore.Authentication.JwtBearer | **10.0.15** (Microsoft.IdentityModel 8.19.2 geçişli) | MIT. Access JWT doğrulama + Google OIDC/JWKS (ADR-014) | NuGet flat container + nuspec, 2026-11-26 |
+| Microsoft.AspNetCore.Authentication.JwtBearer | **10.0.16** (Microsoft.IdentityModel 8.19.2 geçişli) | MIT. Access JWT doğrulama + Google OIDC/JWKS (ADR-014) | NuGet flat container + nuspec, 2026-11-26 |
 | StackExchange.Redis | **3.4.35** (RESPite 3.4.35 geçişli) | MIT. Yayın 12.11.2026. Rate limit, nonce, replay (ADR-016) | NuGet flat container + nuspec, registration `published` |
 | Azure.Identity | **1.21.0** | MIT. Key Vault'a managed identity (ADR-013) | NuGet flat container + nuspec |
 | Azure.Security.KeyVault.Keys | **4.10.2** | MIT. KEK wrap/unwrap RSA-OAEP-256 (ADR-013) | NuGet flat container + nuspec |
@@ -67,9 +70,9 @@ Kontrol tarihi: **2026-11-27** (F3 ve F4 satırları; diğerleri 2026-11-26). S�
 | ZAP API taraması action | `zaproxy/action-api-scan` v0.10.0 (`5158fe4d9d8fcc75ea204db81317cce7f9e5453d`) | ZAP imajı action içinde `ghcr.io/zaproxy/zaproxy:stable` | GitHub releases, 2026-11-27 |
 | k6 | `grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276` | CI duman testi | GitHub releases + Docker Hub, 2026-11-27 |
 | Test konteyneri: Redis | `redis:8.12.0-alpine` | Yalnızca test (dağıtılmaz; Redis 8 lisansı AGPLv3/RSALv2/SSPLv1, test kullanımı etkilenmez). Bulutta Azure Managed Redis | Docker Hub tag listesi, 2026-11-26 |
-| dotnet-ef (yerel araç) | **10.0.15** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
-| Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.404-noble:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | Derleme aşaması | MCR tag list + manifest digest |
-| Konteyner: çalışma | `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra:c8dd08a50d8ffd19bd8da72edee05a7ac15b486a5b1869cf46fdb370bf1fbc76` | `-extra`: ICU gerekli (SqlClient invariant modda çalışmaz) | MCR tag list + manifest digest |
+| dotnet-ef (yerel araç) | **10.0.16** | MIT. `backend/.config/dotnet-tools.json` | NuGet |
+| Konteyner: SDK | `mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd` | Derleme aşaması | MCR tag list + manifest digest |
+| Konteyner: çalışma | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e` | `-extra`: ICU gerekli (SqlClient invariant modda çalışmaz) | MCR tag list + manifest digest |
 
 ## Araçlar ve CI
 

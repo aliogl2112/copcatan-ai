@@ -6,15 +6,16 @@ import ai.copcatan.overlay.model.AgeMode
 import ai.copcatan.overlay.model.AnalysisMode
 import ai.copcatan.overlay.model.AnalyzeOutcome
 import ai.copcatan.overlay.model.AnalyzeRequest
-import ai.copcatan.overlay.model.ChatGoal
 import ai.copcatan.overlay.model.ChatTarget
+import ai.copcatan.overlay.model.CropRect
 import ai.copcatan.overlay.model.NormalizedPoint
 import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.FailureReason
+import ai.copcatan.overlay.model.Gender
+import ai.copcatan.overlay.model.ScreenCheck
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import kotlinx.coroutines.CancellationException
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Profil oturumunun panelde görünen durumu; notlar ve token istemciye açılmaz (§4.10). */
 data class ProfileProgress(
@@ -36,6 +39,8 @@ data class ProfileProgress(
   val full: Boolean = false,
   /** Son "Ekran ekle"nin sorunu (sayılmadı, FLAG_SECURE, hata). */
   val notice: FailureReason? = null,
+  /** Yalnızca debug önizleme: son eklenen ekrandan cihazda okunanlar. */
+  val readout: String? = null,
 )
 
 data class PanelOptions(
@@ -45,7 +50,10 @@ data class PanelOptions(
   val ageError: Boolean = false,
   /** Yalnızca sohbet modunda (§2.3). */
   val target: ChatTarget = ChatTarget.GENERAL,
-  val goal: ChatGoal = ChatGoal.REPLY,
+  /** Elle seçilir ve hatırlanır (ADR-062); ikisi seçilmeden Üret çalışmaz. */
+  val userGender: Gender? = null,
+  val otherGender: Gender? = null,
+  val genderError: Boolean = false,
   val profile: ProfileProgress = ProfileProgress(),
 )
 
@@ -84,18 +92,36 @@ sealed interface PanelState {
     val modeHint: AnalysisMode?,
     /** Rahatsızlık sinyali: uyarı gösterilir, flörtöz/cüretkar düzeltme kapalı (§4.8). */
     val repair: Boolean = false,
-    /** Konuşan belirsiz: "Son mesaj karşı taraftan mı?" sorusu gösterilir (§4.3). */
-    val speakerQuestion: Boolean = false,
-    val lastSpeaker: Speaker = Speaker.UNKNOWN,
-    /** İstenen yönlendirme uygulanmadı; neden gösterilir (§4.9). */
-    val goalBlocked: Boolean = false,
     val lowPersonalContent: Boolean = false,
+    /** Yalnızca debug önizleme: ekrandan cihazda okunanlar. */
+    val readout: String? = null,
+    /** Yaş "Otomatik" seçiliyken modelin tahmin ettiği aralık; sonuç panelinde gösterilir (ADR-066). */
+    val estimatedAgeBand: String? = null,
   ) : PanelState
 
   /** Kesin sınır: öneri yok (§4.8). */
   data class Boundary(val options: PanelOptions, val closing: String?) : PanelState
 
   data class Failed(val options: PanelOptions, val reason: FailureReason) : PanelState
+}
+
+/**
+ * Görsel modunda panelde tutulan kare (ADR-064). Görsel seçilince veya panel görsel modunda açılınca tek kare alınır;
+ * yalnızca bellekte yaşar, panel kapanınca, mod değişince veya başarılı üretimden sonra silinir. Hak ve token yalnızca
+ * Üret'te harcanır.
+ */
+sealed interface HeldFrame {
+  data object Capturing : HeldFrame
+
+  /** Kullanıcı kırpma alanını değiştirdikçe aynı görüntüyle yeni örnek oluşur. */
+  class Ready(val image: CapturedImage, val crop: CropRect = CropRect.FULL) : HeldFrame
+
+  data object Secure : HeldFrame
+
+  data object Failed : HeldFrame
+
+  /** Kare kullanıldı veya henüz alınmadı: panelde "Ekranı yakala" görünür. */
+  data object Empty : HeldFrame
 }
 
 /** Oturum ayarları (dil, mesaj dilini algıla) her istekte güncel okunur. */
@@ -106,6 +132,11 @@ interface ModeStore {
   fun load(): AnalysisMode
 
   fun save(mode: AnalysisMode)
+
+  /** Son seçilen cinsiyetler (kullanıcı, karşı taraf). */
+  fun loadGenders(): Pair<Gender?, Gender?> = null to null
+
+  fun saveGenders(user: Gender?, other: Gender?) {}
 }
 
 /**
@@ -120,6 +151,14 @@ class PanelController(
   private val modeStore: ModeStore,
   /** Başarılı üretimden sonra (hak düştü): JS bakiyeyi sunucudan yeniden okur. */
   private val onGenerated: () -> Unit = {},
+  /** Seçilebilir modlar; profil şimdilik kapalı (ADR-061). Testler tüm modlarla kurar. */
+  private val availableModes: List<AnalysisMode> = AnalysisMode.available,
+  /** Üretimden önce cihazda ekran kontrolü (ADR-062); boşsa istek gitmez. */
+  private val screenCheck: suspend (CapturedImage, AnalysisMode) -> ScreenCheck = { _, _ -> ScreenCheck.OK },
+  /** Tutulan karenin kırpılmış kopyası (ADR-064); kaynak kapatılmaz. Varsayılan: kırpmadan kopya (testler). */
+  private val cropper: suspend (CapturedImage, CropRect) -> CapturedImage = { image, _ ->
+    CapturedImage(image.bytes().copyOf(), image.width, image.height)
+  },
 ) {
   /** Önizleme kaynağı: sonuçlar örnek veridir (debug). */
   val isPreview: Boolean get() = source.isPreview
@@ -130,13 +169,92 @@ class PanelController(
   private var analyzeJob: Job? = null
   private val refineJobs = mutableMapOf<String, Job>()
 
+  /**
+   * Ton düzeltmeleri sırayla gider: her yanıt yeni bir bağlam token'ı ve düzeltilen karta yeni kimlik döner. Paralel
+   * istekler eski token'la gidince son yanıtın token'ı diğer kartların yeni kimliklerini tanımaz ve sunucu 400 verir.
+   */
+  private val refineLock = Mutex()
+
   /** Profil oturumu panel kapanıp açılınca korunur: kullanıcı profilde kaydırıp yeni ekran ekleyebilir. */
   private var profileToken: String? = null
   private var profileProgress = ProfileProgress()
 
+  /**
+   * Panel kapanınca (boşluğa dokunma, baloncuk, Kapat) son sonuç ve süren üretim bellekte korunur; açılınca aynen döner
+   * (ADR-062). Hak düşmüş bir üretim kaybolmaz. Diske yazılmaz (öneri geçmişi varsayılan kapalı, CLAUDE.md §3).
+   */
+  private var retained: PanelState? = null
+
+  private val mutableFrame = MutableStateFlow<HeldFrame?>(null)
+
+  /** Görsel modunun tuttuğu kare; panel önizleme ve kırpma için okur. */
+  val frame: StateFlow<HeldFrame?> = mutableFrame.asStateFlow()
+  private var frameJob: Job? = null
+
   fun open() {
     if (mutableState.value !is PanelState.Hidden) return
-    mutableState.value = PanelState.Options(PanelOptions(mode = modeStore.load(), profile = profileProgress))
+    retained?.let {
+      retained = null
+      mutableState.value = it
+      return
+    }
+    val mode = modeStore.load().takeIf { it in availableModes } ?: AnalysisMode.CHAT
+    val (user, other) = modeStore.loadGenders()
+    mutableState.value = PanelState.Options(PanelOptions(mode = mode, userGender = user, otherGender = other, profile = profileProgress))
+    // Görsel zaten seçiliyse kare baloncuğa dokunulduğu anda alınır: hikaye gibi kısa süren içerik kaçmasın (ADR-064).
+    if (mode == AnalysisMode.IMAGE) captureFrame()
+  }
+
+  /** Görsel modunda "Ekranı yakala" / "Yeniden yakala": paneli gizleyip tek kare alır. */
+  fun recapture() {
+    val options = (mutableState.value as? PanelState.Options)?.options ?: return
+    if (options.mode == AnalysisMode.IMAGE) captureFrame()
+  }
+
+  /** Kırpma alanı değişti; yalnızca bu alan gönderilir. */
+  fun setCrop(rect: CropRect) {
+    val held = mutableFrame.value as? HeldFrame.Ready ?: return
+    if (held.image.isClosed) return
+    mutableFrame.value = HeldFrame.Ready(held.image, rect)
+  }
+
+  private fun captureFrame() {
+    frameJob?.cancel()
+    releaseFrame()
+    mutableFrame.value = HeldFrame.Capturing
+    frameJob = scope.launch {
+      val next = try {
+        when (val captured = capture()) {
+          is CaptureResult.Ok -> HeldFrame.Ready(captured.image)
+          CaptureResult.Secure -> HeldFrame.Secure
+          CaptureResult.Failed -> HeldFrame.Failed
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        HeldFrame.Failed
+      }
+      if (mutableFrame.value == HeldFrame.Capturing) {
+        mutableFrame.value = next
+      } else {
+        (next as? HeldFrame.Ready)?.image?.close()
+      }
+    }
+  }
+
+  /** Tutulan kareyi siler (baytlar sıfırlanır). */
+  private fun releaseFrame(next: HeldFrame? = null) {
+    (mutableFrame.value as? HeldFrame.Ready)?.image?.close()
+    mutableFrame.value = next
+  }
+
+  /** Arka planda biten iş: panel açıksa ekrana, kapalıysa saklanan duruma yazılır. */
+  private fun deliver(next: PanelState) {
+    when {
+      mutableState.value is PanelState.Working -> mutableState.value = next
+      mutableState.value is PanelState.Hidden && retained is PanelState.Working -> retained = next
+      next is PanelState.Selecting -> next.image.close()
+    }
   }
 
   /**
@@ -170,6 +288,7 @@ class PanelController(
               maxScreens = outcome.maxScreens,
               full = outcome.full || outcome.screens >= outcome.maxScreens,
               notice = if (outcome.counted) null else FailureReason.UNSUPPORTED,
+              readout = outcome.readout,
             ),
           )
         }
@@ -195,10 +314,15 @@ class PanelController(
   }
 
   fun close() {
+    val current = mutableState.value
     releaseSelection()
-    analyzeJob?.cancel()
-    refineJobs.values.forEach { it.cancel() }
-    refineJobs.clear()
+    frameJob?.cancel()
+    releaseFrame()
+    // Süren üretim iptal edilmez: sunucu hakkı düşürebilir; sonuç saklanır ve panel açılınca gösterilir.
+    retained = when (current) {
+      is PanelState.Working, is PanelState.Results, is PanelState.Boundary -> current
+      else -> null
+    }
     mutableState.value = PanelState.Hidden
   }
 
@@ -207,14 +331,32 @@ class PanelController(
     val options = currentOptions() ?: return
     if (mutableState.value is PanelState.Working) return
     releaseSelection()
+    if (options.mode == AnalysisMode.IMAGE && mutableFrame.value == null) mutableFrame.value = HeldFrame.Empty
     mutableState.value = PanelState.Options(options.copy(ageError = false, profile = profileProgress))
   }
 
-  fun selectMode(mode: AnalysisMode) = updateOptions { it.copy(mode = mode) }
+  fun selectMode(mode: AnalysisMode) {
+    val options = (mutableState.value as? PanelState.Options)?.options ?: return
+    if (mode !in availableModes || mode == options.mode) return
+    updateOptions { it.copy(mode = mode) }
+    if (mode == AnalysisMode.IMAGE) {
+      captureFrame()
+    } else {
+      frameJob?.cancel()
+      releaseFrame()
+    }
+  }
 
   fun selectTarget(target: ChatTarget) = updateOptions { it.copy(target = target) }
 
-  fun selectGoal(goal: ChatGoal) = updateOptions { it.copy(goal = goal) }
+  fun selectUserGender(gender: Gender) = updateGenders { it.copy(userGender = gender, genderError = false) }
+
+  fun selectOtherGender(gender: Gender) = updateGenders { it.copy(otherGender = gender, genderError = false) }
+
+  private fun updateGenders(transform: (PanelOptions) -> PanelOptions) {
+    updateOptions(transform)
+    (mutableState.value as? PanelState.Options)?.options?.let { modeStore.saveGenders(it.userGender, it.otherGender) }
+  }
 
   fun selectAgeMode(ageMode: AgeMode) = updateOptions { it.copy(ageMode = ageMode, ageError = false) }
 
@@ -242,7 +384,15 @@ class PanelController(
           return
         }
     }
+    if (options.mode != AnalysisMode.PROFILE && (options.userGender == null || options.otherGender == null)) {
+      mutableState.value = PanelState.Options(options.copy(genderError = true))
+      return
+    }
+    val held = mutableFrame.value
+    // Kare alınırken Üret beklemez; kullanıcı önizlemeyi görüp kırptıktan sonra basar.
+    if (options.mode == AnalysisMode.IMAGE && held == HeldFrame.Capturing) return
     modeStore.save(options.mode)
+    retained = null
     refineJobs.values.forEach { it.cancel() }
     refineJobs.clear()
     val prefs = settings()
@@ -259,7 +409,7 @@ class PanelController(
         } catch (_: Exception) {
           PanelState.Failed(options, FailureReason.GENERIC)
         }
-        if (mutableState.value is PanelState.Working) mutableState.value = next
+        deliver(next)
       }
       return
     }
@@ -271,17 +421,29 @@ class PanelController(
       prefs.language,
       prefs.detectLanguage,
       target = if (chat) options.target else ChatTarget.GENERAL,
-      goal = if (chat) options.goal else ChatGoal.REPLY,
+      userGender = options.userGender,
+      otherGender = options.otherGender,
     )
     analyzeJob = scope.launch {
       val next = try {
-        when (val captured = capture()) {
-          is CaptureResult.Ok ->
-            if (request.target == ChatTarget.SELECTED) {
-              PanelState.Selecting(options, captured.image).also { pendingRequest = request }
-            } else {
-              captured.image.use { source.analyze(it, request) }.toState(options)
-            }
+        val captured = if (options.mode == AnalysisMode.IMAGE && held is HeldFrame.Ready && !held.image.isClosed) {
+          // Tutulan kare: yalnızca kırpılan alan gönderilir; kaynak, başarılı üretime kadar panelde kalır.
+          CaptureResult.Ok(cropper(held.image, held.crop))
+        } else {
+          capture()
+        }
+        when (captured) {
+          is CaptureResult.Ok -> when (screenCheck(captured.image, options.mode)) {
+            // Boş ekran: istek gitmez, hak ve token harcanmaz (ADR-062).
+            ScreenCheck.NO_CHAT -> PanelState.Failed(options, FailureReason.NO_CHAT).also { captured.image.close() }
+            ScreenCheck.NO_IMAGE -> PanelState.Failed(options, FailureReason.NO_IMAGE).also { captured.image.close() }
+            ScreenCheck.OK ->
+              if (request.target == ChatTarget.SELECTED) {
+                PanelState.Selecting(options, captured.image).also { pendingRequest = request }
+              } else {
+                captured.image.use { source.analyze(it, request) }.toState(options)
+              }
+          }
           CaptureResult.Secure -> PanelState.Failed(options, FailureReason.SECURE_CONTENT)
           CaptureResult.Failed -> PanelState.Failed(options, FailureReason.CAPTURE)
         }
@@ -290,11 +452,11 @@ class PanelController(
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
       }
-      if (mutableState.value is PanelState.Working) {
-        mutableState.value = next
-      } else if (next is PanelState.Selecting) {
-        next.image.close()
+      // Başarılı üretimden sonra kare silinir; hatada kalır, kullanıcı aynı kareyle yeniden deneyebilir.
+      if (options.mode == AnalysisMode.IMAGE && (next is PanelState.Results || next is PanelState.Boundary)) {
+        releaseFrame(HeldFrame.Empty)
       }
+      deliver(next)
     }
   }
 
@@ -315,36 +477,7 @@ class PanelController(
       } catch (_: Exception) {
         PanelState.Failed(options, FailureReason.GENERIC)
       }
-      if (mutableState.value is PanelState.Working) mutableState.value = next
-    }
-  }
-
-  /**
-   * "Son mesaj karşı taraftan mı?" cevabı. Model zaten öyle belirlediyse yalnızca soru kapanır; değilse ekran
-   * yeniden gönderilmeden düzeltilmiş konuşanla öneriler yeniden üretilir (§4.3).
-   */
-  fun answerSpeaker(lastFromOther: Boolean) {
-    val current = mutableState.value as? PanelState.Results ?: return
-    if (!current.speakerQuestion) return
-    val desired = if (lastFromOther) Speaker.OTHER else Speaker.USER
-    val token = current.contextToken
-    if (desired == current.lastSpeaker || token == null) {
-      mutableState.value = current.copy(speakerQuestion = false)
-      return
-    }
-    refineJobs.values.forEach { it.cancel() }
-    refineJobs.clear()
-    val options = current.options
-    mutableState.value = PanelState.Working(options)
-    analyzeJob = scope.launch {
-      val next = try {
-        source.correctSpeaker(token, desired).toState(options)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Exception) {
-        PanelState.Failed(options, FailureReason.GENERIC)
-      }
-      if (mutableState.value is PanelState.Working) mutableState.value = next
+      deliver(next)
     }
   }
 
@@ -404,46 +537,51 @@ class PanelController(
 
   fun refine(id: String, action: RefineAction) {
     val current = mutableState.value as? PanelState.Results ?: return
-    val token = current.contextToken ?: return
+    if (current.contextToken == null) return
     if (current.repair && action in LOCKED_IN_REPAIR) return
     val card = current.cards.firstOrNull { it.suggestion.id == id } ?: return
-    if (card.refining) return
+    // Kartın tonu sabit: yalnızca o kartın düğmeleri geçerlidir (ADR-061).
+    if (card.refining || (action != RefineAction.REGENERATE && action !in card.suggestion.tone.actions)) return
     updateCard(id) { it.copy(editing = false, refining = true, error = null) }
     refineJobs[id] = scope.launch {
-      val outcome = try {
-        source.refine(token, card.suggestion, card.text, action)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Exception) {
-        RefineOutcome.Failure(FailureReason.GENERIC)
+      refineLock.withLock {
+        // Sıra gelince en güncel token okunur (önceki düzeltmenin yanıtı onu yenilemiş olabilir).
+        val token = latestContextToken()
+        val outcome = if (token == null) {
+          RefineOutcome.Failure(FailureReason.GENERIC)
+        } else {
+          try {
+            source.refine(token, card.suggestion, card.text, action)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Exception) {
+            RefineOutcome.Failure(FailureReason.GENERIC)
+          }
+        }
+        refineJobs.remove(id)
+        applyRefine(id, outcome)
       }
-      refineJobs.remove(id)
-      applyRefine(id, outcome)
     }
   }
 
+  private fun latestContextToken(): String? =
+    (mutableState.value as? PanelState.Results)?.contextToken ?: (retained as? PanelState.Results)?.contextToken
+
   private fun applyRefine(id: String, outcome: RefineOutcome) {
     if (outcome is RefineOutcome.Success) onGenerated()
-    mutableState.update { state ->
-      if (state !is PanelState.Results) return@update state
-      when (outcome) {
-        is RefineOutcome.Success -> state.copy(
-          contextToken = outcome.contextToken,
-          cards = state.cards.map {
-            if (it.suggestion.id == id) {
-              CardState(outcome.suggestion, ceilingReached = outcome.ceilingReached)
-            } else {
-              it
-            }
-          },
-        )
-        is RefineOutcome.Failure -> state.copy(
-          cards = state.cards.map {
-            if (it.suggestion.id == id) it.copy(refining = false, error = outcome.reason) else it
-          },
-        )
-      }
-    }
+    // Panel kapalıyken biten ton düzeltmesi saklanan sonuca yazılır.
+    (retained as? PanelState.Results)?.let { retained = refined(it, id, outcome) }
+    mutableState.update { state -> if (state is PanelState.Results) refined(state, id, outcome) else state }
+  }
+
+  private fun refined(state: PanelState.Results, id: String, outcome: RefineOutcome): PanelState.Results = when (outcome) {
+    is RefineOutcome.Success -> state.copy(
+      contextToken = outcome.contextToken,
+      cards = state.cards.map { if (it.suggestion.id == id) CardState(outcome.suggestion, ceilingReached = outcome.ceilingReached) else it },
+    )
+    is RefineOutcome.Failure -> state.copy(
+      cards = state.cards.map { if (it.suggestion.id == id) it.copy(refining = false, error = outcome.reason) else it },
+    )
   }
 
   private fun AnalyzeOutcome.toState(options: PanelOptions): PanelState = when (this) {
@@ -457,10 +595,9 @@ class PanelController(
           contextToken = contextToken,
           modeHint = detectedMode?.takeIf { it != options.mode },
           repair = repair,
-          speakerQuestion = speakerUncertain,
-          lastSpeaker = lastSpeaker,
-          goalBlocked = goalBlocked,
           lowPersonalContent = lowPersonalContent,
+          readout = previewReadout,
+          estimatedAgeBand = estimatedAgeBand.takeIf { options.ageMode == AgeMode.AUTO },
         ).also { onGenerated() }
       }
     is AnalyzeOutcome.Boundary -> PanelState.Boundary(options, closing)

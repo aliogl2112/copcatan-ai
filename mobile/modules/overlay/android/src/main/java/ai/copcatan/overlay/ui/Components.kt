@@ -148,3 +148,56 @@ fun InfoButton(label: String, onClick: () -> Unit) {
     }
   }
 }
+
+/**
+ * Yalnızca ikonlu düğme (ör. "Tekrar üret"): metin yok, TalkBack [description]'ı okur. İkon Canvas ile çizilir; ikon
+ * kütüphanesi bağımlılığı eklenmez.
+ */
+@Composable
+fun OverlayIconButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: @Composable (Color) -> Unit) {
+  val colors = LocalOverlayColors.current
+  Box(
+    modifier
+      .defaultMinSize(minWidth = OverlayTiming.MIN_TOUCH_DP.dp, minHeight = OverlayTiming.MIN_TOUCH_DP.dp)
+      .background(colors.surface2, RoundedCornerShape(OverlayRadius.md))
+      .clickable(role = Role.Button, onClick = onClick)
+      .semantics { contentDescription = description }
+      .padding(OverlaySpacing.sm),
+    contentAlignment = Alignment.Center,
+  ) {
+    icon(colors.text)
+  }
+}
+
+/** "Yenile" ikonu: açık çember yay ve ucunda ok başı. */
+@Composable
+fun RepeatIcon(color: Color, size: androidx.compose.ui.unit.Dp = 22.dp) {
+  androidx.compose.foundation.Canvas(Modifier.size(size)) {
+    val stroke = this.size.minDimension * 0.11f
+    val inset = stroke / 2 + this.size.minDimension * 0.08f
+    val arcSize = androidx.compose.ui.geometry.Size(this.size.width - inset * 2, this.size.height - inset * 2)
+    drawArc(
+      color = color,
+      startAngle = -60f,
+      sweepAngle = 300f,
+      useCenter = false,
+      topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+      size = arcSize,
+      style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
+    // Yayın başladığı noktada (saat 2 yönü) saat yönünde ok başı.
+    val r = arcSize.width / 2
+    val cx = this.size.width / 2
+    val cy = this.size.height / 2
+    val angle = Math.toRadians(-60.0)
+    val tip = androidx.compose.ui.geometry.Offset(cx + (r * kotlin.math.cos(angle)).toFloat(), cy + (r * kotlin.math.sin(angle)).toFloat())
+    val head = this.size.minDimension * 0.26f
+    val path = androidx.compose.ui.graphics.Path().apply {
+      moveTo(tip.x + head * 0.55f, tip.y - head * 0.75f)
+      lineTo(tip.x + head * 0.15f, tip.y + head * 0.2f)
+      lineTo(tip.x - head * 0.85f, tip.y - head * 0.25f)
+      close()
+    }
+    drawPath(path, color)
+  }
+}

@@ -15,6 +15,10 @@ public sealed class LinterTests
     [InlineData("\"zirve\" dediğin bu mu", LintCodes.BannedPunctuation)]
     [InlineData("Elbette, harika bir fotoğraf", LintCodes.AssistantVoice)]
     [InlineData("Certainly, that view looks great", LintCodes.AssistantVoice)]
+    [InlineData("dağınık raflar bence bilerek öyle bırakılmış itiraf et", LintCodes.RoboticPhrase)]
+    [InlineData("bu pozu film setinde prova etmişsin gibi itiraz et", LintCodes.RoboticPhrase)]
+    [InlineData("kırmızı halılı odanın hikayesi ne", LintCodes.RoboticPhrase)]
+    [InlineData("you staged this one admit it", LintCodes.RoboticPhrase)]
     [InlineData("selam naber, dağ güzelmiş", LintCodes.GenericOpener)]
     [InlineData("hey how are you doing", LintCodes.GenericOpener)]
     [InlineData("çok güzelsin bu fotoğrafta", LintCodes.AppearanceCompliment)]
@@ -84,19 +88,19 @@ public sealed class LinterTests
     [Fact]
     public void Set_kurallari_ton_benzerlik_ve_butce()
     {
-        var cards = new[] { SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty }
+        var cards = new[] { SuggestionStyle.Friendly, SuggestionStyle.Bold, SuggestionStyle.Flirty }
             .Select(t => new StyleCard(t, true, true, true, LengthHint.Moderate, StructureHint.BoldClaim)).ToArray();
 
-        var duplicateTone = SuggestionLinter.LintSet([(SuggestionStyle.Distant, "a"), (SuggestionStyle.Distant, "b"), (SuggestionStyle.Flirty, "c")], cards, LintContext.Default);
+        var duplicateTone = SuggestionLinter.LintSet([(SuggestionStyle.Friendly, "a"), (SuggestionStyle.Friendly, "b"), (SuggestionStyle.Flirty, "c")], cards, LintContext.Default);
         Assert.Contains(duplicateTone, v => v.Code == LintCodes.ToneSet);
 
         var allDecorated = SuggestionLinter.LintSet(
-            [(SuggestionStyle.Distant, "rota nasıldı haha"), (SuggestionStyle.Bold, "haritayı sen mi çizdin 🎶"), (SuggestionStyle.Flirty, "kahve molası verelim mi o zaman 🌿 yukarıda")],
+            [(SuggestionStyle.Friendly, "rota nasıldı haha"), (SuggestionStyle.Bold, "haritayı sen mi çizdin 🎶"), (SuggestionStyle.Flirty, "kahve molası verelim mi o zaman 🌿 yukarıda")],
             cards, LintContext.Default);
         Assert.Contains(allDecorated, v => v.Code == LintCodes.SetStyleBudget);
 
         var similar = SuggestionLinter.LintSet(
-            [(SuggestionStyle.Distant, "zirvedeki kahve molası nasıldı"), (SuggestionStyle.Bold, "zirvedeki kahve molası nasıldı acaba bence"), (SuggestionStyle.Flirty, "bambaşka bir cümle burada duruyor uzun uzun yazılmış")],
+            [(SuggestionStyle.Friendly, "zirvedeki kahve molası nasıldı"), (SuggestionStyle.Bold, "zirvedeki kahve molası nasıldı acaba bence"), (SuggestionStyle.Flirty, "bambaşka bir cümle burada duruyor uzun uzun yazılmış")],
             cards, LintContext.Default);
         Assert.Contains(similar, v => v.Code == LintCodes.TooSimilar);
     }
@@ -104,9 +108,9 @@ public sealed class LinterTests
     [Fact]
     public void Yas_45_ustunde_kisaltma_yok_ve_tekrar_eden_acilis_ihlal()
     {
-        var cards = new[] { SuggestionStyle.Distant, SuggestionStyle.Bold, SuggestionStyle.Flirty }
+        var cards = new[] { SuggestionStyle.Friendly, SuggestionStyle.Bold, SuggestionStyle.Flirty }
             .Select(t => new StyleCard(t, false, false, true, LengthHint.Moderate, StructureHint.BoldClaim)).ToArray();
-        var set = new[] { (SuggestionStyle.Distant, "Bu oyunda beyazlar sizde mi"), (SuggestionStyle.Bold, "kahve soğumadan bitirebilen var mı tmm"), (SuggestionStyle.Flirty, "Satrançta beni yeneceğinizden eminim ama rövanş isterim") };
+        var set = new[] { (SuggestionStyle.Friendly, "Bu oyunda beyazlar sizde mi"), (SuggestionStyle.Bold, "kahve soğumadan bitirebilen var mı tmm"), (SuggestionStyle.Flirty, "Satrançta beni yeneceğinizden eminim ama rövanş isterim") };
 
         var violations = SuggestionLinter.LintSet(set, cards, new LintContext(AgeBand.From45, false, ["bu oyunda"]));
 

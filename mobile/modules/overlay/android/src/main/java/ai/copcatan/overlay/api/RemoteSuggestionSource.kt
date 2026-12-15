@@ -10,7 +10,6 @@ import ai.copcatan.overlay.model.ProfileScreenOutcome
 import ai.copcatan.overlay.model.RefineAction
 import ai.copcatan.overlay.model.RefineOutcome
 import ai.copcatan.overlay.model.ReportReason
-import ai.copcatan.overlay.model.Speaker
 import ai.copcatan.overlay.model.Suggestion
 import ai.copcatan.overlay.model.SuggestionSource
 import ai.copcatan.overlay.model.Tone
@@ -30,7 +29,8 @@ internal class RemoteSuggestionSource(private val client: ApiClient) : Suggestio
       .put("other_party_age", request.otherPartyAge ?: JSONObject.NULL)
       .put("mode", request.mode.wire)
       .put("target", request.target.wire)
-      .put("goal", request.goal.wire)
+    request.userGender?.let { header.put("user_gender", it.wire) }
+    request.otherGender?.let { header.put("other_gender", it.wire) }
     if (request.target == ChatTarget.SELECTED) {
       val point = request.selectedPoint ?: return AnalyzeOutcome.Failure(FailureReason.GENERIC)
       header.put("selected_point", JSONObject().put("x", point.x.toDouble()).put("y", point.y.toDouble()))
@@ -66,15 +66,6 @@ internal class RemoteSuggestionSource(private val client: ApiClient) : Suggestio
         }
       }
     }
-  }
-
-  override suspend fun correctSpeaker(contextToken: String, lastSpeaker: Speaker): AnalyzeOutcome {
-    if (lastSpeaker == Speaker.UNKNOWN) return AnalyzeOutcome.Failure(FailureReason.GENERIC)
-    val body = JSONObject()
-      .put("context_token", contextToken)
-      .put("action", "correct_speaker")
-      .put("speaker", lastSpeaker.wire)
-    return analyzeOutcome(client.sealedPost(REFINE, bytes(body)), AnalysisMode.CHAT)
   }
 
   override suspend fun addProfileScreen(image: CapturedImage, profileToken: String?, language: String): ProfileScreenOutcome {
@@ -156,18 +147,18 @@ internal class RemoteSuggestionSource(private val client: ApiClient) : Suggestio
       val cards = json.optJSONArray("suggestions").objects().mapNotNull(::suggestion)
       if (cards.isEmpty()) return AnalyzeOutcome.Failure(FailureReason.GENERIC)
       val detected = AnalysisMode.fromWire(json.optString("detected_mode"))
-      val turns = json.optJSONArray("turns").objects()
       return AnalyzeOutcome.Success(
         suggestions = cards,
         contextToken = json.optStringOrNull("context_token"),
         detectedMode = detected?.takeIf { it != requested },
         repair = json.optString("other_party_signal") == "uncomfortable",
-        speakerUncertain = json.optString("speaker_confidence") == "low",
-        lastSpeaker = Speaker.fromWire(turns.lastOrNull()?.optString("speaker")),
-        goalBlocked = json.optString("goal_status") == "blocked",
         lowPersonalContent = json.optBoolean("low_personal_content"),
+        estimatedAgeBand = json.optString("other_party_age_band")
+          .takeIf { json.optString("age_source") == "estimated" && it in ADULT_AGE_BANDS },
       )
     }
+
+    private val ADULT_AGE_BANDS = setOf("18-24", "25-34", "35-44", "45+")
 
     fun failure(error: ApiResult.Error): FailureReason = when {
       error.status == 402 -> FailureReason.INSUFFICIENT_CREDITS
